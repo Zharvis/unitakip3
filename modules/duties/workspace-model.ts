@@ -267,7 +267,7 @@ export type RoundReadoutInput = {
   students: readonly DutyPlanStudent[];
   filter: DutiesFilter;
   /**
-   * Historical snapshot mode (used on `/duties/[id]`): lists only Duty types and Students that
+   * Historical snapshot mode (used on `/duties/archive/[id]`): lists only Duty types and Students that
    * actually had assignments in `round`, omitting unassigned Duty types and unassigned Students.
    */
   assignedOnly?: boolean;
@@ -1034,7 +1034,7 @@ export function projectDutiesWorkspace(input: DutiesWorkspaceInput): DutiesWorks
 
 /**
  * Projects any single round (`active`, `archived`, or `draft`) into both **By Student** and
- * **By Duty** readouts. Set `assignedOnly: true` for immutable `/duties/[id]` archive pages to
+ * **By Duty** readouts. Set `assignedOnly: true` for immutable `/duties/archive/[id]` archive pages to
  * show only Duty types and Students that actually had assignments in that round.
  */
 export function projectRoundReadout(input: RoundReadoutInput): RoundReadoutModel {

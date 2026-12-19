@@ -1410,8 +1410,8 @@
       "noActive": "Aktif plan yok",
       "noActiveNote": "Talebeler şu anda hiçbir temizlik görmüyor. Aşağıda en son plan gösteriliyor.",
       "startNewRound": "Yeni plan başlat",
-      "copyActive": "Aktif planı kopyala",
-      "startEmpty": "Boş başlat",
+      "startEmpty": "Boş plan",
+      "startFromLatest": "Son plandan: {plan}",
       "noActiveTypes": "Henüz aktif temizlik türü yok."
     },
     "matrix": {

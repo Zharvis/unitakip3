@@ -1410,8 +1410,8 @@
       "noActive": "Kein aktiver Plan",
       "noActiveNote": "Studierende sehen gerade keine Dienste. Unten steht der letzte Plan.",
       "startNewRound": "Neuen Plan starten",
-      "copyActive": "Aktiven Plan kopieren",
-      "startEmpty": "Leer starten",
+      "startEmpty": "Leerer Plan",
+      "startFromLatest": "Aus dem letzten Plan: {plan}",
       "noActiveTypes": "Es gibt noch keine aktiven Dienstarten."
     },
     "matrix": {

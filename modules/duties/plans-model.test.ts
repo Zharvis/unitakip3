@@ -10,6 +10,8 @@ import {
   parseChangedStudents,
   parsePlanEditorValues,
   planEditorDayTime,
+  planHref,
+  latestRound,
   publishedHref,
   publishedNotifiedCount,
   pastRoundPublishedAt,
@@ -17,6 +19,7 @@ import {
   withStudents,
   validatePlanTitle,
   type DutyPlanMeta,
+  type PublishedRound,
 } from "./plans-model";
 
 const planMeta = (
@@ -326,5 +329,37 @@ describe("publishedHref and publishedNotifiedCount", () => {
     [["3", "5"], 3],
   ])("reads ?published=%j as %j", (value, expected) => {
     expect(publishedNotifiedCount(value)).toBe(expected);
+  });
+});
+
+describe("latestRound", () => {
+  const round = (n: number, status: DutyPlanMeta["status"]): PublishedRound => ({
+    roundNumber: n,
+    plan: planMeta(n, status),
+    assignments: [],
+  });
+
+  it.each<[string, PublishedRound[], number | null]>([
+    ["the active plan", [round(1, "archived"), round(2, "active")], 2],
+    ["the newest archived plan with none active", [round(1, "archived"), round(2, "archived")], 2],
+    ["nothing before the first publish", [], null],
+  ])("is %s", (_, rounds, expected) => {
+    expect(latestRound(rounds)?.roundNumber ?? null).toBe(expected);
+  });
+});
+
+describe("planHref", () => {
+  it("opens each plan under the menu entry it belongs to", () => {
+    expect({
+      active: planHref(planMeta(1, "active")),
+      archived: planHref(planMeta(2, "archived")),
+      planned: planHref(planMeta(3, "planned")),
+      draft: planHref(planMeta(4, "draft")),
+    }).toEqual({
+      active: "/duties",
+      archived: "/duties/archive/d2x2m8",
+      planned: "/duties/d3x2m8",
+      draft: "/duties/draft",
+    });
   });
 });

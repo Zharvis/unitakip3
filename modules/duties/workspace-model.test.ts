@@ -540,7 +540,7 @@ describe("projectRoundReadout", () => {
     ]);
   });
 
-  it("supports assignedOnly historical mode for immutable /duties/[id] archive views", () => {
+  it("supports assignedOnly historical mode for immutable /duties/archive/[id] archive views", () => {
     const readout = projectRoundReadout({
       round: {
         assignments: [

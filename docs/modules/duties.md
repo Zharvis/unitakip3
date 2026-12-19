@@ -8,7 +8,7 @@ this page holds what the definition leaves out. Keep a new rule here, under its 
 ### Duty
 
 Staff manage Duties through the `draft` → `active` → `archived` lifecycle (`/duties`,
-`/duties/draft`, `/duties/archive`, `/duties/[id]`). Student accounts remain strictly read-only at
+`/duties/draft`, `/duties/archive`, `/duties/archive/[id]`, `/duties/[id]`). Student accounts remain strictly read-only at
 `/me/duties` (keeping Laundry booking as the first Module where Student accounts write Module data
 per ADR 0006): the page is titled **Duties** and shows the whole active Duty plan under its title
 and publish time (no plan number): every active Duty type by full name (no short code) under its
@@ -152,12 +152,19 @@ In the fixed sidebar (ADR 0016) Duties is the **Duties** area heading, with thre
 **Active plan** (`/duties`), **Draft** (`/duties/draft`) and **Archive** (`/duties/archive`); in
 Turkish Aktif plan, Taslak and Arşiv. The Draft page holds the shared draft and, below it, the
 **Scheduled publishing** section (`/duties/draft#planned`) listing Scheduled plans by publish time,
-each opening at `/duties/[id]`; the old `/duties/planned` redirects there. A Student account sees My
-duties. The Duties page shows the next Scheduled plan ("Next: Scheduled · <publish time>", linking to
+each opening at `/duties/[id]`; the old `/duties/planned` redirects there. An archived plan opens
+at `/duties/archive/[id]`, so Archive stays highlighted there (an archived plan's old
+`/duties/[id]` link redirects to it). A Student account sees My duties. The Duties page shows the next Scheduled plan ("Next: Scheduled · <publish time>", linking to
 the Scheduled publishing section) and the last archived plans as summary cards below the plan (the
 Draft is reached through the draft banner), and on a phone its floating button continues the open
 draft, or starts a new plan when none is open (also once the draft has been scheduled), and opens
-the Archive (with no draft open, also Copy active plan).
+the Archive.
+
+**Start new plan** (on the Duties page, and on the Draft page while no draft is open) offers an
+**Empty plan** or one **From the last plan**: a copy of the most recent published plan, the active
+one or, with none active, the newest archived one (omitting inactive Students and retired Duty
+types, like any copy). On a computer it is a menu; on a phone the floating button asks in a dialog.
+Before any plan is published it starts an empty plan at once.
 
 On a phone the Draft page puts its matrix first: only the plan's title and **Publish** stay above
 it, and the rest (Fair-assign, Coverage, Fairness, Preview, Filters, Edit title, Schedule

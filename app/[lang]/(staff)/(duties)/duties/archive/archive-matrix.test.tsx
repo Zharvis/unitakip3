@@ -65,7 +65,7 @@ test("shows every round's duty codes, and a round's header opens that round", as
 
   const [archived, active] = screen.getAllByRole("button", { name: /^Open/ });
   await user.click(archived);
-  expect(push).toHaveBeenLastCalledWith("/duties/p-1");
+  expect(push).toHaveBeenLastCalledWith("/duties/archive/p-1");
   await user.click(active);
   expect(push).toHaveBeenLastCalledWith("/duties");
 });
