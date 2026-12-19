@@ -848,6 +848,7 @@
   },
   "exceptionsOverview": {
     "title": "Upcoming one-off entries",
+    "titlePast": "Past one-off entries",
     "note": "Running and upcoming one-off entries of every active student, by start.",
     "now": "Now",
     "day": "{weekday}, {date}",

@@ -848,6 +848,7 @@
   },
   "exceptionsOverview": {
     "title": "Anstehende einmalige Einträge",
+    "titlePast": "Vergangene einmalige Einträge",
     "note": "Laufende und anstehende einmalige Einträge aller aktiven Studenten, nach Beginn.",
     "now": "Jetzt",
     "day": "{weekday}, {date}",
