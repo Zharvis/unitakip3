@@ -7,6 +7,7 @@ import { usePageAction } from "@/components/page-actions";
 import { Toast } from "@/components/toast";
 import { Card, Empty, PageHeader } from "@/components/ui";
 import { Button } from "@/components/ui/button";
+import { callAction } from "@/lib/call-action";
 import type { Cycle } from "@/lib/cycles";
 import type { GroupKind } from "@/lib/group-kind";
 import { useI18n } from "@/lib/i18n/client";
@@ -68,7 +69,7 @@ export function ReportClient({
   const canEditMatrix = view === "matrix" && hasRows && matrix.rollCalls.length > 0;
   const filterKey = `${filters.period.from}:${filters.period.to}:${filters.titleId ?? ""}:${filters.groupId ?? ""}:${filters.sort}:${view}`;
 
-  const edit = useReportEditSession(matrix, sections, { filterKey, save: saveReportMatrixEdits });
+  const edit = useReportEditSession(matrix, sections, { filterKey, save: (edits) => callAction(() => saveReportMatrixEdits(edits)) });
   const { session } = edit;
   const { phase } = session;
   const editing = isEditing(session);

@@ -11,6 +11,7 @@ import { Play } from "lucide-react";
 import { ActionForm, SubmitButton } from "@/components/action-form";
 import { Button } from "@/components/ui/button";
 import type { ActionState } from "@/lib/action";
+import { callAction } from "@/lib/call-action";
 import { useI18n } from "@/lib/i18n/client";
 import { archiveLabel } from "@/modules/schedules/archive-name";
 import type { GroupPlanArchive } from "@/modules/schedules/group-plan";
@@ -30,11 +31,10 @@ export function ActivateArchiveControl({
   const confirm = useInlineNamePanel();
   // The server refused an immediate activation because the active plan has entries now.
   const [stale, setStale] = useState(false);
-  const activate = activateArchivedPlan.bind(null, archive.id);
 
   if (!hasActiveEntries && !stale) {
     const activateNow = async (prev: ActionState, form: FormData): Promise<ActionState> => {
-      const res = await activate(prev, form);
+      const res = await callAction(() => activateArchivedPlan(archive.id, prev, form));
       if (res?.error?.key === "errors.activePlanHasEntries") {
         setStale(true);
         confirm.show();
@@ -62,7 +62,7 @@ export function ActivateArchiveControl({
       {confirm.open && (
         <div {...confirm.panelProps}>
           <ArchiveNameForm
-            action={activate}
+            action={activateArchivedPlan.bind(null, archive.id)}
             hidden={{ replace_active: "on" }}
             name="outgoing_name"
             label={t("groups.archives.outgoingName")}

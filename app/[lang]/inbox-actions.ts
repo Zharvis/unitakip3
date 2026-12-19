@@ -5,6 +5,7 @@ import { hasAppAccess } from "@/lib/access";
 import { idArg, runAction, type ActionState } from "@/lib/action";
 import { announcementSettleKey } from "@/lib/announcements";
 import { requireActiveUser } from "@/lib/auth";
+import type { Message } from "@/lib/i18n/core";
 import { isSupportedLocale } from "@/lib/i18n/load";
 import type { Shell } from "@/lib/module-manifest";
 import {
@@ -69,15 +70,15 @@ export async function deleteSubscriptionAction(endpoint: string): Promise<Action
   });
 }
 
-export async function checkSubscriptionAction(endpoint: string): Promise<boolean> {
-  if (!endpoint.trim()) return false;
+export async function checkSubscriptionAction(endpoint: string): Promise<{ owned: boolean; error?: Message }> {
+  if (!endpoint.trim()) return { owned: false };
   try {
     const { supabase } = await requireActiveUser();
-    return await hasPushSubscription(supabase, endpoint);
+    return { owned: await hasPushSubscription(supabase, endpoint) };
   } catch (e) {
-    // Let Next.js redirect() errors propagate; return false for waiting-room / forbidden accounts.
+    // Let Next.js redirect() errors propagate; not owned for waiting-room / forbidden accounts.
     if (e && typeof e === "object" && "digest" in e) throw e;
-    return false;
+    return { owned: false };
   }
 }
 
@@ -95,12 +96,13 @@ export async function togglePreferenceAction(
  * Silently updates the stored `locale` for this device's push subscription when it differs.
  * Called on shell mount and when the User changes UI language.
  */
-export async function syncPushLocaleAction(endpoint: string, locale: string): Promise<void> {
-  if (!endpoint.trim() || !isSupportedLocale(locale)) return;
+export async function syncPushLocaleAction(endpoint: string, locale: string): Promise<ActionState> {
+  if (!endpoint.trim() || !isSupportedLocale(locale)) return null;
   try {
     const { supabase } = await requireActiveUser();
     await syncPushSubscriptionLocale(supabase, endpoint, locale);
   } catch {
     // Silent background sync: ignore unauthenticated/waiting-room or transient failures.
   }
+  return null;
 }

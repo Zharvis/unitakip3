@@ -2,6 +2,7 @@
 
 import { useRef, useState, useTransition } from "react";
 import { ShieldCheck, ShieldOff, Trash2 } from "lucide-react";
+import { callAction } from "@/lib/call-action";
 import { Toast, type ToastState } from "@/components/toast";
 import { Badge, Card, Empty } from "@/components/ui";
 import { ConfirmDialog } from "@/components/ui/alert-dialog";
@@ -49,12 +50,13 @@ export function SystemAdminsView({
 
   const runAction = (user: SystemFacilityUser, kind: ConfirmKind) => {
     startTransition(async () => {
-      const res =
+      const res = await callAction(() =>
         kind === "promote"
-          ? await promoteSystemAdminAction(user.id)
+          ? promoteSystemAdminAction(user.id)
           : kind === "demote"
-            ? await demoteSystemAdminAction(user.id)
-            : await deleteUnassignedPendingAction(user.id);
+            ? demoteSystemAdminAction(user.id)
+            : deleteUnassignedPendingAction(user.id),
+      );
       if (res.error) {
         say("error", t.message(res.error));
         return;

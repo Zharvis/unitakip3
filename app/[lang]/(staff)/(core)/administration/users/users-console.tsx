@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, useTransition } from "react";
 import { Check, GraduationCap, LoaderCircle, Pencil, Search, UserMinus, UserX, X } from "lucide-react";
+import { callAction } from "@/lib/call-action";
 import { useI18n } from "@/lib/i18n/client";
 import { foldForSearch } from "@/lib/search";
 import { Badge, Empty, popupOpenIn } from "@/components/ui";
@@ -158,8 +159,9 @@ export function UsersConsole({
   const undo = (changes: RoleChange[]) => {
     const ids = changes.map((c) => c.id);
     startTransition(async () => {
-      const res = await setRoles(changes);
-      setHidden((h) => without(h, res.done));
+      const res = await callAction(() => setRoles(changes));
+      // A call that got no answer (offline) comes back with only an error: nothing was done.
+      setHidden((h) => without(h, res.done ?? []));
       if (res.error) say("error", t.message(res.error));
       else say("ok", t("admin.toast.undone"));
       // Undo was pressed in the toast, which is gone now: land on the row that came back.
@@ -181,11 +183,12 @@ export function UsersConsole({
       setPicked((p) => (hide.length > 1 ? new Set() : without(p, hide)));
     }
     startTransition(async () => {
-      const res = await setRoles(changes);
+      const res = await callAction(() => setRoles(changes));
+      const done = res.done ?? [];
       setBusy((b) => without(b, ids));
-      const failed = ids.filter((id) => !res.done.includes(id));
+      const failed = ids.filter((id) => !done.includes(id));
       if (failed.length > 0) setHidden((h) => without(h, failed));
-      const backDone = back.filter((c) => res.done.includes(c.id));
+      const backDone = back.filter((c) => done.includes(c.id));
       const undoDone = backDone.length > 0 ? () => undo(backDone) : undefined;
       if (res.error) {
         say("error", t.message(res.error), undoDone);
@@ -224,7 +227,7 @@ export function UsersConsole({
     setHidden((h) => new Set([...h, u.id]));
     setPicked((p) => without(p, [u.id]));
     startTransition(async () => {
-      const res = await removePendingUserFromFacility(u.id);
+      const res = await callAction(() => removePendingUserFromFacility(u.id));
       setBusy((b) => without(b, [u.id]));
       if (res.error) {
         setHidden((h) => without(h, [u.id]));
@@ -263,7 +266,7 @@ export function UsersConsole({
   const setTaker = (u: AdminUser, on: boolean) => {
     setBusy((b) => new Set([...b, u.id]));
     startTransition(async () => {
-      const res = await setRollCallTaker(u.id, on);
+      const res = await callAction(() => setRollCallTaker(u.id, on));
       setBusy((b) => without(b, [u.id]));
       if (res.error) {
         say("error", t.message(res.error));
@@ -271,7 +274,7 @@ export function UsersConsole({
       }
       say("ok", t(on ? "admin.toast.takerGranted" : "admin.toast.takerWithdrawn", { name: u.name }), () =>
         startTransition(async () => {
-          const back = await setRollCallTaker(u.id, !on);
+          const back = await callAction(() => setRollCallTaker(u.id, !on));
           say(back.error ? "error" : "ok", back.error ? t.message(back.error) : t("admin.toast.undone"));
         }),
       );

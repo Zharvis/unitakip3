@@ -10,6 +10,7 @@ import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger } from "@/components/ui/select";
 import type { ActionState } from "@/lib/action";
+import { callAction } from "@/lib/call-action";
 import { BREAKPOINT, useMediaQuery } from "@/lib/device";
 import type { GroupKind } from "@/lib/group-kind";
 import { useI18n } from "@/lib/i18n/client";
@@ -228,7 +229,7 @@ export function PlanEditor({
       return;
     }
     startSaving(async () => {
-      const res = await onSave({ title, day, time, assignments: [...assignments] });
+      const res = await callAction(() => onSave({ title, day, time, assignments: [...assignments] }));
       if (res?.error) setError(res.error);
     });
   };

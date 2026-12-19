@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, useTransition } from "react";
 import { Calendar, ChevronDown, ChevronUp, Megaphone, Pencil, Trash2, X } from "lucide-react";
 import type { ActionState } from "@/lib/action";
+import { callAction } from "@/lib/call-action";
 import {
   FOCUS_ANNOUNCEMENT_EVENT,
   PINNED_ANNOUNCEMENTS_LIMIT,
@@ -134,7 +135,7 @@ export function PinnedAnnouncements({
     if (!onDismiss) return;
     setDismissError(null);
     startDismiss(async () => {
-      const res = await onDismiss(id);
+      const res = await callAction(() => onDismiss(id));
       if (res?.error) setDismissError(res.error);
     });
   }

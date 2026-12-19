@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { callAction } from "@/lib/call-action";
 import type { Message } from "@/lib/i18n/core";
 import { useI18n } from "@/lib/i18n/client";
 import { DetailSkeleton } from "@/components/skeleton";
@@ -20,7 +21,7 @@ export function InstantLaunch() {
   useEffect(() => {
     if (started.current) return;
     started.current = true;
-    void createRollCall().then((res) => {
+    void callAction(createRollCall).then((res) => {
       if (res?.error) setError(res.error);
     });
   }, []);

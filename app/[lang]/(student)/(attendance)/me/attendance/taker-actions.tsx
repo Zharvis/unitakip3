@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { ListChecks, Plus } from "lucide-react";
+import { callAction } from "@/lib/call-action";
 import { usePageAction } from "@/components/page-actions";
 import { Toast, type ToastState } from "@/components/toast";
 import { useI18n } from "@/lib/i18n/client";
@@ -19,7 +20,7 @@ export function RollCallTakerActions() {
   const onCreate = () => {
     if (pending) return;
     start(async () => {
-      const res = await createRollCall();
+      const res = await callAction(createRollCall);
       if (res?.error) {
         const text = t.message(res.error);
         setToast((prev) => ({ id: (prev?.id ?? 0) + 1, tone: "error", text }));

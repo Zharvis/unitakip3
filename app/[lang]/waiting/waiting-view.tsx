@@ -205,11 +205,11 @@ function AccessCheckStatus({ check }: { check: AccessCheck }) {
 
 function SignOutForm({ label }: { label: string }) {
   return (
-    <form action={signOut}>
-      <Button type="submit" variant="ghost">
+    <ActionForm action={() => signOut()}>
+      <SubmitButton variant="ghost">
         <LogOut aria-hidden />
         {label}
-      </Button>
-    </form>
+      </SubmitButton>
+    </ActionForm>
   );
 }

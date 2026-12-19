@@ -26,7 +26,7 @@ vi.mock("next/link", () => ({
   ),
 }));
 vi.mock("@/lib/i18n/client", () => ({
-  useI18n: () => ({ t: (key: string) => key, locale: "en" }),
+  useI18n: () => ({ t: Object.assign((key: string) => key, { message: (m: { key: string }) => m.key }), locale: "en" }),
   useAppPath: () => "/administration/general",
 }));
 vi.mock("@/lib/i18n/config", () => ({ LOCALE_COOKIE: "locale", localeOptions: [] }));
@@ -149,6 +149,18 @@ test("Sign out unsubscribes this device and signs out with its endpoint", async 
   await user.click(await screen.findByRole("button", { name: "nav.signOut" }));
 
   await waitFor(() => expect(mocks.signOut).toHaveBeenCalledExactlyOnceWith("https://push.example/endpoint"));
+});
+
+test("Sign out that gets no answer (offline) says it wasn't done, and keeps the menu", async () => {
+  const user = userEvent.setup();
+  mocks.signOut.mockRejectedValueOnce(new TypeError("Failed to fetch"));
+  render(<UserMenu name="Ada Lovelace" email="ada@example.com" />);
+
+  await user.click(trigger());
+  await user.click(await screen.findByRole("button", { name: "nav.signOut" }));
+
+  expect((await screen.findByRole("alert")).textContent).toBe("errors.unsaved");
+  expect(screen.getByRole("button", { name: "nav.signOut" })).toBeTruthy();
 });
 
 class RedirectBoundary extends Component<{ children: ReactNode }, { caught: boolean }> {

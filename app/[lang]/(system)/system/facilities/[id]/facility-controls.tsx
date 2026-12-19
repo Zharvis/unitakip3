@@ -2,6 +2,7 @@
 
 import { useRef, useState, useTransition } from "react";
 import { Power } from "lucide-react";
+import { callAction } from "@/lib/call-action";
 import { EditableCard } from "@/components/editable-card";
 import { FacilityCodeControl } from "@/components/facility-code-control";
 import { SettingSummary, SettingsGroup } from "@/components/settings-layout";
@@ -37,7 +38,7 @@ export function FacilityControls({ facility }: { facility: SystemFacility }) {
   const handleToggleActive = () => {
     const nextActive = !facility.isActive;
     startTransition(async () => {
-      const res = await setFacilityActiveAction(facility.id, nextActive);
+      const res = await callAction(() => setFacilityActiveAction(facility.id, nextActive));
       if (res.error) {
         say("error", t.message(res.error));
         return;
@@ -98,7 +99,7 @@ export function FacilityControls({ facility }: { facility: SystemFacility }) {
             label={t("system.facilities.codeLabel")}
             description={t("settings.facility.codeNote")}
             initialCode={facility.joinCode}
-            onRegenerate={() => regenerateFacilityCodeAction(facility.id)}
+            onRegenerate={() => callAction(() => regenerateFacilityCodeAction(facility.id))}
             onNotify={say}
           />
         </div>
