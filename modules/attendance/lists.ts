@@ -184,14 +184,19 @@ async function insert(supabase: Supabase, { table, row }: NewEntry): Promise<num
   return data!.id;
 }
 
+/** What `update` may change on an entry of each list. */
+type EntryPatch = {
+  roll_call_titles: { name?: string; usual_time?: string | null; retired_at?: string | null };
+  roll_call_marks: { name?: string; color?: string; code?: string; retired_at?: string | null };
+};
+
 /** Updates one entry; an id the caller can't change (or none) is an invalid selection. */
-async function update(
-  supabase: Supabase,
-  table: Table,
-  id: number,
-  patch: { name?: string; color?: string; code?: string; retired_at?: string | null },
-): Promise<void> {
-  const { data, error } = await from(supabase, table).update(patch).eq("id", idArg(id)).select("id");
+async function update<T extends Table>(supabase: Supabase, table: T, id: number, patch: EntryPatch[T]): Promise<void> {
+  // `from` types every table as roll_call_marks; `patch` is checked against its own table above.
+  const { data, error } = await from(supabase, table)
+    .update(patch as EntryPatch["roll_call_marks"])
+    .eq("id", idArg(id))
+    .select("id");
   throwListError(table, error);
   if (!data?.length) throw new UserError("errors.invalidSelection");
 }
@@ -216,11 +221,7 @@ const titleRow = (title: TitleInput) => ({ name: name(title.name), usual_time: u
 export const addTitle = async (supabase: Supabase, title: TitleInput) => insert(supabase, { table: "roll_call_titles", row: titleRow(title) });
 
 /** Renames a title and sets its usual time (none when `usualTime` is left out or empty). */
-export async function updateTitle(supabase: Supabase, id: number, title: TitleInput): Promise<void> {
-  const { data, error } = await supabase.from("roll_call_titles").update(titleRow(title)).eq("id", idArg(id)).select("id");
-  throwListError("roll_call_titles", error);
-  if (!data?.length) throw new UserError("errors.invalidSelection");
-}
+export const updateTitle = async (supabase: Supabase, id: number, title: TitleInput) => update(supabase, "roll_call_titles", id, titleRow(title));
 
 /** Moves a title one place up or down; at an end of the list nothing changes. */
 export const moveTitle = async (supabase: Supabase, id: number, up: boolean) => move(supabase, "move_roll_call_title", id, up);
