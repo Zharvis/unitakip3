@@ -116,6 +116,26 @@ export const ANNOUNCEMENT_POSTED_KIND = {
   pushBody: "announcements.notification.pushBody",
 } as const satisfies NotificationKindMeta;
 
+/**
+ * Core Notification kind telling a Facility's admins that a User entered the Facility code and
+ * waits for approval; settled once that User is approved, leaves or is removed.
+ */
+export const USER_WAITING_KIND = {
+  id: "user_waiting",
+  shell: "staff",
+  label: "admin.waitingNotification.label",
+  description: "admin.waitingNotification.description",
+  pushEnabled: true,
+  pushTitle: "admin.waitingNotification.pushTitle",
+  pushBody: "admin.waitingNotification.pushBody",
+} as const satisfies NotificationKindMeta;
+
+/** Settle key of a User's waiting Notification, shared with the settling trigger on `profiles`. */
+export const userWaitingSettleKey = (userId: string) => `user-waiting:${userId}`;
+
+/** Where admins approve waiting Users. */
+export const USER_WAITING_LINK = "/administration/users";
+
 function strParam(value: unknown): string {
   return typeof value === "string" ? value.trim() : "";
 }
@@ -124,7 +144,7 @@ function strParam(value: unknown): string {
 export const coreNotifications: NotificationSource = {
   id: "core",
   label: "inbox.coreModule",
-  notifications: [ANNOUNCEMENT_POSTED_KIND],
+  notifications: [ANNOUNCEMENT_POSTED_KIND, USER_WAITING_KIND],
   renderers: {
     [ANNOUNCEMENT_POSTED_KIND.id](params, { t }) {
       const announcementTitle = strParam(params.title);
@@ -138,6 +158,16 @@ export const coreNotifications: NotificationSource = {
         : t("announcements.notification.inboxTitle");
 
       return announcementTitle ? { title, body: announcementTitle } : { title };
+    },
+
+    [USER_WAITING_KIND.id](params, { t }) {
+      const who = strParam(params.name) || strParam(params.email);
+      return {
+        title: t("admin.waitingNotification.inboxTitle"),
+        body: who
+          ? t("admin.waitingNotification.inboxBody", { name: who })
+          : t("admin.waitingNotification.pushBody"),
+      };
     },
   },
 };

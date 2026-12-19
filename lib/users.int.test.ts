@@ -2,7 +2,7 @@
 // listForAdmin, countPending, setRoles (partial-batch progress, SQLSTATEs, RLS), and removePendingFromFacility.
 import { randomUUID } from "node:crypto";
 import { beforeAll, describe, expect, it } from "vitest";
-import { setupFixtures, signIn, type TestUser, type UserClient } from "@/integration/fixtures";
+import { setupFixtures, signIn, waitingAs, type TestUser, type UserClient } from "@/integration/fixtures";
 import { homePath, isRollCallTaker, linkedStudentId } from "@/lib/access";
 import { UserError } from "@/lib/action";
 import * as users from "@/lib/users";
@@ -163,7 +163,7 @@ describe("removePendingFromFacility", () => {
 
     // The removed User can re-enter another Facility's code in the waiting room.
     const targetClient = await signIn(target);
-    expect(await joinFacilityByCode(targetClient, otherFacility.join_code)).toEqual({
+    expect(await joinFacilityByCode(targetClient, otherFacility.join_code, waitingAs(target))).toEqual({
       facilityId: otherFacility.id,
       facilityName: otherFacility.name,
     });

@@ -514,6 +514,7 @@ describe("notifications", () => {
     expect({ staff: kinds("staff"), student: kinds("student") }).toEqual({
       staff: [
         ["core:announcement_posted", true],
+        ["core:user_waiting", true],
         ["schedules:uni_plan_submission_waiting", true],
       ],
       student: [
@@ -526,7 +527,7 @@ describe("notifications", () => {
     });
     expect({ staff: groups("staff"), student: groups("student") }).toEqual({
       staff: [
-        ["core", "inbox.coreModule", ["announcement_posted"]],
+        ["core", "inbox.coreModule", ["announcement_posted", "user_waiting"]],
         ["schedules", "nav.schedules", ["uni_plan_submission_waiting"]],
       ],
       student: [

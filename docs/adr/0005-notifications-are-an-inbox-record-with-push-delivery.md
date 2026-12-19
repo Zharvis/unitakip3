@@ -11,7 +11,8 @@ expired or missing push subscription loses nothing. There is no email.
   55 daily users are covered by push and the inbox. Email can come later as one more delivery of
   the same record.
 - **Audiences.** A Module names one User, all Staff, a Student's Student account, or the Student
-  accounts of a Group's or Club's Members. The Core turns these into Users when it sends and
+  accounts of a Group's or Club's Members. The Core also uses all Student accounts, everyone, and
+  a Facility's admins (for Users waiting for approval). The Core turns these into Users when it sends and
   skips anyone without access. Modules can't define new audiences.
 - **Preferences.** Each Module declares its kinds with a push default in its manifest. Each User
   turns push on or off per kind. The inbox always receives every kind. Browser permission is

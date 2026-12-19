@@ -2801,6 +2801,7 @@ export type Database = {
         | "group"
         | "all_students"
         | "everyone"
+        | "facility_admins"
       scheduled_notification_status:
         | "pending"
         | "delivering"
@@ -2956,6 +2957,7 @@ export const Constants = {
         "group",
         "all_students",
         "everyone",
+        "facility_admins",
       ],
       scheduled_notification_status: [
         "pending",

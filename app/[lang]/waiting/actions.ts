@@ -1,16 +1,17 @@
 "use server";
 
 import { refresh } from "next/cache";
-import { UserError, runAction, str, type ActionState } from "@/lib/action";
+import { UserError, guardAction, runAction, str, type ActionState } from "@/lib/action";
+import { homePath } from "@/lib/access";
 import { requireUser } from "@/lib/auth";
 import { joinFacilityByCode, leaveFacility } from "@/lib/waiting-room";
 
 /** Joins an active Facility by its 8-character Facility code for an unassigned `pending` User. */
 export async function joinFacilityAction(_prev: ActionState, form: FormData): Promise<ActionState> {
   return runAction(async () => {
-    const { supabase } = await requireUser();
+    const { supabase, user } = await requireUser();
     try {
-      await joinFacilityByCode(supabase, str(form, "code"));
+      await joinFacilityByCode(supabase, str(form, "code"), user);
       refresh();
     } catch (e) {
       // If an admin approved/changed the user concurrently, refresh so the page redirects or updates.
@@ -29,5 +30,16 @@ export async function leaveFacilityAction(): Promise<ActionState> {
     } finally {
       refresh();
     }
+  });
+}
+
+/**
+ * Whether the signed-in User now has somewhere to go besides the waiting room (approved, linked, or
+ * their Facility reactivated). The waiting page calls it every 30 seconds and from Check again.
+ */
+export async function checkAccessAction() {
+  return guardAction(async () => {
+    const { user } = await requireUser();
+    return { approved: homePath(user) !== "/waiting" };
   });
 }

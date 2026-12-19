@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, test } from "vitest";
-import { setupFixtures, signIn, type UserClient } from "@/integration/fixtures";
+import { setupFixtures, signIn, waitingAs, type UserClient } from "@/integration/fixtures";
 import { homePath, readLandingInput } from "@/lib/access";
 import { UserError } from "@/lib/action";
 import { resolveActiveViewer, resolveRollCallAccess, resolveStaffAccess } from "@/lib/auth";
@@ -188,11 +188,12 @@ describe("getFacilityCode and regenerateFacilityCode", () => {
     expect(await getFacilityCode(clients.activeFacilityAdmin)).toBe(newCode);
 
     // Old code fails; new code joins; already-joined Users keep their facility_id.
-    const newcomer = await signIn(await fx.unassignedPendingUser());
-    await expect(joinFacilityByCode(newcomer, oldCode)).rejects.toEqual(
+    const newcomerUser = await fx.unassignedPendingUser();
+    const newcomer = await signIn(newcomerUser);
+    await expect(joinFacilityByCode(newcomer, oldCode, waitingAs(newcomerUser))).rejects.toEqual(
       expect.objectContaining({ constructor: UserError, key: "errors.invalidFacilityCode" }),
     );
-    expect(await joinFacilityByCode(newcomer, newCode)).toEqual({
+    expect(await joinFacilityByCode(newcomer, newCode, waitingAs(newcomerUser))).toEqual({
       facilityId: activeFac.id,
       facilityName: activeFac.name,
     });

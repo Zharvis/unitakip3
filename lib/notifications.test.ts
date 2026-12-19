@@ -165,6 +165,7 @@ describe("notificationCatalog", () => {
 
     expect(catalog.forShell("staff").map((k) => `${k.module}:${k.id}`)).toEqual([
       "core:announcement_posted",
+      "core:user_waiting",
       "schedules:waiting",
     ]);
     expect(catalog.forShell("student").map((k) => `${k.module}:${k.id}`)).toEqual([
@@ -175,7 +176,10 @@ describe("notificationCatalog", () => {
     expect(catalog.byModule("staff")[0]).toMatchObject({
       id: "core",
       label: "inbox.coreModule",
-      kinds: [expect.objectContaining({ id: "announcement_posted", pushEnabled: true })],
+      kinds: [
+        expect.objectContaining({ id: "announcement_posted", pushEnabled: true }),
+        expect.objectContaining({ id: "user_waiting", pushEnabled: true }),
+      ],
     });
 
     // Inbox copy shows Announcement title and Group/Club audience in the viewer's language.
@@ -221,6 +225,31 @@ describe("notificationCatalog", () => {
     expect(catalog.formatPush("core", "announcement_posted", i18nEn)).toEqual({
       title: "New announcement",
       body: "Open your inbox to read it.",
+    });
+  });
+
+  it("tells staff that a User waits for approval, naming them in the inbox but not in the push", () => {
+    const catalog = notificationCatalog(coreNotifications, []);
+    const inbox = (params: Record<string, unknown>) =>
+      catalog.formatInbox({ module: "core", kind: "user_waiting", params }, i18nEn);
+
+    expect({
+      staff: catalog.forShell("staff").some((k) => k.id === "user_waiting"),
+      student: catalog.forShell("student").some((k) => k.id === "user_waiting"),
+    }).toEqual({ staff: true, student: false });
+    expect({
+      named: inbox({ name: "Ayşe Kaya", email: "ayse@example.com" }),
+      unnamed: inbox({ name: " ", email: "ayse@example.com" }),
+      empty: inbox({}),
+      push: catalog.formatPush("core", "user_waiting", i18nEn),
+    }).toEqual({
+      named: { title: "User waiting for approval", body: "Ayşe Kaya is waiting for your approval." },
+      unnamed: { title: "User waiting for approval", body: "ayse@example.com is waiting for your approval." },
+      empty: {
+        title: "User waiting for approval",
+        body: "Someone is waiting for your approval. Open the Users page.",
+      },
+      push: { title: "User waiting for approval", body: "Someone is waiting for your approval. Open the Users page." },
     });
   });
 });

@@ -605,6 +605,14 @@
       "dismiss": "Schließen",
       "region": "Benachrichtigungen",
       "actions": "Aktionen verfügbar"
+    },
+    "waitingNotification": {
+      "label": "Benutzer wartet auf Freigabe",
+      "description": "Wenn jemand den Einrichtungscode eingibt und auf Freigabe wartet (nur Einrichtungs-Admins).",
+      "inboxTitle": "Benutzer wartet auf Freigabe",
+      "inboxBody": "{name} wartet auf deine Freigabe.",
+      "pushTitle": "Benutzer wartet auf Freigabe",
+      "pushBody": "Jemand wartet auf deine Freigabe. Öffne die Seite Benutzer."
     }
   },
   "waiting": {
@@ -626,7 +634,10 @@
     "facilityInactiveHeading": "Diese Einrichtung ist inaktiv",
     "facilityInactiveBody": "{facility} ist derzeit inaktiv, daher ist der Zugang pausiert. Dein Konto und deine Daten bleiben erhalten; schau später wieder vorbei oder wende dich an einen Admin.",
     "signedInAs": "Angemeldet als {email}",
-    "checkAgain": "Erneut prüfen"
+    "checkAgain": "Erneut prüfen",
+    "autoCheck": "Diese Seite prüft alle 30 Sekunden von selbst.",
+    "approved": "Dein Zugang wurde freigegeben. Die App wird geöffnet …",
+    "stillWaiting": "Noch nicht freigegeben. Sobald du es bist, lässt dich diese Seite von selbst hinein."
   },
   "errors": {
     "generic": "Etwas ist schiefgelaufen.",
