@@ -45,7 +45,7 @@ import { AddStudents } from "./add-students";
 import { ChangeDateDialog } from "./change-date-dialog";
 import { OtherMarksPicker } from "./mark-tiles";
 import { NoteSheet } from "./note-sheet";
-import { ReadOnlyRow, markedLine, type Mark, type Row } from "./roll-call-row";
+import { ReadOnlyRow, type Mark, type Row } from "./roll-call-row";
 import { StudentFilterDialog, type GroupOption, type LocationOption } from "./student-filter-dialog";
 
 type TitleOption = { id: number; name: string; retiredAt: string | null };
@@ -234,14 +234,14 @@ export function RollCallView({
       else next.delete(studentId);
       return next;
     });
-  const change = (studentId: number, patch: Patch, call: () => Promise<ActionState>, done?: () => void) => {
+  const change = (studentId: number, patch: Patch, call: () => Promise<ActionState>, onSaved?: () => void) => {
     count(studentId, 1);
     startTransition(async () => {
       apply({ studentId, patch });
       try {
         const res = await callAction(call);
         failed(res);
-        if (!res?.error) done?.();
+        if (!res?.error) onSaved?.();
       } finally {
         count(studentId, -1);
       }
@@ -409,7 +409,7 @@ export function RollCallView({
                 <Badge>{t("attendance.take.savedAt", { time: f.dateTime(rollCall.savedAt!) })}</Badge>
                 {!readOnly && (
                   <Tip label={t("attendance.take.editHint")} describe>
-                    <Toggle pressed={editing} onPressedChange={setEditing} className={editing ? btn.current : btn.secondary}>
+                    <Toggle pressed={editing} onPressedChange={setEditing} className={`${btn.secondary} data-pressed:bg-ink-strong data-pressed:text-surface data-pressed:shadow-none`}>
                       <Pencil aria-hidden />
                       {t("attendance.take.edit")}
                     </Toggle>
@@ -528,10 +528,17 @@ export function RollCallView({
                                 />
                               )}
                             </span>
-                            {r.block && <BlockLine block={r.block} />}
-                            {r.note && <span className="truncate text-xs text-mute">{r.note}</span>}
-                            {r.markedAt && r.markedById !== viewerId && (
-                              <span className="truncate text-xs text-mute">{markedLine(t, r, staff, f.time(r.markedAt))}</span>
+                            {/* At most one line under the name, the note else the Block; the sheet shows both and who marked. */}
+                            {r.note ? (
+                              <span data-meta className="truncate text-xs text-mute">
+                                {r.note}
+                              </span>
+                            ) : (
+                              r.block && (
+                                <span data-meta className="flex min-w-0">
+                                  <BlockLine block={r.block} />
+                                </span>
+                              )
                             )}
                           </Button>
                           <div className="flex shrink-0 items-center gap-2">
