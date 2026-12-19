@@ -14,6 +14,12 @@ export type ExceptionFields = {
   note: string | null;
 };
 
+/**
+ * A removed Exception as it was listed, for putting it back (Undo): its Student and its fields, with
+ * the times as the ISO instants it was read with rather than facility-local.
+ */
+export type RemovedException = ExceptionFields & { studentId: number };
+
 type Times = Pick<ExceptionFields, "startsAt" | "endsAt">;
 
 const QUARTER_HOUR_MS = 15 * 60_000;

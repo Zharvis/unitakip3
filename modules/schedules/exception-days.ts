@@ -1,6 +1,6 @@
 // The Exceptions overview's period (upcoming or past) and its grouping by day. Pure: no database.
 import { firstParam } from "@/lib/search-params";
-import { localDayKey, localToDate, localWeekday } from "@/lib/time";
+import { localDayKey, localToDate, localWeekday, shiftDayKey } from "@/lib/time";
 
 /** The overview's period by default, and the widest it can be, in days after today. */
 export const DEFAULT_DAYS = 14;
@@ -16,9 +16,7 @@ export function periodDays(value: string | string[] | undefined): number {
 
 /** The facility-local midnight starting the day `offset` days after `now`'s (negative: before). */
 function midnight(now: Date, offset: number): Date {
-  const [y, m, d] = localDayKey(now).split("-").map(Number);
-  const day = new Date(Date.UTC(y, m - 1, d + offset));
-  return localToDate(`${day.toISOString().slice(0, 10)}T00:00`);
+  return localToDate(`${shiftDayKey(localDayKey(now), offset)}T00:00`);
 }
 
 /** The end of a period of today and the next `days` days: the facility-local midnight after its last day. */

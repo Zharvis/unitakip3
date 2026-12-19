@@ -8,6 +8,7 @@ import {
   EXCEPTION_PRESETS,
   exceptionPresetTimes,
   type ExceptionFields,
+  type RemovedException,
   type ExceptionPreset,
 } from "@/modules/schedules/exception-times";
 import type { MessageKey } from "@/lib/i18n/core";
@@ -166,7 +167,7 @@ export function EditableException({
 }: {
   children: React.ReactNode;
   /** The Exception as read; its instants are ISO strings. */
-  exception: { id: number; studentId: number; startsAt: string; endsAt: string; title: string; note: string | null; location: { id: number } };
+  exception: Omit<RemovedException, "locationId"> & { id: number; location: { id: number } };
   locations: ExceptionFormProps["locations"];
 }) {
   const { t } = useI18n();
@@ -175,7 +176,8 @@ export function EditableException({
   const [removing, startRemoving] = useTransition();
   const remove = () =>
     startRemoving(async () => {
-      const removed = { studentId: e.studentId, startsAt: e.startsAt, endsAt: e.endsAt, locationId: e.location.id, title: e.title, note: e.note };
+      const { studentId, startsAt, endsAt, title, note } = e;
+      const removed: RemovedException = { studentId, startsAt, endsAt, locationId: e.location.id, title, note };
       const res = await callAction(() => deleteException(e.id));
       if (res?.error) return say("error", t.message(res.error));
       // The row is gone by the time Undo is pressed: the toast's host and React's own transition outlive it.

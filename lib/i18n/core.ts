@@ -84,6 +84,16 @@ function createFormatters(s: LocaleSettings) {
   const collator = new Intl.Collator(code, { sensitivity: "base", numeric: true });
   const numbers = new Intl.NumberFormat(code);
   const lists = new Intl.ListFormat(code, { type: "conjunction", style: "long" });
+  function list(items: readonly ReactNode[]): ReactNode {
+    if (items.every((item) => typeof item === "string")) return lists.format(items);
+    return createElement(
+      Fragment,
+      null,
+      ...lists
+        .formatToParts(items.map((_, i) => String(i)))
+        .map((p, i) => createElement(Fragment, { key: i }, p.type === "element" ? items[Number(p.value)] : p.value)),
+    );
+  }
 
   const weekdayName = (n: number, width: "short" | "long") =>
     s.weekdayNames?.[width]?.[n - 1] ??
@@ -144,17 +154,13 @@ function createFormatters(s: LocaleSettings) {
     workdays: s.workdays,
     number: (n: number) => numbers.format(n),
     /**
-     * Items joined as the locale lists them ("Ada, Ben and Cem", "Ada, Ben ve Cem"); each item stays
-     * its own node, e.g. a link.
+     * Items joined as the locale lists them ("Ada, Ben and Cem", "Ada, Ben ve Cem"): text for text
+     * (to pass into a message), else each item stays its own node, e.g. a link.
      */
-    list: (items: readonly ReactNode[]): ReactNode =>
-      createElement(
-        Fragment,
-        null,
-        ...lists
-          .formatToParts(items.map((_, i) => String(i)))
-          .map((p, i) => createElement(Fragment, { key: i }, p.type === "element" ? items[Number(p.value)] : p.value)),
-      ),
+    list: list as {
+      (items: readonly string[]): string;
+      (items: readonly ReactNode[]): ReactNode;
+    },
     /** Locale-aware string comparison for sorting names (e.g. Turkish ç, ğ, ı, ö, ş, ü). */
     compare: collator.compare,
   };
