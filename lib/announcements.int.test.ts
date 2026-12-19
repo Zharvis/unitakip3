@@ -8,7 +8,8 @@ import {
   updateAnnouncement,
 } from "@/lib/announcements-server";
 import { localDayKey, nextDayKey } from "@/lib/time";
-import { listInbox, unreadCount } from "@/lib/notifications-server";
+import { announcementSettleKey } from "@/lib/announcements";
+import { listInbox, markReadBySettleKeys, unreadCount } from "@/lib/notifications-server";
 import { setupFixtures, signIn } from "@/integration/fixtures";
 
 const fx = setupFixtures();
@@ -747,5 +748,36 @@ describe("Core Announcements server DAL", () => {
       .eq("id", dated.id);
     // DB trigger enforces no past show_until even on direct service-role update!
     expect(pastErr?.code).toBe("23514");
+  });
+
+  it("leaves the pinned ones out of the inbox list and marks their Notifications read once seen", async () => {
+    const author = await fx.staff();
+    const reader = await fx.staff();
+    const authorClient = await signIn(author);
+    const readerClient = await signIn(reader);
+
+    const pinned = await createAnnouncement(authorClient, { title: "Pinned", body: "Seen above.", audienceType: "all_staff", groupId: null });
+    const other = await createAnnouncement(authorClient, { title: "Other", body: "Still listed.", audienceType: "all_staff", groupId: null });
+    createdAnnouncementIds.push(pinned.id, other.id);
+    const { data: plain, error } = await fx.db
+      .from("notifications")
+      .insert({ user_id: reader.id, facility_id: pinned.facility_id, module: "core", kind: "user_waiting", link: "/home" })
+      .select("id")
+      .single();
+    if (error) throw error;
+
+    const titles = async () =>
+      (await listInbox(readerClient, { except: [announcementSettleKey(pinned.id)] })).items.map((n) =>
+        n.settle_key === null ? "plain" : (n.params as { title?: string }).title,
+      );
+    expect(await titles()).toEqual(["plain", "Other"]);
+    expect(plain).toBeTruthy();
+
+    const before = await unreadCount(readerClient);
+    expect(await markReadBySettleKeys(readerClient, [announcementSettleKey(pinned.id)])).toBe(1);
+    expect(await unreadCount(readerClient)).toBe(before - 1);
+    // Again, or for someone else's keys: nothing left to mark.
+    expect(await markReadBySettleKeys(readerClient, [announcementSettleKey(pinned.id)])).toBe(0);
+    expect(await markReadBySettleKeys(readerClient, [])).toBe(0);
   });
 });

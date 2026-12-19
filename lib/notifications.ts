@@ -47,6 +47,8 @@ export type InboxItemView = {
   createdAt: string;
   isRead: boolean;
   isSettled: boolean;
+  /** An Announcement's Notification (`announcement_posted`). */
+  isAnnouncement: boolean;
 };
 
 /** One stored per-kind push preference override row. */

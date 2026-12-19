@@ -17,6 +17,7 @@ import {
 } from "@/components/announcement-form-fields";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
+import { useToast } from "@/components/toast-host";
 import { Field, FieldLabel } from "@/components/ui/field";
 import {
   Select,
@@ -34,6 +35,7 @@ type Props = {
 
 export function NewAnnouncementButton({ groups, onCreate }: Props) {
   const { t, f } = useI18n();
+  const say = useToast();
   const [open, setOpen] = useState(false);
   const [audience, setAudience] = useState<AnnouncementAudience>("everyone");
 
@@ -59,7 +61,10 @@ export function NewAnnouncementButton({ groups, onCreate }: Props) {
           <ActionForm
             action={onCreate}
             resetOnSuccess
-            onSuccess={close}
+            onSuccess={() => {
+              close();
+              say("ok", t("announcements.posted"));
+            }}
             className="flex flex-col gap-3"
           >
             <AnnouncementFormFields

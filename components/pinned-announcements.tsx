@@ -20,6 +20,7 @@ import {
   AnnouncementAudienceBadge,
   type AnnouncementFormAction,
 } from "@/components/announcement-form-fields";
+import { RelativeTime } from "@/components/relative-time";
 import { Badge, Card, Notice } from "@/components/ui";
 import { Button } from "@/components/ui/button";
 import { Tip } from "@/components/ui/tooltip";
@@ -37,6 +38,8 @@ type Props = {
   onDelete?: AnnouncementFormAction;
   /** Dismisses one for the viewer alone (Student accounts), wherever it is pinned for them. */
   onDismiss?: (id: number) => Promise<ActionState>;
+  /** When the server rendered the page, so "5 min ago" renders the same on both sides. */
+  now?: string;
 };
 
 export function PinnedAnnouncements({
@@ -45,6 +48,7 @@ export function PinnedAnnouncements({
   onEdit,
   onDelete,
   onDismiss,
+  now,
 }: Props) {
   const { t, f } = useI18n();
   const [dismissing, startDismiss] = useTransition();
@@ -123,8 +127,6 @@ export function PinnedAnnouncements({
     el.scrollIntoView({ behavior: reducedMotion ? "auto" : "smooth", block: "center" });
   }, [pendingScroll]);
 
-  if (announcements.length === 0) return null;
-
   const canFold = announcements.length > PINNED_ANNOUNCEMENTS_LIMIT;
   const visible = canFold && !showAll ? announcements.slice(0, PINNED_ANNOUNCEMENTS_LIMIT) : announcements;
 
@@ -150,143 +152,150 @@ export function PinnedAnnouncements({
 
   return (
     <>
-      <Card className="!p-0 overflow-hidden" aria-label={t("announcements.sectionTitle")}>
-        <header className="flex items-center justify-between gap-2 border-b border-line px-4 py-3">
-          <h2 className="flex items-center gap-2 text-base font-bold text-ink-strong">
-            <Megaphone aria-hidden className="size-4 text-mute" />
-            {t("announcements.sectionTitle")}
-          </h2>
-        </header>
+      {/* Without any, only the dialogs stay: removing the last one still finishes (and says so). */}
+      {announcements.length > 0 && (
+        <Card id="announcements" className="!p-0 overflow-hidden scroll-mt-20" aria-label={t("announcements.sectionTitle")}>
+          <header className="flex items-center justify-between gap-2 border-b border-line px-4 py-3">
+            <h2 className="flex items-center gap-2 text-base font-bold text-ink-strong">
+              <Megaphone aria-hidden className="size-4 text-mute" />
+              {t("announcements.sectionTitle")}
+            </h2>
+          </header>
 
-        {dismissErrorText && (
-          <div className="px-4 pt-3">
-            <Notice tone="red">{dismissErrorText}</Notice>
-          </div>
-        )}
+          {dismissErrorText && (
+            <div className="px-4 pt-3">
+              <Notice tone="red">{dismissErrorText}</Notice>
+            </div>
+          )}
 
-        <ul className="divide-y divide-line">
-          {visible.map((item) => {
-            const edited = isAnnouncementEdited(item);
-            return (
-              <li
-                key={item.id}
-                className={`px-4 py-3.5 transition-colors duration-500 ${
-                  highlightedId === item.id ? "bg-sunken" : ""
-                }`}
-              >
-                <article id={`announcement-${item.id}`} className="flex flex-col gap-1.5 scroll-mt-20">
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="flex min-w-0 flex-wrap items-center gap-2">
-                      <h3 className="text-sm font-bold text-ink">{item.title}</h3>
-                      <AnnouncementAudienceBadge
-                        item={item}
-                        showAllAudienceBadges={showAllAudienceBadges}
-                      />
-                      {showAllAudienceBadges && item.showUntil && (
-                        <Badge tone="slate">
-                          <span className="inline-flex items-center gap-1 tabular-nums">
-                            <Calendar aria-hidden className="size-3.5" />
-                            {t("announcements.untilBadge", { date: f.isoDate(item.showUntil) })}
-                          </span>
-                        </Badge>
+          <ul className="divide-y divide-line">
+            {visible.map((item) => {
+              const edited = isAnnouncementEdited(item);
+              return (
+                <li
+                  key={item.id}
+                  className={`px-4 py-3.5 transition-colors duration-500 ${
+                    highlightedId === item.id ? "bg-sunken" : ""
+                  }`}
+                >
+                  <article id={`announcement-${item.id}`} className="flex flex-col gap-1.5 scroll-mt-20">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="flex min-w-0 flex-wrap items-center gap-2">
+                        <h3 className="text-sm font-bold text-ink">{item.title}</h3>
+                        <AnnouncementAudienceBadge
+                          item={item}
+                          showAllAudienceBadges={showAllAudienceBadges}
+                        />
+                        {showAllAudienceBadges && item.showUntil && (
+                          <Badge tone="slate">
+                            <span className="inline-flex items-center gap-1 tabular-nums">
+                              <Calendar aria-hidden className="size-3.5" />
+                              {t("announcements.untilBadge", { date: f.isoDate(item.showUntil) })}
+                            </span>
+                          </Badge>
+                        )}
+                      </div>
+
+                      {onDismiss && (
+                        <Tip label={t("announcements.dismiss")} describe>
+                          <Button
+                            onClick={() => dismiss(item.id)}
+                            disabled={dismissing}
+                            aria-label={t("announcements.dismissNamed", { title: item.title })}
+                            variant="ghostIcon"
+                            className="shrink-0 -my-1 -me-1.5"
+                          >
+                            <X aria-hidden />
+                          </Button>
+                        </Tip>
+                      )}
+
+                      {(onEdit || onDelete) && (
+                        <div className="flex shrink-0 items-center gap-0.5 -my-1 -me-1.5">
+                          {onEdit && (
+                            <Tip label={t("announcements.edit")}>
+                              <Button
+                                onClick={() => setEditingItem(item)}
+                                aria-label={t("announcements.edit")}
+                                variant="ghostIcon"
+                              >
+                                <Pencil aria-hidden />
+                              </Button>
+                            </Tip>
+                          )}
+                          {onDelete && (
+                            <Tip label={t("announcements.remove")}>
+                              <Button
+                                onClick={() => setRemovingItem(item)}
+                                aria-label={t("announcements.remove")}
+                                variant="dangerIcon"
+                              >
+                                <Trash2 aria-hidden />
+                              </Button>
+                            </Tip>
+                          )}
+                        </div>
                       )}
                     </div>
 
-                    {onDismiss && (
-                      <Tip label={t("announcements.dismiss")} describe>
-                        <Button
-                          onClick={() => dismiss(item.id)}
-                          disabled={dismissing}
-                          aria-label={t("announcements.dismissNamed", { title: item.title })}
-                          variant="ghostIcon"
-                          className="shrink-0 -my-1 -me-1.5"
-                        >
-                          <X aria-hidden />
-                        </Button>
-                      </Tip>
-                    )}
+                    <AnnouncementBody
+                      body={item.body}
+                      expanded={expandedIds.has(item.id)}
+                      onToggle={() => toggleExpanded(item.id)}
+                    />
 
-                    {(onEdit || onDelete) && (
-                      <div className="flex shrink-0 items-center gap-0.5 -my-1 -me-1.5">
-                        {onEdit && (
-                          <Tip label={t("announcements.edit")}>
-                            <Button
-                              onClick={() => setEditingItem(item)}
-                              aria-label={t("announcements.edit")}
-                              variant="ghostIcon"
-                            >
-                              <Pencil aria-hidden />
-                            </Button>
-                          </Tip>
-                        )}
-                        {onDelete && (
-                          <Tip label={t("announcements.remove")}>
-                            <Button
-                              onClick={() => setRemovingItem(item)}
-                              aria-label={t("announcements.remove")}
-                              variant="dangerIcon"
-                            >
-                              <Trash2 aria-hidden />
-                            </Button>
-                          </Tip>
-                        )}
-                      </div>
-                    )}
-                  </div>
-
-                  <AnnouncementBody
-                    body={item.body}
-                    expanded={expandedIds.has(item.id)}
-                    onToggle={() => toggleExpanded(item.id)}
-                  />
-
-                  <div className="flex flex-wrap items-center gap-x-1.5 text-xs tabular-nums text-mute">
-                    <Tip label={f.dateTime(item.createdAt)} describe>
-                      <span>
-                        {t("announcements.postedMeta", {
-                          author: item.authorName ?? t("announcements.deletedAuthor"),
-                          time: f.dateTime(item.createdAt),
-                        })}
-                      </span>
-                    </Tip>
-                    {edited && (
-                      <>
-                        <span aria-hidden>·</span>
-                        <Tip label={f.dateTime(item.updatedAt)} describe>
+                    <div className="flex flex-wrap items-center gap-x-1.5 text-xs tabular-nums text-mute">
+                      <RelativeTime
+                        iso={item.createdAt}
+                        now={now}
+                        format={(time) =>
+                          t("announcements.postedMeta", {
+                            author: item.authorName ?? t("announcements.deletedAuthor"),
+                            time,
+                          })
+                        }
+                      />
+                      {edited && (
+                        <>
+                          <span aria-hidden>·</span>
                           <span className="text-faint">
-                            {t("announcements.editedMeta", { time: f.dateTime(item.updatedAt) })}
+                            <RelativeTime
+                              iso={item.updatedAt}
+                              now={now}
+                              format={(time) => t("announcements.editedMeta", { time })}
+                            />
                           </span>
-                        </Tip>
-                      </>
-                    )}
-                  </div>
-                </article>
-              </li>
-            );
-          })}
-        </ul>
+                        </>
+                      )}
+                    </div>
+                  </article>
+                </li>
+              );
+            })}
+          </ul>
 
-        {canFold && (
-          <div className="border-t border-line px-4 py-2">
-            <Button
-              onClick={() => setShowAll((prev) => !prev)}
-              variant="ghost"
-            >
-              {showAll ? (
-                <>
-                  <ChevronUp aria-hidden />
-                  {t("announcements.showFewer")}
-                </>
-              ) : (
-                <>
-                  <ChevronDown aria-hidden />
-                  {t("announcements.showAll", { count: announcements.length })}
-                </>
-              )}
-            </Button>
-          </div>
-        )}
-      </Card>
+          {canFold && (
+            <div className="border-t border-line px-4 py-2">
+              <Button
+                onClick={() => setShowAll((prev) => !prev)}
+                variant="ghost"
+              >
+                {showAll ? (
+                  <>
+                    <ChevronUp aria-hidden />
+                    {t("announcements.showFewer")}
+                  </>
+                ) : (
+                  <>
+                    <ChevronDown aria-hidden />
+                    {t("announcements.showAll", { count: announcements.length })}
+                  </>
+                )}
+              </Button>
+            </div>
+          )}
+        </Card>
+      )}
 
       {editingItem && onEdit && (
         <EditAnnouncementDialog

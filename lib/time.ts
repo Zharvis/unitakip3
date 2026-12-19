@@ -140,3 +140,19 @@ export function normalizeTime(text: string): string | null {
   if (h > 23 || min > 59) return null;
   return `${pad2(h)}:${pad2(min)}`;
 }
+
+/** How long ago something happened, in its largest whole unit: under a minute is "now". */
+export type Elapsed = { unit: "now" | "minutes" | "hours" | "days"; n: number };
+
+/**
+ * How long before `now` the instant `iso` was, for "5 min ago": null from a week back (show the
+ * date instead) or more than a minute ahead (a clock running fast elsewhere).
+ */
+export function elapsed(iso: string | Date, now: Date): Elapsed | null {
+  const seconds = (now.getTime() - new Date(iso).getTime()) / 1000;
+  if (seconds < -60 || seconds >= 7 * 86_400) return null;
+  if (seconds < 60) return { unit: "now", n: 0 };
+  if (seconds < 3600) return { unit: "minutes", n: Math.floor(seconds / 60) };
+  if (seconds < 86_400) return { unit: "hours", n: Math.floor(seconds / 3600) };
+  return { unit: "days", n: Math.floor(seconds / 86_400) };
+}

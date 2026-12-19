@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, useTransition, type MouseEvent, type ReactNode } from "react";
+import { useEffect, useState, useTransition, type MouseEvent, type ReactNode } from "react";
 import { Check, CheckCheck, Circle } from "lucide-react";
 import type { ActionState } from "@/lib/action";
 import {
@@ -10,6 +10,7 @@ import {
   dispatchFocusAnnouncement,
   parseAnnouncementHash,
 } from "@/lib/announcements";
+import { callAction } from "@/lib/call-action";
 import type { Message } from "@/lib/i18n/core";
 import { useI18n } from "@/lib/i18n/client";
 import { notifyNotificationsChanged, type InboxItemView } from "@/lib/notifications";
@@ -17,10 +18,12 @@ import { Badge, Card, Empty, Notice } from "@/components/ui";
 import { Button } from "@/components/ui/button";
 import {
   markAllReadAction,
+  markAnnouncementsSeenAction,
   markReadAction,
   markUnreadAction,
 } from "@/app/[lang]/inbox-actions";
 import { Pager } from "@/components/pager";
+import { RelativeTime } from "@/components/relative-time";
 import { Tip } from "@/components/ui/tooltip";
 
 type Props = {
@@ -34,6 +37,13 @@ type Props = {
   pinned?: ReactNode;
   /** Optional header actions (e.g. notification settings link). */
   headerActions?: ReactNode;
+  /** When the server rendered the page, so "5 min ago" renders the same on both sides. */
+  now: string;
+  /**
+   * The Announcements pinned above the list: their Notifications are left out of it, and count as
+   * read once the viewer has seen them here.
+   */
+  seenAnnouncements?: readonly number[];
 };
 
 export function InboxView({
@@ -45,8 +55,10 @@ export function InboxView({
   items,
   pinned,
   headerActions,
+  now,
+  seenAnnouncements = [],
 }: Props) {
-  const { t, f } = useI18n();
+  const { t } = useI18n();
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState<Message | null>(null);
@@ -61,10 +73,20 @@ export function InboxView({
     return qs ? `${basePath}?${qs}` : basePath;
   };
 
+  // Only while something is unread: otherwise none of theirs can be.
+  const seenKey = unreadTotal > 0 ? seenAnnouncements.join(",") : "";
+  useEffect(() => {
+    if (!seenKey) return;
+    const ids = seenKey.split(",").map(Number);
+    void callAction(() => markAnnouncementsSeenAction(ids)).then((res) => {
+      if (!res?.error) notifyNotificationsChanged();
+    });
+  }, [seenKey]);
+
   function run(action: () => Promise<ActionState>, afterSuccess?: () => void) {
     setError(null);
     startTransition(async () => {
-      const res = await action();
+      const res = await callAction(action);
       if (res?.error) {
         setError(res.error);
         return;
@@ -171,11 +193,7 @@ export function InboxView({
                 <li
                   key={item.id}
                   className={`flex items-start justify-between gap-3 px-4 py-3 transition-colors ${
-                    isUnread
-                      ? "bg-surface-hover hover:bg-sunken"
-                      : item.isSettled
-                        ? "opacity-75 hover:bg-surface-hover"
-                        : "hover:bg-surface-hover"
+                    isUnread ? "bg-surface-hover hover:bg-sunken" : "hover:bg-surface-hover"
                   }`}
                 >
                   <Link
@@ -188,25 +206,15 @@ export function InboxView({
                     </span>
                     <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                       <span className="flex flex-wrap items-center gap-2">
-                        <span
-                          className={`text-sm ${
-                            isUnread
-                              ? "font-bold text-ink"
-                              : item.isSettled
-                                ? "font-medium text-mute"
-                                : "font-medium text-ink"
-                          }`}
-                        >
-                          {item.title}
-                        </span>
-                        {item.isSettled && <Badge tone="slate">{t("inbox.handled")}</Badge>}
+                        {/* Read or handled, it stays in Ink: only unread is set apart, in bold. */}
+                        <span className={`text-sm text-ink ${isUnread ? "font-bold" : "font-medium"}`}>{item.title}</span>
+                        {/* An announcement's is settled when it is removed or ends: nothing anyone did. */}
+                        {item.isSettled && !item.isAnnouncement && <Badge tone="slate">{t("inbox.handled")}</Badge>}
                       </span>
                       {item.body && <span className="text-sm text-mute">{item.body}</span>}
-                      <Tip label={f.dateTime(item.createdAt)} describe>
-                        <span className="text-xs tabular-nums text-mute">
-                          {f.dateTime(item.createdAt)}
-                        </span>
-                      </Tip>
+                      <span className="text-xs tabular-nums text-mute">
+                        <RelativeTime iso={item.createdAt} now={now} />
+                      </span>
                     </span>
                   </Link>
 
