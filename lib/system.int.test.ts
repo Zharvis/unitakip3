@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { randomUUID } from "node:crypto";
-import { setupFixtures, signIn, uniqueName, type TestUser, type UserClient } from "@/integration/fixtures";
+import { setupFixtures, signIn, uniqueName, waitingAs, type TestUser, type UserClient } from "@/integration/fixtures";
 import { UserError } from "@/lib/action";
 import { FACILITY_CODE_RE } from "@/lib/facility-code";
 import { GENERATED_PUBLIC_ID } from "@/lib/supabase";
@@ -522,7 +522,7 @@ describe("System console Facility lifecycle & atomic default seeding", () => {
     // Attach a pending user via the initial join code.
     const joinerUser = await fx.unassignedPendingUser();
     const joiner = await signIn(joinerUser);
-    expect(await joinFacilityByCode(joiner, created.joinCode)).toEqual({
+    expect(await joinFacilityByCode(joiner, created.joinCode, waitingAs(joinerUser))).toEqual({
       facilityId: created.id,
       facilityName: renamed,
     });
@@ -541,9 +541,10 @@ describe("System console Facility lifecycle & atomic default seeding", () => {
     expect(newCode).toMatch(FACILITY_CODE_RE);
     expect(newCode).not.toBe(created.joinCode);
 
-    const secondJoiner = await fx.unassignedPendingUser().then(signIn);
-    await expectUserError(joinFacilityByCode(secondJoiner, created.joinCode), "errors.invalidFacilityCode");
-    expect(await joinFacilityByCode(secondJoiner, newCode)).toEqual({
+    const secondJoinerUser = await fx.unassignedPendingUser();
+    const secondJoiner = await signIn(secondJoinerUser);
+    await expectUserError(joinFacilityByCode(secondJoiner, created.joinCode, waitingAs(secondJoinerUser)), "errors.invalidFacilityCode");
+    expect(await joinFacilityByCode(secondJoiner, newCode, waitingAs(secondJoinerUser))).toEqual({
       facilityId: created.id,
       facilityName: renamed,
     });

@@ -605,6 +605,14 @@
       "dismiss": "Dismiss",
       "region": "Notifications",
       "actions": "Actions available"
+    },
+    "waitingNotification": {
+      "label": "User waiting for approval",
+      "description": "When someone enters the facility code and waits for approval (Facility admins only).",
+      "inboxTitle": "User waiting for approval",
+      "inboxBody": "{name} is waiting for your approval.",
+      "pushTitle": "User waiting for approval",
+      "pushBody": "Someone is waiting for your approval. Open the Users page."
     }
   },
   "waiting": {
@@ -626,7 +634,10 @@
     "facilityInactiveHeading": "This facility is inactive",
     "facilityInactiveBody": "{facility} is currently inactive, so access is paused. Your account and data are preserved; check back later or contact an administrator.",
     "signedInAs": "Signed in as {email}",
-    "checkAgain": "Check again"
+    "checkAgain": "Check again",
+    "autoCheck": "This page checks again by itself every 30 seconds.",
+    "approved": "Your access was approved. Opening the app…",
+    "stillWaiting": "Not approved yet. Once you are, this page lets you in by itself."
   },
   "errors": {
     "generic": "Something went wrong.",

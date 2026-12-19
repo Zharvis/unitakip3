@@ -605,6 +605,14 @@
       "dismiss": "Kapat",
       "region": "Bildirimler",
       "actions": "İşlemler mevcut"
+    },
+    "waitingNotification": {
+      "label": "Onay bekleyen kullanıcı",
+      "description": "Biri kurum kodunu girip onay beklemeye başladığında (yalnızca Yurt yöneticileri).",
+      "inboxTitle": "Onay bekleyen kullanıcı",
+      "inboxBody": "{name} onayınızı bekliyor.",
+      "pushTitle": "Onay bekleyen kullanıcı",
+      "pushBody": "Biri onayınızı bekliyor. Kullanıcılar sayfasını açın."
     }
   },
   "waiting": {
@@ -626,7 +634,10 @@
     "facilityInactiveHeading": "Bu kurum aktif değil",
     "facilityInactiveBody": "{facility} şu anda aktif değil, bu yüzden erişim duraklatıldı. Hesabınız ve verileriniz korunuyor; daha sonra tekrar kontrol edin veya bir yöneticiyle iletişime geçin.",
     "signedInAs": "{email} olarak giriş yapıldı",
-    "checkAgain": "Tekrar kontrol et"
+    "checkAgain": "Tekrar kontrol et",
+    "autoCheck": "Bu sayfa her 30 saniyede bir kendiliğinden kontrol eder.",
+    "approved": "Erişiminiz onaylandı. Uygulama açılıyor…",
+    "stillWaiting": "Henüz onaylanmadınız. Onaylandığınızda bu sayfa sizi kendiliğinden içeri alır."
   },
   "errors": {
     "generic": "Bir şeyler ters gitti.",

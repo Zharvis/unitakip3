@@ -11,6 +11,7 @@ import {
   uniqueDutyTypeCode,
   uniqueMarkCode,
   uniqueName,
+  waitingAs,
   type TestUser,
   type UserClient,
 } from "@/integration/fixtures";
@@ -331,7 +332,7 @@ describe("Cross-Module multi-tenancy E2E lifecycle", () => {
 
     // 1. Waiting room: join Facility A using case-insensitive + hyphenated/spaced Facility code.
     const formattedCodeA = `${facA.joinCode.slice(0, 4).toLowerCase()} - ${facA.joinCode.slice(4).toLowerCase()}`;
-    const joinedA = await waitingRoom.joinFacilityByCode(transferClient, formattedCodeA);
+    const joinedA = await waitingRoom.joinFacilityByCode(transferClient, formattedCodeA, waitingAs(transferUser));
     expect(joinedA).toEqual({ facilityId: facA.id, facilityName: facA.name });
 
     // Facility admin A sees them in pending list and approves them linked to stuTransferAId.
@@ -543,7 +544,7 @@ describe("Cross-Module multi-tenancy E2E lifecycle", () => {
     expect((await users.listForAdmin(fadminA)).profiles.some((p) => p.id === transferUserId)).toBe(false);
 
     // 5. Transfer step 3: User joins Facility B via Facility B's code & Facility admin B approves them.
-    const joinedB = await waitingRoom.joinFacilityByCode(transferClient, facB.joinCode);
+    const joinedB = await waitingRoom.joinFacilityByCode(transferClient, facB.joinCode, waitingAs(transferUser));
     expect(joinedB).toEqual({ facilityId: facB.id, facilityName: facB.name });
 
     const overviewB = await users.listForAdmin(fadminB);

@@ -43,6 +43,9 @@ export async function signIn(user: TestUser): Promise<UserClient> {
   return client;
 }
 
+/** Who a fixture User is to `joinFacilityByCode` (fixture Users are named `Test <role>`). */
+export const waitingAs = (user: TestUser) => ({ id: user.id, email: user.email, fullName: "Test pending" });
+
 /** A name with a random suffix, as in supabase/tests/helpers.sql. */
 export const uniqueName = (name: string) => `${name} #${randomUUID().slice(0, 8)}`;
 
