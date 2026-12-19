@@ -79,13 +79,15 @@ describe("markTotals", () => {
   const absent = { id: 2, key: "absent" as const, name: "Yok", code: "Y", color: "#a00" };
   const late = { id: 5, key: null, name: "Geç", code: "G", color: "#aa0" };
 
-  it("counts each mark in mark order, and the unmarked apart", () => {
-    const rows = [late, absent, present, late, null, present, late].map((mark) => ({ mark }));
-    expect(markTotals(rows)).toEqual({
+  it("counts each mark of the saved Roll calls in list order, and the unmarked apart", () => {
+    const saved = [late, absent, present, late, null, present, late].map((mark) => ({ status: "saved" as const, mark }));
+    const open = [absent, null].map((mark) => ({ status: "open" as const, mark }));
+    // Late sits before Yok in the list, though its id is higher.
+    expect(markTotals([...saved, ...open], [present, late, absent])).toEqual({
       marks: [
         { mark: present, count: 2 },
-        { mark: absent, count: 1 },
         { mark: late, count: 3 },
+        { mark: absent, count: 1 },
       ],
       unmarked: 1,
     });

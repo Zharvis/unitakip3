@@ -12,7 +12,7 @@ import { MarkBadge } from "@/modules/attendance/components/mark-icon";
 import { RateValue } from "@/modules/attendance/components/rate-value";
 import { HistoryWeeks, MarkTotals, ShowFilter } from "@/modules/attendance/components/history";
 import { NOT_PRESENT, markTotals, notPresentOnly } from "@/modules/attendance/history";
-import { studentHref as attendanceHref } from "@/modules/attendance/report-period";
+import { studentHref as studentAttendanceHref } from "@/modules/attendance/report-period";
 import { firstParam } from "@/lib/search-params";
 import * as report from "@/modules/attendance/report";
 import { StudentFilters } from "./student-filters";
@@ -31,7 +31,7 @@ type Props = PageProps<"/[lang]/attendance/students/[id]">;
  * or the current month when none covers today, as the Report's), optionally under one title
  * (`?title=`): totals per mark, then newest first grouped by week and day, open ones tagged, each
  * with their mark (or unmarked), note and the Block stored when they were added, linking to the
- * Roll call; `?show=not-present` keeps only marks other than present. At the top, their Attendance rate
+ * Roll call (the totals, like the rate, count the saved ones only); `?show=not-present` keeps only marks other than present. At the top, their Attendance rate
  * for the period, from the saved ones only, computed by `modules/attendance/report.ts` so it
  * matches the Report's row. Inactive Students keep theirs. Staff only; the page checks it itself.
  */
@@ -57,10 +57,10 @@ async function StudentRollCalls({ params, searchParams }: Props) {
   const { t, f } = i18n;
   const data = await report.ofStudentByPublicId(supabase, i18n, publicId, sp);
   if (!data) notFound();
-  const { student, filters, cycles, titles, levels, rate, rollCalls } = data;
+  const { student, filters, cycles, titles, levels, rate, marks, rollCalls } = data;
   const notPresent = firstParam(sp.show) === NOT_PRESENT;
   const shown = notPresent ? notPresentOnly(rollCalls) : rollCalls;
-  const hrefOf = (current: typeof filters, only: boolean) => attendanceHref(student.publicId, { ...current, notPresent: only });
+  const hrefOf = (only: boolean) => studentAttendanceHref(student.publicId, { ...filters, notPresent: only });
 
   return (
     <div className="flex flex-col gap-4">
@@ -87,15 +87,15 @@ async function StudentRollCalls({ params, searchParams }: Props) {
         </div>
         <p className="text-xs text-mute">{t("attendance.student.rateNote")}</p>
       </div>
-      <MarkTotals t={t} totals={markTotals(rollCalls)} />
+      <MarkTotals t={t} f={f} totals={markTotals(rollCalls, marks)} />
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-sm text-mute">{t("attendance.student.count", { count: shown.length })}</p>
         <ShowFilter
           t={t}
           notPresent={notPresent}
           hrefs={{
-            all: hrefOf(filters, false),
-            notPresent: hrefOf(filters, true),
+            all: hrefOf(false),
+            notPresent: hrefOf(true),
           }}
         />
       </div>
