@@ -12,6 +12,7 @@ const actions = vi.hoisted(() => ({
   removeStudent: vi.fn(),
   restoreStudent: vi.fn(),
   saveRollCall: vi.fn(),
+  saveRollCallEdits: vi.fn(),
   scopeStudentIds: vi.fn(),
   setMark: vi.fn(),
   setNote: vi.fn(),
@@ -307,25 +308,109 @@ test("no success message when saving fails", async () => {
 
 const savedRollCall = () => rollCall({ titleId: 10, status: "saved", savedAt: "2026-03-02T09:00:00Z" });
 
-test("a saved Roll call opens read-only for staff; Edit turns on corrections and off again", async () => {
+test("a saved Roll call opens read-only for staff; Edit turns on corrections and Cancel turns them off", async () => {
   const user = setup({ rollCall: savedRollCall() });
-  const edit = screen.getByRole("button", { name: "Edit" });
-  expect(edit.getAttribute("aria-pressed")).toBe("false");
   expect(screen.queryByRole("combobox")).toBeNull();
   expect(screen.queryByRole("button", { name: "Present" })).toBeNull();
   expect(screen.queryByRole("button", { name: "Delete roll call" })).toBeNull();
   expect(screen.queryByRole("button", { name: "Filter students" })).toBeNull();
   expect(screen.getByRole("button", { name: "Copy" })).toBeTruthy();
 
-  await user.click(edit);
-  expect(edit.getAttribute("aria-pressed")).toBe("true");
-  await user.click(within(row("Ali")).getByRole("button", { name: "Absent" }));
-  expect(actions.setMark).toHaveBeenCalledExactlyOnceWith(7, 1, ABSENT.id);
+  await user.click(screen.getByRole("button", { name: "Edit" }));
+  expect(screen.getAllByRole("button", { name: "Present" })).toHaveLength(3);
   expect(screen.getByRole("combobox", { name: "Title" })).toBeTruthy();
   expect(screen.getByRole("button", { name: "Delete roll call" })).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Edit" })).toBeNull();
 
-  await user.click(edit);
+  await user.click(screen.getByRole("button", { name: "Cancel" }));
   expect(screen.queryByRole("button", { name: "Present" })).toBeNull();
+  expect(screen.getByRole("button", { name: "Edit" })).toBeTruthy();
+});
+
+test("correcting a saved Roll call keeps the changes until they are reviewed and confirmed", async () => {
+  actions.saveRollCallEdits.mockResolvedValue({ ok: true });
+  const user = setup({ rollCall: savedRollCall() });
+  await user.click(screen.getByRole("button", { name: "Edit" }));
+
+  await user.click(within(row("Ali")).getByRole("button", { name: "Absent" }));
+  await user.click(within(row("Bora")).getByRole("button", { name: "Absent" }));
+  expect(actions.setMark).not.toHaveBeenCalled();
+  expect(pressedOn("Ali")).toEqual(["Absent"]);
+
+  await user.click(screen.getByRole("button", { name: "Save changes (2)" }));
+  const review = screen.getByRole("dialog", { name: "Save roll call changes" });
+  expect(within(review).getByText("Ali Kaya").closest("li")!.textContent).toContain("Unmarked");
+  expect(within(review).getByText("Bora Kaya").closest("li")!.textContent).toContain("Present");
+  expect(within(review).queryByText("Cem Kaya")).toBeNull();
+
+  await user.click(within(review).getByRole("button", { name: "Confirm & save" }));
+  expect(actions.saveRollCallEdits).toHaveBeenCalledExactlyOnceWith([
+    { rollCallId: 7, studentId: 1, expectedMarkId: null, markId: ABSENT.id },
+    { rollCallId: 7, studentId: 2, expectedMarkId: PRESENT.id, markId: ABSENT.id },
+  ]);
+  expect(await screen.findByText("Saved 2 changes.")).toBeTruthy();
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(screen.getByRole("button", { name: "Edit" })).toBeTruthy();
+});
+
+test("a corrected note waits for the review too, which shows it from the old note to the new", async () => {
+  actions.saveRollCallEdits.mockResolvedValue({ ok: true });
+  const user = setup({ rollCall: rollCall({ ...savedRollCall(), students: [student(1, "Ali", { markId: PRESENT.id, note: "on time" })] }) });
+  await user.click(screen.getByRole("button", { name: "Edit" }));
+
+  const { sheet } = await openSheet(user, "Ali");
+  const note = within(sheet).getByRole("textbox", { name: "Note" });
+  await user.clear(note);
+  await user.type(note, "left early");
+  await user.click(within(sheet).getByRole("button", { name: "Save note" }));
+  await user.keyboard("{Escape}");
+  expect(actions.setNote).not.toHaveBeenCalled();
+
+  await user.click(screen.getByRole("button", { name: "Save changes (1)" }));
+  const line = within(screen.getByRole("dialog", { name: "Save roll call changes" })).getByText("Ali Kaya").closest("li")!;
+  expect(within(line).getByText("on time")).toBeTruthy();
+  expect(within(line).getByText("left early")).toBeTruthy();
+  await user.click(screen.getByRole("button", { name: "Confirm & save" }));
+  expect(actions.saveRollCallEdits).toHaveBeenCalledExactlyOnceWith([
+    { rollCallId: 7, studentId: 1, expectedMarkId: PRESENT.id, markId: PRESENT.id, note: { expected: "on time", value: "left early" } },
+  ]);
+});
+
+test("Cancel with unsaved corrections asks first: Keep editing keeps them, Discard changes drops them", async () => {
+  const user = setup({ rollCall: savedRollCall() });
+  await user.click(screen.getByRole("button", { name: "Edit" }));
+  await user.click(within(row("Ali")).getByRole("button", { name: "Absent" }));
+
+  await user.click(screen.getByRole("button", { name: "Cancel" }));
+  await user.click(within(screen.getByRole("dialog", { name: "Discard unsaved changes?" })).getByRole("button", { name: "Keep editing" }));
+  expect(pressedOn("Ali")).toEqual(["Absent"]);
+
+  await user.click(screen.getByRole("button", { name: "Cancel" }));
+  await user.click(screen.getByRole("button", { name: "Discard changes" }));
+  expect(screen.queryByRole("button", { name: "Present" })).toBeNull();
+  expect(actions.saveRollCallEdits).not.toHaveBeenCalled();
+  await user.click(screen.getByRole("button", { name: "Edit" }));
+  expect(pressedOn("Ali")).toEqual([]);
+});
+
+test("a save someone else got to first names their students and offers to reload instead", async () => {
+  actions.saveRollCallEdits.mockResolvedValue({ ok: false, conflicts: [{ rollCallId: 7, studentId: 2 }] });
+  const user = setup({ rollCall: savedRollCall() });
+  await user.click(screen.getByRole("button", { name: "Edit" }));
+  await user.click(within(row("Ali")).getByRole("button", { name: "Absent" }));
+  await user.click(within(row("Bora")).getByRole("button", { name: "Absent" }));
+  await user.click(screen.getByRole("button", { name: "Save changes (2)" }));
+  await user.click(screen.getByRole("button", { name: "Confirm & save" }));
+
+  const review = screen.getByRole("dialog", { name: "Save roll call changes" });
+  const changedElsewhere = await within(review).findAllByText("Changed elsewhere");
+  expect(changedElsewhere.map((badge) => badge.closest("li")!.textContent)).toEqual([expect.stringContaining("Bora Kaya")]);
+  expect(within(review).queryByRole("button", { name: "Confirm & save" })).toBeNull();
+
+  await user.click(within(review).getByRole("button", { name: "Reload" }));
+  expect(router.refresh).toHaveBeenCalled();
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(screen.getByRole("button", { name: "Edit" })).toBeTruthy();
 });
 
 test("a Roll call taker reading a saved Roll call gets no Edit", () => {

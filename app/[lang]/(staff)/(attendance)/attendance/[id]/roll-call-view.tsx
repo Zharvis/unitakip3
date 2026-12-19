@@ -9,7 +9,7 @@ import { callAction } from "@/lib/call-action";
 import { groupSections } from "@/lib/group-sections";
 import { useI18n } from "@/lib/i18n/client";
 import { Toast, type ToastState } from "@/components/toast";
-import { Badge, Card, Dot, Empty, Notice, btn } from "@/components/ui";
+import { Badge, Card, Dot, Empty, Notice } from "@/components/ui";
 import { ConfirmDialog } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
@@ -29,6 +29,7 @@ import {
   singleFlight,
   type PollOutcome,
 } from "@/modules/attendance/poll";
+import { batchEdits, changes, drop, edit, NO_EDITS, type PendingEdits, type RowEdit } from "@/modules/attendance/roll-call-edit";
 import type { RollCall } from "@/modules/attendance/roll-calls";
 import {
   copyRollCall,
@@ -36,6 +37,7 @@ import {
   removeStudent,
   restoreStudent,
   saveRollCall,
+  saveRollCallEdits,
   setMark,
   setNote,
   setRollCallTitle,
@@ -43,6 +45,7 @@ import {
 import { Tip } from "@/components/ui/tooltip";
 import { AddStudents } from "./add-students";
 import { ChangeDateDialog } from "./change-date-dialog";
+import { EditReviewDialog } from "./edit-review-dialog";
 import { OtherMarksPicker } from "./mark-tiles";
 import { NoteSheet } from "./note-sheet";
 import { ReadOnlyRow, type Mark, type Row } from "./roll-call-row";
@@ -58,7 +61,8 @@ type Patch = { markId?: number | null; note?: string | null; removed?: true };
  * before navigating away, and saving with unmarked students asks first; once saved, a message links
  * back to the list. `readOnly` shows the same Roll call without any control: its title, progress and
  * each student's mark and note. A saved one opens that way for staff too, until they turn on Edit to
- * correct it. A saved one can be copied into a new open one with the same students and marks (no
+ * correct it: there marks and notes stay on the page until staff review and confirm them, saved in
+ * one step as on the Report matrix (the title, date and students still change at once). A saved one can be copied into a new open one with the same students and marks (no
  * title), for Roll calls taken back to back.
  *
  * While shown it polls the Roll call alone (./poll.ts) and renders the latest answer in place of
@@ -116,8 +120,12 @@ export function RollCallView({
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [confirmingSave, setConfirmingSave] = useState(false);
   const [justSaved, setJustSaved] = useState(false);
-  // A saved Roll call shows read-only until staff turn on Edit (a Roll call taker never may).
-  const [editing, setEditing] = useState(false);
+  // A saved Roll call shows read-only until staff turn on Edit (a Roll call taker never may). Its
+  // mark and note changes are pending against the rows as they were when Edit was turned on.
+  const [correcting, setCorrecting] = useState<{ base: readonly Row[]; pending: PendingEdits } | null>(null);
+  const editing = correcting !== null;
+  const [review, setReview] = useState<{ saving: boolean; error: string | null; conflicts: ReadonlySet<number> | null } | null>(null);
+  const [discardingEdits, setDiscardingEdits] = useState(false);
   const titleSelectRef = useRef<HTMLButtonElement>(null);
   // Each student's changes still on the way to the server (a count: taps can overlap), for the
   // row's saving indicator; and the student whose row last had focus, where Next unmarked goes on from.
@@ -182,7 +190,19 @@ export function RollCallView({
         : r,
     ),
   );
-  const shown = rows.filter((r) => !r.removed);
+  // While correcting a saved one, each row shows its pending mark and note.
+  const corrected = correcting
+    ? rows.map((r) => {
+        const p = correcting.pending[r.studentId];
+        if (!p) return r;
+        return {
+          ...r,
+          ...(p.markId !== undefined && { markId: p.markId, prefilled: false }),
+          ...(p.note !== undefined && { note: p.note }),
+        };
+      })
+    : rows;
+  const shown = corrected.filter((r) => !r.removed);
   const sections = groupSections(shown, groups, f.compare);
   const headed = sections.some((s) => s.group);
   const activeTitles = titles.filter((tt) => tt.retiredAt === null);
@@ -247,12 +267,49 @@ export function RollCallView({
       }
     });
   };
-  const mark = (studentId: number, markId: number | null) => change(studentId, { markId }, () => setMark(rollCall.id, studentId, markId));
+  const correct = (studentId: number, patch: RowEdit) =>
+    setCorrecting((c) => {
+      const base = c?.base.find((r) => r.studentId === studentId);
+      return c && base ? { ...c, pending: edit(c.pending, base, patch) } : c;
+    });
+  const mark = (studentId: number, markId: number | null) =>
+    editing ? correct(studentId, { markId }) : change(studentId, { markId }, () => setMark(rollCall.id, studentId, markId));
+  const note = (studentId: number, text: string) =>
+    editing
+      ? correct(studentId, { note: text })
+      : change(studentId, { note: text.trim() || null }, () => setNote(rollCall.id, studentId, text));
+
+  const pendingChanges = correcting ? changes(correcting.base, correcting.pending) : [];
+  const startCorrecting = () => setCorrecting({ base: rows, pending: NO_EDITS });
+  const stopCorrecting = () => {
+    setCorrecting(null);
+    setReview(null);
+    setDiscardingEdits(false);
+  };
+  const confirmEdits = () => {
+    if (!correcting) return;
+    const edits = batchEdits(rollCall.id, correcting.base, correcting.pending);
+    setReview({ saving: true, error: null, conflicts: null });
+    startTransition(async () => {
+      const res = await callAction(() => saveRollCallEdits(edits));
+      if (res.ok) {
+        stopCorrecting();
+        say("ok", t("attendance.report.savedToast", { count: edits.length }));
+      } else if ("conflicts" in res) {
+        setReview({ saving: false, error: null, conflicts: new Set(res.conflicts.map((c) => c.studentId)) });
+      } else {
+        setReview({ saving: false, error: t.message(res.error), conflicts: null });
+      }
+    });
+  };
 
   // Removing acts at once; Undo in the toast puts the student back with the mark and note they had.
   const remove = (r: Row) => {
-    const removed = { studentId: r.studentId, markId: r.markId, note: r.note, prefilled: r.prefilled };
+    // What they had as saved, not a pending correction; a pending one goes with them.
+    const saved = rows.find((x) => x.studentId === r.studentId) ?? r;
+    const removed = { studentId: r.studentId, markId: saved.markId, note: saved.note, prefilled: saved.prefilled };
     setSheet(null);
+    setCorrecting((c) => c && { ...c, pending: drop(c.pending, r.studentId) });
     change(r.studentId, { removed: true }, () => removeStudent(rollCall.id, r.studentId), () =>
       say("ok", t("attendance.take.removed", { name: r.name }), () =>
         startTransition(async () => {
@@ -407,13 +464,28 @@ export function RollCallView({
             {rollCall.status !== "open" ? (
               <>
                 <Badge>{t("attendance.take.savedAt", { time: f.dateTime(rollCall.savedAt!) })}</Badge>
-                {!readOnly && (
+                {!readOnly && !editing && (
                   <Tip label={t("attendance.take.editHint")} describe>
-                    <Toggle pressed={editing} onPressedChange={setEditing} className={`${btn.secondary} data-pressed:bg-ink-strong data-pressed:text-surface data-pressed:shadow-none`}>
+                    <Button variant="secondary" onClick={startCorrecting}>
                       <Pencil aria-hidden />
                       {t("attendance.take.edit")}
-                    </Toggle>
+                    </Button>
                   </Tip>
+                )}
+                {editing && (
+                  <>
+                    <Button variant="ghost" onClick={() => (pendingChanges.length > 0 ? setDiscardingEdits(true) : stopCorrecting())}>
+                      {t("common.cancel")}
+                    </Button>
+                    <Button
+                      variant="primary"
+                      disabled={pendingChanges.length === 0}
+                      onClick={() => setReview({ saving: false, error: null, conflicts: null })}
+                    >
+                      <Check aria-hidden />
+                      {t("attendance.report.saveChanges", { count: pendingChanges.length })}
+                    </Button>
+                  </>
                 )}
                 <Tip label={t("attendance.take.copyHint")} describe>
                   <Button
@@ -694,10 +766,39 @@ export function RollCallView({
           historyLink={staff}
           staff={staff}
           onMark={(markId) => mark(sheetRow.studentId, markId)}
-          onNote={(note) => change(sheetRow.studentId, { note: note.trim() || null }, () => setNote(rollCall.id, sheetRow.studentId, note))}
+          onNote={(text) => note(sheetRow.studentId, text)}
           onRemove={() => remove(sheetRow)}
           onClose={() => setSheet(null)}
         />
+      )}
+      {review && correcting && (
+        <EditReviewDialog
+          changes={pendingChanges}
+          conflicts={review.conflicts}
+          markOf={markOf}
+          saving={review.saving}
+          error={review.error}
+          onClose={() => setReview(null)}
+          onConfirm={confirmEdits}
+          onReload={() => {
+            stopCorrecting();
+            router.refresh();
+          }}
+        />
+      )}
+
+      {discardingEdits && (
+        <Dialog title={t("attendance.report.discardTitle")} onClose={() => setDiscardingEdits(false)}>
+          <p className="text-sm text-mute">{t("attendance.take.discardBody", { count: pendingChanges.length })}</p>
+          <div className="flex flex-wrap justify-end gap-2">
+            <Button variant="danger" onClick={stopCorrecting}>
+              {t("attendance.report.discardChanges")}
+            </Button>
+            <Button variant="primary" data-autofocus onClick={() => setDiscardingEdits(false)}>
+              {t("attendance.report.keepEditing")}
+            </Button>
+          </div>
+        </Dialog>
       )}
       <Toast toast={toast} onClose={() => setToast(null)} />
     </div>

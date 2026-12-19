@@ -5,33 +5,10 @@ import { Dialog } from "@/components/ui/dialog";
 import { Badge, Notice } from "@/components/ui";
 import { Button } from "@/components/ui/button";
 import { useI18n } from "@/lib/i18n/client";
-import { MarkBadge } from "@/modules/attendance/components/mark-icon";
+import { MarkValue } from "@/modules/attendance/components/mark-value";
 import type { WeightedMark } from "@/modules/attendance/lists";
 import type { MatrixConflictCell, MatrixEditDiff } from "@/modules/attendance/report-matrix-edit";
 import { ScrollArea } from "@/components/ui/scroll-area";
-
-function MarkValue({ mark }: { mark: WeightedMark | undefined }) {
-  const { t } = useI18n();
-  if (mark) {
-    return (
-      <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-ink">
-        <MarkBadge mark={mark} />
-        <span>{mark.name}</span>
-      </span>
-    );
-  }
-  return (
-    <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-mute">
-      <span
-        aria-hidden
-        className="inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-sunken text-xs text-faint"
-      >
-        —
-      </span>
-      <span>{t("attendance.take.unmarked")}</span>
-    </span>
-  );
-}
 
 /**
  * Confirmation modal listing every net change in the Report matrix grouped chronologically by Roll

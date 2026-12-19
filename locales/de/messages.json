@@ -1215,7 +1215,14 @@
       "dateHint": "Behält die aktuelle Uhrzeit ({time}) bei. Zukünftige Daten sind nicht erlaubt.",
       "prefilledFromException": "Aus einmaligem Eintrag, {time}",
       "prefilledAutomatically": "Automatisch gesetzt, {time}",
-      "usedToday": "Heute verwendet"
+      "usedToday": "Heute verwendet",
+      "reviewTitle": "Änderungen an der Anwesenheitskontrolle speichern",
+      "reviewSummary": "{count, plural, one {# Änderung} other {# Änderungen}}.",
+      "reviewNote": "Notiz",
+      "reviewNoNote": "Keine Notiz",
+      "editConflict": "Jemand anderes hat diese Schüler:innen geändert, während Sie bearbeitet haben. Laden Sie neu, um die aktuellen Markierungen und Notizen zu sehen.",
+      "reload": "Neu laden",
+      "discardBody": "{count, plural, one {Sie haben # ungespeicherte Änderung in dieser Anwesenheitskontrolle. Wenn Sie die Bearbeitung jetzt beenden, geht sie verloren.} other {Sie haben # ungespeicherte Änderungen in dieser Anwesenheitskontrolle. Wenn Sie die Bearbeitung jetzt beenden, gehen sie verloren.}}"
     },
     "student": {
       "pageTitle": "Anwesenheitskontrollen einer Person",

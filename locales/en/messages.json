@@ -1215,7 +1215,14 @@
       "dateHint": "Keeps the current time ({time}). Future dates aren't allowed.",
       "prefilledFromException": "From one-off entry, {time}",
       "prefilledAutomatically": "Set automatically, {time}",
-      "usedToday": "Used today"
+      "usedToday": "Used today",
+      "reviewTitle": "Save roll call changes",
+      "reviewSummary": "{count, plural, one {# change} other {# changes}}.",
+      "reviewNote": "Note",
+      "reviewNoNote": "No note",
+      "editConflict": "Someone else changed these students while you were editing. Reload to see the latest marks and notes.",
+      "reload": "Reload",
+      "discardBody": "{count, plural, one {You have # unsaved change in this roll call. If you stop editing now, it will be lost.} other {You have # unsaved changes in this roll call. If you stop editing now, they will be lost.}}"
     },
     "student": {
       "pageTitle": "A student’s roll calls",

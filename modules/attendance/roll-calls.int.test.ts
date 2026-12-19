@@ -626,6 +626,35 @@ describe("batchSetMarks", () => {
     expect(after2!.students.find((s) => s.studentId === ada.id)!.markId).toBe(marks.absent.id);
   });
 
+  test("saves notes with marks in one step, trimmed; a note changed meanwhile is a conflict and nothing is saved", async () => {
+    const [ada, ben] = await students(2);
+    const own = await fx.rollCallTitle("Batch notes");
+    const { id: rc } = await rollCalls.start(staff, t, { titleId: own.id, scope: { kind: "selection" }, studentIds: [ada.id, ben.id] });
+    await rollCalls.setMark(staff, rc, ada.id, marks.present.id);
+    await rollCalls.setNote(staff, rc, ada.id, "on time");
+    await rollCalls.setMark(staff, rc, ben.id, marks.absent.id);
+    await rollCalls.save(staff, rc);
+
+    // A colleague changes Ben's note after the edits were loaded.
+    await rollCalls.setNote(colleague, rc, ben.id, "called in sick");
+    const stale = await rollCalls.batchSetMarks(staff, [
+      { rollCallId: rc, studentId: ada.id, expectedMarkId: marks.present.id, markId: marks.absent.id, note: { expected: "on time", value: "left early" } },
+      { rollCallId: rc, studentId: ben.id, expectedMarkId: marks.absent.id, markId: marks.absent.id, note: { expected: null, value: "no answer" } },
+    ]);
+    expect(stale).toEqual({ ok: false, conflicts: [{ rollCallId: rc, studentId: ben.id }] });
+    const untouched = (await rollCalls.read(staff, rc))!.students;
+    expect(untouched.find((s) => s.studentId === ada.id)).toMatchObject({ markId: marks.present.id, note: "on time" });
+
+    const fresh = await rollCalls.batchSetMarks(staff, [
+      { rollCallId: rc, studentId: ada.id, expectedMarkId: marks.present.id, markId: marks.absent.id, note: { expected: "on time", value: "  left early " } },
+      { rollCallId: rc, studentId: ben.id, expectedMarkId: marks.absent.id, markId: marks.absent.id, note: { expected: "called in sick", value: "" } },
+    ]);
+    expect(fresh).toEqual({ ok: true });
+    const after = (await rollCalls.read(staff, rc))!.students;
+    expect(after.find((s) => s.studentId === ada.id)).toMatchObject({ markId: marks.absent.id, note: "left early" });
+    expect(after.find((s) => s.studentId === ben.id)).toMatchObject({ markId: marks.absent.id, note: null });
+  });
+
   test("denies Roll call takers and Student accounts under RLS", async () => {
     const [ada] = await students(1);
     const own = await fx.rollCallTitle("Batch RLS");
