@@ -139,6 +139,13 @@ lower case (`schedules`, `attendance`, …).
   undefined in a tab left open across a server restart, and React fails with "Element type is
   invalid".
   A Module with no sections for a shell gets no guide row in that shell.
+- Shortcuts on the installed app's icon are the manifests' `installShortcuts` (href, label message
+  key, shell), which the web app manifest (`lib/web-manifest.ts`, served by `app/manifest/[lang]`)
+  reads through the registry; no Core code names a Module's URL or message. The browser fetches
+  the manifest without the session cookie and it is static, so every installer gets the same one:
+  only a shortcut whose `shell` is both shells is served. Today no Module declares one, so the
+  installed app offers no shortcuts; a staff-only page (the Live board) would put a link a Student
+  account can't open on their icon.
   A Student account's drawer is one flat list (ADR 0012): Home, every Module's student sections in
   Module order (a section's `drawerOrder` can move it, as My attendance goes after Duties), Inbox,
   then the sections a grant adds; it never names a Module.

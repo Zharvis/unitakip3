@@ -18,6 +18,7 @@ import { needsAttentionPart } from "@/components/needs-attention-part";
 import {
   findModule,
   type GuideCounts,
+  type InstallShortcut,
   type ModuleManifest,
   type AdministrationCategory,
   type Shell,
@@ -113,6 +114,9 @@ export const registry: readonly ModuleEntry[] = [
 
 /** Every Module's manifest, in display order: client-safe, for the shell. */
 export const manifests: readonly ModuleManifest[] = registry.map((e) => e.manifest);
+
+/** Every Module's install shortcuts, in Module order; the web app manifest serves the shared ones. */
+export const installShortcuts: readonly InstallShortcut[] = registry.flatMap((e) => e.manifest.installShortcuts ?? []);
 
 /** Notification kinds over the Core and then each Module, in registry order. */
 export const notifications = notificationCatalog(

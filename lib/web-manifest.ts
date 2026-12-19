@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 import { APP_NAME } from "@/lib/app-name";
 import type { I18n } from "@/lib/i18n/core";
+import { kindMatchesShell, type InstallShortcut, type Shell } from "@/lib/module-manifest";
 
 /**
  * The browser's bar colour per colour scheme: pine in light, the dark page canvas in dark. The
@@ -10,15 +11,21 @@ export const THEME_COLOR = { light: "#366951", dark: "#171717" } as const;
 const BACKGROUND_COLOR = "#f8f8f8";
 const ICON = "/web-app-manifest-192x192.png";
 
+const SHELLS: readonly Shell[] = ["staff", "student"];
+
 /** Where a locale's manifest is served (app/manifest/[lang]/route.ts). */
 export const manifestHref = (locale: string) => `/manifest/${locale}`;
 
 /**
  * The installed app's manifest in one language. Every language shares one `id`, so switching
- * language never installs a second app. The shortcuts are staff pages; the board's and a new
- * Roll call's (which a Roll call taker also reaches at that URL).
+ * language never installs a second app. The browser fetches it without the session cookie and it
+ * is served statically, so every installer, staff or Student account, gets the same one: of the
+ * Modules' `installShortcuts` it offers only those both shells can open, and none if no link is shared.
  */
-export function webManifest({ locale, settings, t }: Pick<I18n, "locale" | "settings" | "t">): MetadataRoute.Manifest {
+export function webManifest(
+  { locale, settings, t }: Pick<I18n, "locale" | "settings" | "t">,
+  shortcuts: readonly InstallShortcut[],
+): MetadataRoute.Manifest {
   const icons = [192, 512].flatMap((size) =>
     (["any", "maskable"] as const).map((purpose) => ({
       src: `/web-app-manifest-${size}x${size}.png`,
@@ -27,6 +34,9 @@ export function webManifest({ locale, settings, t }: Pick<I18n, "locale" | "sett
       purpose,
     })),
   );
+  const shared = shortcuts
+    .filter((s) => SHELLS.every((shell) => kindMatchesShell(s.shell, shell)))
+    .map((s) => ({ name: t(s.label), url: s.href, icons: [{ src: ICON, sizes: "192x192", type: "image/png" }] }));
   return {
     id: "/",
     name: APP_NAME,
@@ -40,9 +50,6 @@ export function webManifest({ locale, settings, t }: Pick<I18n, "locale" | "sett
     theme_color: THEME_COLOR.light,
     background_color: BACKGROUND_COLOR,
     icons,
-    shortcuts: [
-      { name: t("nav.board"), url: "/board", icons: [{ src: ICON, sizes: "192x192", type: "image/png" }] },
-      { name: t("attendance.start.title"), url: "/attendance/new", icons: [{ src: ICON, sizes: "192x192", type: "image/png" }] },
-    ],
+    ...(shared.length > 0 && { shortcuts: shared }),
   };
 }
