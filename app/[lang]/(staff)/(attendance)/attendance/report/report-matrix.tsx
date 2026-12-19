@@ -443,7 +443,7 @@ export function ReportMatrix({
                       <Link
                         href={`/attendance/${rc.publicId}`}
                         data-tip={`${titleText} · ${f.dateTime(rc.startedAt)}`}
-                        className="inline-block max-h-[calc(var(--rc-head-h)-0.75rem)] align-bottom rotate-180 [overflow-wrap:anywhere] rounded px-0.5 py-1 [writing-mode:vertical-rl] transition-colors hover:bg-surface-hover hover:text-pine"
+                        className="inline-block max-h-[calc(var(--rc-head-h)-0.75rem)] align-bottom rotate-180 [overflow-wrap:break-word] rounded px-0.5 py-1 [writing-mode:vertical-rl] transition-colors hover:bg-surface-hover hover:text-pine"
                       >
                         {titleText}
                       </Link>

@@ -69,9 +69,11 @@ async function Overview({ searchParams }: Pick<Props, "searchParams">) {
   const filtered = filter.titleId !== null || filter.from !== null || filter.to !== null;
   const { page } = filter;
 
+  // The list has the open ones first, so they and the saved ones are two runs of it.
   const open = list.filter((rc) => rc.status === "open");
-  const anySaved = open.length < list.length;
-  const row = (rc: rollCalls.Summary, className?: string) => <RollCallRow key={rc.id} rc={rc} marks={marks} i18n={{ t, f }} className={className} />;
+  const saved = list.filter((rc) => rc.status !== "open");
+  const row = (rc: rollCalls.Summary) => <RollCallRow key={rc.id} rc={rc} marks={marks} i18n={{ t, f }} />;
+  const phonePanel = "max-md:rounded-[var(--radius-room)] max-md:bg-surface max-md:px-4 max-md:py-2 max-md:shadow-[var(--shadow-card)]";
 
   // `contents`: these join the page's column, where CSS order puts them around the rates card.
   return (
@@ -91,19 +93,18 @@ async function Overview({ searchParams }: Pick<Props, "searchParams">) {
           </Empty>
         </Card>
       ) : (
-        <>
-          {open.length > 0 && (
-            <Card className="md:hidden max-md:order-1">
-              <ul className="-my-2 flex flex-col divide-y divide-line">{open.map((rc) => row(rc))}</ul>
-            </Card>
-          )}
-          <Card className={`max-md:order-3 ${anySaved ? "" : "max-md:hidden"}`}>
-            <ul className="-my-2 flex flex-col divide-y divide-line">
-              {/* On a phone the open ones are in the card above instead. */}
-              {list.map((rc) => row(rc, rc.status === "open" ? "max-md:hidden" : undefined))}
+        // From md up one card holds both runs; on a phone it gives way (`contents`) to a card per
+        // run, which CSS order puts before and after the rates card.
+        <div className="max-md:contents md:rounded-[var(--radius-room)] md:bg-surface md:px-4 md:py-2 md:shadow-[var(--shadow-card)]">
+          {open.length > 0 && <ul className={`flex flex-col divide-y divide-line max-md:order-1 ${phonePanel}`}>{open.map(row)}</ul>}
+          {saved.length > 0 && (
+            <ul
+              className={`flex flex-col divide-y divide-line max-md:order-3 ${phonePanel} ${open.length > 0 ? "md:border-t md:border-line" : ""}`}
+            >
+              {saved.map(row)}
             </ul>
-          </Card>
-        </>
+          )}
+        </div>
       )}
 
       <div className="empty:hidden max-md:order-3">
@@ -125,15 +126,13 @@ function RollCallRow({
   rc,
   marks,
   i18n: { t, f },
-  className,
 }: {
   rc: rollCalls.Summary;
   marks: Awaited<ReturnType<typeof lists.marks>>;
   i18n: Pick<I18n, "t" | "f">;
-  className?: string;
 }) {
   return (
-    <li className={className}>
+    <li>
       <Link
         href={`/attendance/${rc.publicId}`}
         className="-mx-2 flex flex-col gap-1 rounded-[0.75rem] px-2 py-2.5 transition-colors hover:bg-surface-hover sm:flex-row sm:items-center sm:gap-3"

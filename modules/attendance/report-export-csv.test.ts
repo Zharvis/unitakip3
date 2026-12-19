@@ -111,11 +111,15 @@ describe("buildReportCsv", () => {
     ]);
   });
 
-  it("defuses cells a spreadsheet would run as a formula", () => {
+  it.each([
+    { name: "=HYPERLINK(1)", cell: "'=HYPERLINK(1)" },
+    { name: "\t=1+1", cell: "'\t=1+1" },
+    { name: "\r=1+1", cell: '"\'\r=1+1"' },
+  ])("defuses a cell a spreadsheet would run as a formula ($name)", ({ name, cell }) => {
     const input = makeInput({ headed: false });
-    input.sections[0].students[0] = { ...input.sections[0].students[0], name: "=HYPERLINK(1)" };
+    input.sections[0].students[0] = { ...input.sections[0].students[0], name };
     const csv = buildReportCsv(input, LABELS, ";");
-    expect(csv.split("\r\n")[1]).toBe("1;'=HYPERLINK(1);Var;Yok;%50");
+    expect(csv.split("\r\n")[1]).toBe(`1;${cell};Var;Yok;%50`);
   });
 });
 
