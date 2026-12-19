@@ -189,7 +189,9 @@ export function AppShell(props: AppShellProps) {
         <Suspense fallback={null}>
           <PathWatcher onChange={onNavigate} />
         </Suspense>
-        {props.sessionBridge}
+        {/* A slot the server fills is rendered as an only child: among siblings, React 19's dev key check
+            misses it while its code still loads, and warns that it has no key. */}
+        <>{props.sessionBridge}</>
         <SearchPaletteContext value={palette}>
           <PageActionsProvider>
             <ShellLayout
