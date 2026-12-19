@@ -261,11 +261,14 @@ export function shellNav<M extends ModuleManifest>(
   };
 }
 
-/** The areas the staff tab bar has a tab for, after Home; each tab goes to the area's first page. */
+/**
+ * The areas the staff tab bar has a tab for, after Home; each tab goes to the area's first page.
+ * The Roster's tab is Students, named for that page rather than the area (ADR 0019).
+ */
 const STAFF_TAB_AREAS = [
-  { key: "board", area: "schedules" },
-  { key: "attendance", area: "attendance" },
-  { key: "duties", area: "duties" },
+  { key: "board", area: "schedules", named: "area" },
+  { key: "attendance", area: "attendance", named: "area" },
+  { key: "students", area: "roster", named: "page" },
 ] as const;
 
 /** The pages a Student account's tab bar has a tab for, after Home (Roll call takers get no more). */
@@ -278,20 +281,25 @@ const STUDENT_TAB_PAGES = [
 const accountTab: TabBarItem = { key: "account", href: null, label: "nav.account", coreIcon: "account", current: false, dot: false };
 
 /**
- * The phone's five fixed tabs (ADR 0016): Home, then three areas, then the account menu; staff reach
- * the Roster through Administration's row of links. A tab is
- * dotted when its area has a non-zero badge, Home when anything is unread.
+ * The phone's five fixed tabs (ADR 0016, ADR 0019): Home, then three areas, then the account menu;
+ * staff reach Duties from Home. A tab is dotted when its area has a non-zero badge, Home when
+ * anything is unread.
  */
 function tabBarOf(shell: Shell, areas: readonly NavArea[], unread: boolean): TabBarItem[] {
   const home = areas[0];
   const homeTab: TabBarItem = { key: "home", href: home.href, label: "nav.home", coreIcon: "home", current: home.current, dot: unread };
-  const tab = (key: string, area: NavArea | undefined, first: ShellNavItem | undefined = area): TabBarItem[] =>
+  const tab = (
+    key: string,
+    area: NavArea | undefined,
+    first: ShellNavItem | undefined = area,
+    named: "area" | "page" = "area",
+  ): TabBarItem[] =>
     area && first
       ? [
           {
             key,
             href: first.href,
-            label: area.label,
+            label: named === "page" ? first.label : area.label,
             current: area.current,
             dot: area.count !== null,
             ...(first.coreIcon ? { coreIcon: first.coreIcon } : { icon: first.icon! }),
@@ -300,10 +308,10 @@ function tabBarOf(shell: Shell, areas: readonly NavArea[], unread: boolean): Tab
       : [];
   const rest =
     shell === "staff"
-      ? STAFF_TAB_AREAS.flatMap(({ key, area }) => {
+      ? STAFF_TAB_AREAS.flatMap(({ key, area, named }) => {
           const found = areas.find((a) => a.id === area);
-          // The tab is named for its area and shows its main page's icon (Duties' Active plan).
-          return tab(key, found, found?.pages[0]);
+          // The tab shows its main page's icon and is current on every page of its area.
+          return tab(key, found, found?.pages[0], named);
         })
       : STUDENT_TAB_PAGES.flatMap(({ key, href }) => tab(key, areas.find((a) => a.href === href)));
   return [homeTab, ...rest, accountTab];
