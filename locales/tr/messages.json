@@ -100,6 +100,10 @@
     "searchPages": "Sayfalar",
     "searchIndexLoading": "Talebeler, gruplar ve birimler yükleniyor…",
     "searchIndexFailed": "Talebeler, gruplar ve birimler yüklenemedi. Tekrar denemek için aramayı kapatıp yeniden açın.",
+    "searchNoResults": "“{query}” için sonuç yok.",
+    "searchResults": "{count, plural, one {# sonuç} other {# sonuç}}",
+    "searchRecent": "Son açılanlar",
+    "searchSuggested": "Önerilen sayfalar",
     "facilities": "Kurumlar",
     "systemAdmins": "Sistem yöneticileri",
     "systemConsole": "Sistem konsolu"

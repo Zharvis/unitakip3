@@ -409,6 +409,59 @@ test("Administration's categories are pages, and Users only for an admin", async
   expect(push).toHaveBeenLastCalledWith("/administration/general");
 }, 15_000);
 
+test.each([
+  ["the inbox", "inbox", "Inbox", "/inbox"],
+  ["the inbox by the bell's name", "notif", "Inbox", "/inbox"],
+  ["the Announcements", "announ", "Announcements", "/inbox#announcements"],
+])("search finds %s", async (_name, typed, result, href) => {
+  const { user, search } = await setup();
+
+  await user.type(search, typed);
+  await user.click(await screen.findByRole("option", { name: result }));
+
+  expect(push).toHaveBeenCalledExactlyOnceWith(href);
+});
+
+test("an admin finds Users by that name; nobody else does", async () => {
+  const admin = await setup({ isAdmin: true });
+  await admin.user.type(admin.search, "users{Enter}");
+  expect(push).toHaveBeenLastCalledWith("/administration/users");
+  cleanup();
+
+  const other = await setup();
+  await other.user.type(other.search, "users");
+  expect(await screen.findByText("No results for “users”.")).toBeTruthy();
+  expect(suggested()).toEqual([]);
+});
+
+test("a query nothing matches says so, and Enter still takes it to the search page", async () => {
+  const { user, search } = await setup();
+
+  await user.type(search, "zzz");
+  expect(await screen.findByText("No results for “zzz”.")).toBeTruthy();
+  await user.keyboard("{Enter}");
+
+  expect(push).toHaveBeenCalledExactlyOnceWith("/elsewhere");
+});
+
+test("an empty field suggests pages, and lists what was opened last above them", async () => {
+  const first = await setup();
+  expect(screen.getAllByRole("group").map((g) => g.firstChild?.textContent)).toEqual(["Suggested pages"]);
+  expect(suggested()).toHaveLength(5);
+  await first.user.type(first.search, "kaan");
+  await first.user.click(await screen.findByRole("option", { name: "Kaan Arslan" }));
+  cleanup();
+
+  await setup();
+  await waitFor(() =>
+    expect(screen.getAllByRole("group").map((g) => g.firstChild?.textContent)).toEqual([
+      "Recently opened",
+      "Suggested pages",
+    ]),
+  );
+  expect(suggested()[0]).toBe("Kaan Arslan");
+});
+
 test("Settings, every User's own page, is a page", async () => {
   const { user, search } = await setup();
 
@@ -518,7 +571,8 @@ test("on a computer Ctrl+K and the sidebar's search row open the palette", async
 
   await user.keyboard("{Control>}k{/Control}");
   expect(await screen.findByRole("combobox", { name: "Search" })).toBeTruthy();
-  await user.keyboard("{Escape}");
+  // The first Escape closes the suggested pages, the next the palette.
+  await user.keyboard("{Escape}{Escape}");
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 
   const row = document.querySelector<HTMLElement>('[data-tour="search-row"]')!;

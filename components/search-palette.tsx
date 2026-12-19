@@ -7,6 +7,7 @@ import {
   Autocomplete,
   AutocompleteClear,
   AutocompleteContent,
+  AutocompleteEmpty,
   AutocompleteGroup,
   AutocompleteGroupLabel,
   AutocompleteInput,
@@ -20,7 +21,10 @@ import { useI18n } from "@/lib/i18n/client";
 import {
   completesInto,
   completionHint,
+  emptyQueryGroups,
+  entryId,
   foldForSearch,
+  rememberRecent,
   searchAll,
   searchIndexStale,
   type SearchEntry,
@@ -147,8 +151,27 @@ const KIND_LABEL = {
   page: "nav.searchPages",
 } as const satisfies Record<SearchKind, string>;
 
+/** Where the palette keeps the entries opened last (`rememberRecent`), on this device. */
+const RECENT_KEY = "unitakip.search-recent";
+
+function readRecent(): string[] {
+  try {
+    const stored: unknown = JSON.parse(localStorage.getItem(RECENT_KEY) ?? "[]");
+    return Array.isArray(stored) ? stored.filter((id): id is string => typeof id === "string") : [];
+  } catch {
+    return [];
+  }
+}
+
+function remember(entry: SearchEntry) {
+  try {
+    localStorage.setItem(RECENT_KEY, JSON.stringify(rememberRecent(readRecent(), entryId(entry))));
+  } catch {}
+}
+
 /**
- * The search palette: a field over results grouped by kind. The arrows move the highlight, Tab
+ * The search palette: a field over results grouped by kind. Before anything is typed it lists the
+ * entries opened last on this device, then suggested pages; a query nothing matches says so. The arrows move the highlight, Tab
  * fills the highlighted name in (a Student's, Group's or Club's, never a page title) and Enter (or a click) opens it. With nothing highlighted, Enter
  * runs the target page's registered submit handler, or takes the query to `targetHref` from any
  * other page. The first Escape closes the results, the next clears the field, the last closes the
@@ -176,16 +199,28 @@ export function SearchPalette({
   const [listWanted, setListWanted] = useState(false);
   const [highlighted, setHighlighted] = useState<string | null>(null);
 
-  const groups = useMemo(() => searchAll(entries, query), [entries, query]);
+  // Read once per opening: the palette is rendered only while it is open.
+  const [recent] = useState(readRecent);
+  const typed = foldForSearch(query) !== "";
+  const groups = useMemo(
+    () =>
+      typed
+        ? searchAll(entries, query).map((g) => ({ id: g.kind, label: t(KIND_LABEL[g.kind]), items: g.items }))
+        : emptyQueryGroups(entries, recent).map((g) => ({
+            id: g.id,
+            label: t(g.id === "recent" ? "nav.searchRecent" : "nav.searchSuggested"),
+            items: g.items,
+          })),
+    [typed, entries, query, recent, t],
+  );
   // While the Students and Groups load (or failed to), a query shows a note in the results.
   const indexNote =
-    foldForSearch(query) && (indexStatus === "loading" || indexStatus === "error")
+    typed && (indexStatus === "loading" || indexStatus === "error")
       ? t(indexStatus === "loading" ? "nav.searchIndexLoading" : "nav.searchIndexFailed")
       : null;
-  const listOpen = listWanted && (groups.length > 0 || indexNote !== null);
-  const current = listOpen
-    ? groups.flatMap((g) => g.items).find((e) => `${e.kind}:${e.key}` === highlighted)
-    : undefined;
+  const noResults = typed && groups.length === 0 && indexNote === null;
+  const listOpen = listWanted && (groups.length > 0 || indexNote !== null || noResults);
+  const current = listOpen ? groups.flatMap((g) => g.items).find((e) => entryId(e) === highlighted) : undefined;
   const hint = current ? completionHint(query, current.name, current.kind) : null;
 
   const submit = () => {
@@ -200,6 +235,7 @@ export function SearchPalette({
 
   const open = (entry: SearchEntry) => {
     setListWanted(false);
+    remember(entry);
     router.push(entry.href);
     onClose();
   };
@@ -237,6 +273,16 @@ export function SearchPalette({
             status={indexStatus === "loading" ? "loading" : indexStatus === "error" ? "error" : "idle"}
             autoHighlight
             openOnFocus
+            // What screen readers hear once typing pauses, in the page's language.
+            announcement={(change) =>
+              change.type !== "results"
+                ? null
+                : change.loading
+                  ? t("common.loading")
+                  : change.count === 0
+                    ? t("nav.searchNoResults", { query: change.query })
+                    : t("nav.searchResults", { count: change.count })
+            }
           >
             <Search aria-hidden className="ms-3.5 size-4 shrink-0 text-faint" />
             <div className="relative flex min-w-0 flex-1 self-stretch">
@@ -300,14 +346,19 @@ export function SearchPalette({
                   {indexNote}
                 </p>
               )}
+              {noResults && (
+                <AutocompleteEmpty className="px-3 py-1.5 text-sm text-mute">
+                  {t("nav.searchNoResults", { query: query.trim() })}
+                </AutocompleteEmpty>
+              )}
               <AutocompleteList>
                 {groups.map((group) => (
-                  <AutocompleteGroup key={group.kind}>
-                    <AutocompleteGroupLabel>{t(KIND_LABEL[group.kind])}</AutocompleteGroupLabel>
+                  <AutocompleteGroup key={group.id}>
+                    <AutocompleteGroupLabel>{group.label}</AutocompleteGroupLabel>
                     {group.items.map((entry) => (
                       <AutocompleteItem
                         key={entry.key}
-                        value={`${entry.kind}:${entry.key}`}
+                        value={entryId(entry)}
                         label={entry.name}
                         onClick={() => open(entry)}
                       >
