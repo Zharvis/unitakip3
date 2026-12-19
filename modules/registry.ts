@@ -261,6 +261,24 @@ export async function guideCounts(supabase: Client, i18n: I18n): Promise<Record<
   return navCounts(await registryAttention(supabase, i18n));
 }
 
+/** Runs a per-id read across `entries`, logging and dropping any Module that throws; in Module order. */
+async function readEach<M, E extends { manifest: { id: string } }>(
+  entries: readonly E[],
+  label: string,
+  read: (entry: E) => Promise<M | undefined> | undefined,
+): Promise<(M | undefined)[]> {
+  return Promise.all(
+    entries.map(async (e) => {
+      try {
+        return await read(e);
+      } catch (error) {
+        console.error(`${label} of ${e.manifest.id} failed`, error);
+        return undefined;
+      }
+    }),
+  );
+}
+
 /**
  * Runs a per-id read across `entries`, logging and dropping any Module that throws, and merges
  * each id's non-empty items in Module order.
@@ -273,23 +291,31 @@ export async function mergeModuleItems<T, E extends { manifest: { id: string } }
 ): Promise<Map<number, T[]>> {
   const merged = new Map<number, T[]>();
   if (ids.length === 0) return merged;
-  const loaded = await Promise.all(
-    entries.map(async (e) => {
-      try {
-        return await read(e);
-      } catch (error) {
-        console.error(`${label} of ${e.manifest.id} failed`, error);
-        return undefined;
-      }
-    }),
-  );
-  for (const map of loaded) {
+  for (const map of await readEach(entries, label, read)) {
     for (const [id, own] of map ?? []) {
       if (own.length === 0) continue;
       merged.set(id, [...(merged.get(id) ?? []), ...own]);
     }
   }
   return merged;
+}
+
+/**
+ * Runs a per-id read across `entries`, logging and dropping any Module that throws, and keeps each
+ * id's value from the first Module (in Module order) that has one.
+ */
+export async function firstModuleValue<T, E extends { manifest: { id: string } }>(
+  entries: readonly E[],
+  label: string,
+  ids: readonly number[],
+  read: (entry: E) => Promise<Map<number, T> | undefined> | undefined,
+): Promise<Map<number, T>> {
+  const first = new Map<number, T>();
+  if (ids.length === 0) return first;
+  for (const map of await readEach(entries, label, read)) {
+    for (const [id, value] of map ?? []) if (!first.has(id)) first.set(id, value);
+  }
+  return first;
 }
 
 /**
@@ -324,14 +350,12 @@ export function groupSummaries(
  * The next session of each of the given Groups or Clubs, from the first Module (in registry order)
  * that knows one. A Module whose sessions fail is logged and left out.
  */
-export async function groupNextSessions(
+export function groupNextSessions(
   supabase: Client,
   i18n: I18n,
   groupIds: readonly number[],
 ): Promise<Map<number, string>> {
-  const merged = await mergeModuleItems(registry, "Group next sessions", groupIds, async (e) => {
-    const own = await e.groupNextSessions?.(supabase, i18n, groupIds);
-    return own && new Map([...own].map(([id, text]) => [id, [text]]));
-  });
-  return new Map([...merged].map(([id, [text]]) => [id, text]));
+  return firstModuleValue(registry, "Group next sessions", groupIds, (e) =>
+    e.groupNextSessions?.(supabase, i18n, groupIds),
+  );
 }

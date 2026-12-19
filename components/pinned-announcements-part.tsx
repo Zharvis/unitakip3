@@ -2,18 +2,22 @@
 // open Roll calls. Dismissing one here dismisses it in the inbox too, as both read the same list.
 import { dismissAnnouncementAction } from "@/lib/announcement-actions";
 import { listAnnouncements } from "@/lib/announcements-server";
+import type { Supabase } from "@/lib/supabase";
 import { staffHomePart } from "@/lib/staff-home";
 import { studentHomePart } from "@/lib/student-home";
 import { PinnedAnnouncements } from "@/components/pinned-announcements";
+
+/** The pinned Announcements a Home shows (a Student account's own with `student`), or null for none. */
+async function loadPinned({ supabase, now }: { supabase: Supabase; now: Date }, options?: { student: true }) {
+  const announcements = await listAnnouncements(supabase, options);
+  return announcements.length > 0 ? { announcements, now: now.toISOString() } : null;
+}
 
 export const pinnedAnnouncementsPart = studentHomePart({
   id: "pinned-announcements",
   column: "main",
   order: 20,
-  async load({ supabase, now }) {
-    const announcements = await listAnnouncements(supabase, { student: true });
-    return announcements.length > 0 ? { announcements, now: now.toISOString() } : null;
-  },
+  load: (ctx) => loadPinned(ctx, { student: true }),
   Part: ({ data }) => (
     <PinnedAnnouncements
       announcements={data.announcements}
@@ -28,9 +32,6 @@ export const pinnedAnnouncementsPart = studentHomePart({
 export const staffPinnedAnnouncementsPart = staffHomePart({
   id: "pinned-announcements",
   order: 20,
-  async load({ supabase, now }) {
-    const announcements = await listAnnouncements(supabase);
-    return announcements.length > 0 ? { announcements, now: now.toISOString() } : null;
-  },
+  load: (ctx) => loadPinned(ctx),
   Part: ({ data }) => <PinnedAnnouncements announcements={data.announcements} now={data.now} showAllAudienceBadges />,
 });
