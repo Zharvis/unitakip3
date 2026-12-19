@@ -29,7 +29,7 @@ export function ShowFilter({ t, notPresent, hrefs }: { t: I18n["t"]; notPresent:
 }
 
 /** One line of totals per mark, e.g. "✓ Var 40 · ✗ Yok 3 · G Geç 5", and the unmarked apart. */
-export function MarkTotals({ t, totals }: { t: I18n["t"]; totals: ReturnType<typeof markTotals> }) {
+export function MarkTotals({ t, f, totals }: { t: I18n["t"]; f: I18n["f"]; totals: ReturnType<typeof markTotals> }) {
   if (totals.marks.length === 0 && totals.unmarked === 0) return null;
   return (
     <ul aria-label={t("attendance.history.totals")} className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
@@ -37,7 +37,7 @@ export function MarkTotals({ t, totals }: { t: I18n["t"]; totals: ReturnType<typ
         <li key={mark.id} className="inline-flex items-center gap-1.5">
           <MarkBadge mark={mark} />
           <span>
-            {mark.name} <span className="font-bold text-ink-strong tabular-nums">{count}</span>
+            {mark.name} <span className="font-bold text-ink-strong tabular-nums">{f.number(count)}</span>
           </span>
         </li>
       ))}
@@ -55,15 +55,13 @@ export function HistoryWeeks<T extends { startedAt: string }>({
   items,
   itemKey,
   item,
-  now = new Date(),
 }: {
   i18n: I18n;
   items: readonly T[];
   itemKey: (it: T) => string | number;
   item: (it: T) => ReactNode;
-  now?: Date;
 }) {
-  const today = localDayKey(now);
+  const today = localDayKey(new Date());
   return (
     <ol className="flex flex-col gap-6">
       {weeksOf(items).map((week) => {

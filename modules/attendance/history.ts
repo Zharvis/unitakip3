@@ -5,6 +5,7 @@
 import type { I18n } from "@/lib/i18n/core";
 import { dayWeekday, localDayKey, shiftDayKey } from "@/lib/time";
 import type { MarkKey } from "./lists";
+import type { Status } from "./roll-calls";
 
 /** `?show=not-present` narrows a student's history to marks other than present. */
 export const NOT_PRESENT = "not-present";
@@ -61,13 +62,19 @@ export function weekHeading(
 
 type TotalledMark = { id: number; key: MarkKey | null; name: string; code: string; color: string };
 
-/** How often each mark was given (in mark id order), and how many rows are unmarked. */
+/**
+ * How often each mark was given in the saved Roll calls (open ones don't count, as for the
+ * Attendance rate), in the order of `list` (the marks' list order), and how many saved rows are
+ * unmarked. A mark missing from `list` comes last.
+ */
 export function markTotals<M extends TotalledMark>(
-  rows: readonly { mark: M | null }[],
+  rows: readonly { status: Status; mark: M | null }[],
+  list: readonly { id: number }[],
 ): { marks: { mark: M; count: number }[]; unmarked: number } {
   const byId = new Map<number, { mark: M; count: number }>();
   let unmarked = 0;
-  for (const { mark } of rows) {
+  for (const { status, mark } of rows) {
+    if (status !== "saved") continue;
     if (!mark) unmarked++;
     else {
       const entry = byId.get(mark.id);
@@ -75,7 +82,9 @@ export function markTotals<M extends TotalledMark>(
       else byId.set(mark.id, { mark, count: 1 });
     }
   }
-  return { marks: [...byId.values()].sort((a, b) => a.mark.id - b.mark.id), unmarked };
+  const position = new Map(list.map((m, i) => [m.id, i]));
+  const at = (id: number) => position.get(id) ?? list.length;
+  return { marks: [...byId.values()].sort((a, b) => at(a.mark.id) - at(b.mark.id)), unmarked };
 }
 
 /** Rows with a mark other than present: the not-present filter (unmarked rows are left out). */

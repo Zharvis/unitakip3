@@ -52,7 +52,7 @@ type Action = Parameters<typeof ActionForm>[0]["action"];
  * holds the Rate band levels, which admins set with one two-handle slider.
  */
 export async function AttendanceSettings({ supabase, i18n, viewer }: SettingsSectionProps) {
-  const { t } = i18n;
+  const { t, f } = i18n;
   const isAdmin = isFacilityAdminRole(viewer.role);
   const [{ titles, marks, levels }, locations] = await Promise.all([lists.settings(supabase), board.locations(supabase)]);
   const locationName = new Map(locations.map((l) => [l.id, l.name]));
@@ -97,7 +97,7 @@ export async function AttendanceSettings({ supabase, i18n, viewer }: SettingsSec
                 <span className="font-medium">{title.name}</span>
                 {title.retiredAt && <Badge>{t("attendance.settings.retired")}</Badge>}
                 {title.usualTime && (
-                  <span className="text-sm text-mute">{t("attendance.settings.usualTimeSummary", { time: title.usualTime })}</span>
+                  <span className="text-sm text-mute">{t("attendance.settings.usualTimeSummary", { time: f.clock(title.usualTime) })}</span>
                 )}
               </EntrySummary>
             </SettingsRow>

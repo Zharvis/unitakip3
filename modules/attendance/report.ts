@@ -20,7 +20,7 @@ import { firstParam } from "@/lib/search-params";
 import type { Supabase } from "@/lib/supabase";
 import { localDayKey } from "@/lib/time";
 import * as lists from "./lists";
-import type { MarkKey, RollCallTitle, WeightedMark } from "./lists";
+import type { MarkKey, RollCallMark, RollCallTitle, WeightedMark } from "./lists";
 import { chunked } from "./paging";
 import { attendanceRates, type Levels, type Rate, type RateCell } from "./rate";
 import { rateCells } from "./rate-cells";
@@ -92,6 +92,8 @@ export type StudentAttendance = {
   levels: Levels;
   /** Attendance rate over the saved Roll calls in this period and title (ADR 0010), or null. */
   rate: Rate | null;
+  /** Every mark, retired ones included, in list order (the order totals per mark follow). */
+  marks: RollCallMark[];
   rollCalls: StudentRollCall[];
 };
 
@@ -309,6 +311,7 @@ async function readStudentAttendance(
     titles,
     levels: loaded.levels,
     rate: rateOfStudent(id, loaded.cells, loaded.marks),
+    marks: loaded.marks,
     rollCalls,
   };
 }
