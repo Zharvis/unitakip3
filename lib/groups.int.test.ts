@@ -344,7 +344,7 @@ describe("join", () => {
 });
 
 describe("leave", () => {
-  test("removes the members, counts only those who were in it, and returns summary", async () => {
+  test("removes the members, counts and names only those who were in it, and returns summary", async () => {
     const ada = await fx.student({ firstName: "Ada" });
     const ben = await fx.student({ firstName: "Ben" });
     const chess = await fx.club("Chess", [ada.id]);
@@ -352,6 +352,7 @@ describe("leave", () => {
     expect(await groups.leave(staff, chess.id, [ada.id, ben.id])).toEqual({
       count: 1,
       group: { id: chess.id, publicId: chess.public_id, name: chess.name, kind: "club" },
+      studentIds: [ada.id],
     });
 
     expect(await membershipsOf(ada.id)).toEqual([]);

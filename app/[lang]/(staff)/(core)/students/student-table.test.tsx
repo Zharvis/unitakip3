@@ -2,13 +2,15 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, test, vi } from "vitest";
 import type { ActionState } from "@/lib/action";
+import type { BulkResult } from "./actions";
 import { StudentTable, type StudentRow } from "./student-table";
 
 const sent: [string, FormDataEntryValue][][] = [];
-const { bulkUpdateStudents } = vi.hoisted(() => ({
-  bulkUpdateStudents: vi.fn<(prev: ActionState, form: FormData) => Promise<ActionState>>(),
+const { bulkUpdateStudents, restoreGroupMembers } = vi.hoisted(() => ({
+  bulkUpdateStudents: vi.fn<(prev: ActionState, form: FormData) => Promise<BulkResult>>(),
+  restoreGroupMembers: vi.fn<(groupId: number, studentIds: number[]) => Promise<ActionState>>(),
 }));
-vi.mock("./actions", () => ({ bulkUpdateStudents }));
+vi.mock("./actions", () => ({ bulkUpdateStudents, restoreGroupMembers }));
 vi.mock("next/link", () => ({
   default: ({ href, ...props }: React.ComponentProps<"a">) => <a href={href} {...props} />,
 }));
@@ -43,6 +45,8 @@ function setup({ isAdmin = false } = {}) {
 beforeEach(() => {
   sent.length = 0;
   bulkUpdateStudents.mockReset();
+  restoreGroupMembers.mockReset();
+  restoreGroupMembers.mockResolvedValue({ ok: true });
   bulkUpdateStudents.mockImplementation(async (_, form) => {
     sent.push([...form]);
     return { ok: true };
@@ -88,6 +92,26 @@ test.each([
     ["group_id", group],
     ["op", op],
   ]);
+});
+
+test("removing students from a Group says so in a toast whose Undo puts them back", async () => {
+  const { user, table } = setup();
+  bulkUpdateStudents.mockResolvedValueOnce({
+    ok: true,
+    undo: { groupId: 1, studentIds: [1, 3], notice: { key: "students.selection.removedFromGroup", values: { count: 2, group: "Year 5" } } },
+  });
+  await user.click(table.getByRole("checkbox", { name: "Select Ada Kaya" }));
+  await user.click(table.getByRole("checkbox", { name: "Select Cem Arslan" }));
+  await user.click(screen.getByRole("combobox", { name: "Group or club" }));
+  await user.click(await screen.findByRole("option", { name: "Year 5" }));
+  await user.click(screen.getByRole("button", { name: "Remove from group" }));
+
+  expect(await screen.findByText("Removed 2 students from Year 5.")).toBeTruthy();
+  expect(restoreGroupMembers).not.toHaveBeenCalled();
+
+  await user.click(screen.getByRole("button", { name: "Undo" }));
+  expect(restoreGroupMembers).toHaveBeenCalledExactlyOnceWith(1, [1, 3]);
+  expect(await screen.findByText("Undone")).toBeTruthy();
 });
 
 test.each([
