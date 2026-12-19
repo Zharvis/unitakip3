@@ -11,7 +11,13 @@ Review standards for judgement calls not already enforced by ESLint, TypeScript,
 ## Data access and types
 
 - Reuse existing DAL lookup helpers (`students.byPublicId`, `groups.detailByPublicId`, etc.) rather than duplicating inline Supabase queries across pages or server helpers.
+- Send an id list that grows with the Facility (every Student, every cell of a plan) to a SQL function as an array argument, not through a PostgREST filter such as `.in("id", ids)`: the filter travels in the request URL, which fails past a few hundred ids ("URI too long"). A short list with a fixed bound may stay a filter.
 - Use shared typed sentinels (`GENERATED_PUBLIC_ID` in `lib/supabase.ts`) for trigger-populated `Insert` columns rather than inline `undefined as unknown as string` casts.
+
+## Copy and formatting
+
+- Join names and words for a sentence with `f.list` ("Ada, Ben ve Cem"); join codes or other non-words with `", "` ("p, a, e"). Lint covers `Intl.ListFormat` and `Intl.Collator`; a hand-built `.join(", ")` of names is the reviewer's to catch.
+- Turkish copy follows `docs/copy.md`: the formal siz in sentences, sentence case, one word per concept. `pnpm i18n:check` catches the replaced terms; the siz forms and capitalisation are the reviewer's.
 
 ## Database privileges
 
