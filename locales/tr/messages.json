@@ -650,6 +650,7 @@
     "stillWaiting": "Henüz onaylanmadınız. Onaylandığınızda bu sayfa sizi kendiliğinden içeri alır."
   },
   "errors": {
+    "fieldRequired": "Bu alan zorunludur.",
     "generic": "Bir şeyler ters gitti.",
     "unsaved": "Kaydedilemedi. Bağlantınızı kontrol edip tekrar deneyin.",
     "exists": "Bu zaten mevcut.",

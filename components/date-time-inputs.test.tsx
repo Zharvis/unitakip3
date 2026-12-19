@@ -78,6 +78,20 @@ test("a date past max keeps its form from submitting", async () => {
   expect(form().checkValidity()).toBe(false);
 });
 
+test("a required date and time left empty say so below them, also outside a Field", async () => {
+  const user = userEvent.setup();
+  const onSubmit = vi.fn((e: React.FormEvent) => e.preventDefault());
+  render(
+    <form onSubmit={onSubmit}>
+      <DateTimeField name="at" aria-label="Start" required />
+      <button type="submit">Save</button>
+    </form>,
+  );
+  await user.click(screen.getByRole("button", { name: "Save" }));
+  expect(onSubmit).not.toHaveBeenCalled();
+  expect(screen.getAllByText("This field is required.")).toHaveLength(1);
+});
+
 test("an empty default is no value, and a form reset restores the default", async () => {
   const user = userEvent.setup();
   render(

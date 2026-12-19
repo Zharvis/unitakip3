@@ -10,6 +10,7 @@ import { Minus, Plus } from "lucide-react";
 import { TimeField } from "@/components/date-time-inputs";
 import { Dot } from "@/components/ui";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Field } from "@/components/ui/field";
 import { Button } from "@/components/ui/button";
 import { Toggle, ToggleGroup } from "@/components/ui/toggle";
 import { runAction, type ActionState } from "@/lib/action";
@@ -263,7 +264,8 @@ export function TimeStepper({ form, which, size = "md" }: { form: EntryForm; whi
     size === "lg" ? "size-11" : "size-8"
   }`;
   return (
-    <div className="flex flex-col gap-1">
+    // A Field, so leaving the time empty shows its error below the pill rather than a browser bubble.
+    <Field>
       <span className="text-xs font-bold text-mute">{which === "start" ? t("common.from") : t("common.to")}</span>
       <div className="flex items-center justify-between rounded-full bg-surface shadow-[var(--shadow-card)] focus-within:ring-2 focus-within:ring-pine/30">
         <Tip label={earlier}>
@@ -288,7 +290,7 @@ export function TimeStepper({ form, which, size = "md" }: { form: EntryForm; whi
           </Button>
         </Tip>
       </div>
-    </div>
+    </Field>
   );
 }
 

@@ -17,6 +17,11 @@ import { Select, SelectContent, SelectItem, SelectTrigger } from "@/components/u
 import { Switch } from "@/components/ui/switch";
 import { Tip } from "@/components/ui/tooltip";
 
+vi.mock("@/lib/i18n/client", async () => {
+  const { testI18n } = await import("@/test/i18n");
+  return { useI18n: () => testI18n() };
+});
+
 test("a form of house controls submits each value under its name", async () => {
   const user = userEvent.setup();
   const onSubmit = vi.fn((e: React.FormEvent<HTMLFormElement>) => {
@@ -115,4 +120,29 @@ test("a tip names an icon button, shows on keyboard focus, and can describe one 
   expect(document.activeElement).toBe(close);
   expect((await screen.findByRole("tooltip")).textContent).toBe("Close");
   expect(screen.getByRole("button", { name: "Copy" }).getAttribute("aria-describedby")).toBeTruthy();
+});
+
+test("a required field left empty says so in the page, not in the browser's bubble, until it is filled", async () => {
+  const user = userEvent.setup();
+  const onSubmit = vi.fn((e: React.FormEvent<HTMLFormElement>) => e.preventDefault());
+  render(
+    <form onSubmit={onSubmit}>
+      <Field>
+        <FieldLabel>Name</FieldLabel>
+        <Input name="name" required />
+      </Field>
+      <Button type="submit">Save</Button>
+    </form>,
+  );
+  const input = screen.getByRole("textbox", { name: "Name" });
+  expect(screen.queryByText("This field is required.")).toBeNull();
+
+  await user.click(screen.getByRole("button", { name: "Save" }));
+  expect(onSubmit).not.toHaveBeenCalled();
+  const describedBy = input.getAttribute("aria-describedby") ?? "";
+  expect(document.getElementById(describedBy)?.textContent).toBe("This field is required.");
+  expect(input.getAttribute("aria-invalid")).toBe("true");
+
+  await user.type(input, "Ada");
+  expect(screen.queryByText("This field is required.")).toBeNull();
 });

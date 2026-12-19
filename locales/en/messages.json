@@ -650,6 +650,7 @@
     "stillWaiting": "Not approved yet. Once you are, this page lets you in by itself."
   },
   "errors": {
+    "fieldRequired": "This field is required.",
     "generic": "Something went wrong.",
     "unsaved": "Not saved. Check your connection and try again.",
     "exists": "This already exists.",
