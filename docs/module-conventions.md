@@ -232,8 +232,10 @@ lower case (`schedules`, `attendance`, …).
   failed save puts the switch back and shows the error under it. Staff see the value read-only.
 - Notifications: a Module declares its kinds in its manifest (`notifications`), binds one sender
   to that manifest in its own Notifications module (`createNotificationSender` in
-  `lib/notification-sender.ts`; Schedules: `modules/schedules/notifications.ts`), and sends from
-  inside its own commands, never from Server Actions. The caller names only the kind, audience,
+  `lib/notification-sender.ts`; Schedules: `modules/schedules/notifications.ts`; the Core's own is
+  `coreSender` there), and sends from inside its own commands, never from Server Actions. A kind
+  sent only to Facility admins is marked `adminOnly`, so other staff don't see its push toggle in
+  Settings. The caller names only the kind, audience,
   params, link and settle key; the module id and push copy come from the manifest, and an
   undeclared kind rejects before any database call. `send` and `settle` are best-effort (a failure
   is logged, never fails the committed write); `schedule` and `cancel` reject on failure.

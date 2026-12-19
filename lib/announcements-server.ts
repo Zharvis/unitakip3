@@ -16,16 +16,13 @@ import {
   type FacilityDateOptions,
 } from "@/lib/announcements";
 import type { Tables } from "@/lib/database.types";
-import { createNotificationSender } from "@/lib/notification-sender";
-import { ANNOUNCEMENT_POSTED_KIND, coreNotifications } from "@/lib/notifications";
+import { coreSender } from "@/lib/notification-sender";
+import { ANNOUNCEMENT_POSTED_KIND } from "@/lib/notifications";
 import type { NotificationAudience } from "@/lib/notifications-server";
 import type { Supabase } from "@/lib/supabase";
 import { localDayKey } from "@/lib/time";
 
 export type AnnouncementRow = Tables<"announcements">;
-
-/** The Core's own Notification sender, bound to `coreNotifications`. */
-const coreSender = createNotificationSender(coreNotifications);
 
 type AnnouncementWithGroupRow = Pick<
   AnnouncementRow,

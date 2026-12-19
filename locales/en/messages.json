@@ -618,7 +618,7 @@
     },
     "waitingNotification": {
       "label": "User waiting for approval",
-      "description": "When someone enters the facility code and waits for approval (Facility admins only).",
+      "description": "When someone enters the facility code and waits for approval.",
       "inboxTitle": "User waiting for approval",
       "inboxBody": "{name} is waiting for your approval.",
       "pushTitle": "User waiting for approval",

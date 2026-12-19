@@ -57,6 +57,8 @@ export type NotificationKindMeta = {
   id: string;
   /** Which shell(s) see this kind in notification settings. */
   shell: Shell | readonly Shell[];
+  /** Listed in notification settings only for Facility admins, the only staff it is sent to. */
+  adminOnly?: true;
   label: MessageKey;
   description: MessageKey;
   /** Whether Web Push is enabled by default for this kind before the User overrides it. */

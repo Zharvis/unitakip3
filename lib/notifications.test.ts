@@ -173,7 +173,7 @@ describe("notificationCatalog", () => {
       "schedules:confirmed",
     ]);
 
-    expect(catalog.byModule("staff")[0]).toMatchObject({
+    expect(catalog.byModule("staff", { facilityAdmin: true })[0]).toMatchObject({
       id: "core",
       label: "inbox.coreModule",
       kinds: [
@@ -332,6 +332,17 @@ describe("buildNotificationSettingsGroups", () => {
         ],
       },
     ]);
+  });
+
+  it.each([
+    [false, []],
+    [true, ["user_waiting"]],
+  ])("lists the Core's admin-only kinds only for Facility admins (admin: %s)", (facilityAdmin, expected) => {
+    const catalog = notificationCatalog(coreNotifications, []);
+    const kinds = buildNotificationSettingsGroups(catalog, "staff", [], i18nEn, { facilityAdmin })
+      .flatMap((g) => g.kinds.map((k) => k.kind))
+      .filter((k) => k === "user_waiting");
+    expect(kinds).toEqual(expected);
   });
 });
 
