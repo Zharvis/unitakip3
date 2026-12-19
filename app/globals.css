@@ -710,8 +710,13 @@
  * navigation, floating docks, sidebars, drawers, toolbars, or dark-theme ink inversion.
  */
 @media print {
-  /* A4, as the Duty plan sheet (#338) is laid out for one A4 page to hang on the wall. */
   @page {
+    margin: 14mm;
+  }
+
+  /* The Duty plan sheet (#338) is laid out for one A4 page to hang on the wall; only its pages are
+     A4, every other print keeps the printer's paper and orientation. */
+  @page duties-sheet {
     size: A4;
     margin: 12mm;
   }

@@ -16,7 +16,8 @@ import { useDutiesLocale } from "./use-duties-workspace";
  * The paper the Current round readout prints (#338): one A4 sheet to hang on the wall. It heads
  * with the facility, "Duty plan" and the date the plan is valid from (no number, no publisher),
  * packs the selected view into columns (By duty grouped by Duty area, By student with codes), and
- * ends with a key of the codes. Hidden on screen; the screen readout is hidden on paper.
+ * ends with a key of the codes. Hidden on screen; the screen readout is hidden on paper. Its pages
+ * are the A4 `duties-sheet` pages of `app/globals.css`; other prints keep the printer's paper.
  */
 export function PrintSheet({
   round,
@@ -48,7 +49,7 @@ export function PrintSheet({
     s.isActive ? formatFullName(s) : `${formatFullName(s)} (${t("duties.badges.inactive")})`;
 
   return (
-    <div className="hidden text-[10pt] leading-snug text-ink print:block">
+    <div className="hidden text-[10pt] leading-snug text-ink [page:duties-sheet] print:block">
       <header data-print-header className="mb-3 flex items-end justify-between gap-4 border-b border-line-strong pb-2">
         <div className="min-w-0">
           {facilityName && <p className="text-[10pt] text-mute">{facilityName}</p>}
