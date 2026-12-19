@@ -24,8 +24,8 @@ export function csvDelimiterFor(sampleDecimal: string): CsvDelimiter {
 }
 
 function cell(value: string, delimiter: CsvDelimiter): string {
-  // A leading =, +, - or @ would run as a formula in a spreadsheet.
-  const safe = /^[=+\-@]/.test(value) ? `'${value}` : value;
+  // A leading =, +, - or @ would run as a formula in a spreadsheet, and so would one after a leading tab or CR.
+  const safe = /^[=+\-@\t\r]/.test(value) ? `'${value}` : value;
   return safe.includes(delimiter) || /["\r\n]/.test(safe) ? `"${safe.replaceAll('"', '""')}"` : safe;
 }
 
