@@ -27,6 +27,7 @@ function setup(list = entries) {
   const actions = {
     add: vi.fn<PlanEditorActions["add"]>(async () => ok),
     update: vi.fn<PlanEditorActions["update"]>(async () => ok),
+    updateEach: vi.fn<PlanEditorActions["updateEach"]>(async () => ok),
     remove: vi.fn<PlanEditorActions["remove"]>(async () => ok),
   };
   render(
@@ -59,14 +60,11 @@ test("editing an entry offers its other weekdays, and applies the change there t
   await user.click(within(sheet).getAllByRole("button", { name: "15 minutes later" })[1]);
   await user.click(within(sheet).getByRole("button", { name: "Save" }));
 
-  const changed = { start_time: "08:15", end_time: "13:30", title: "Medicine" };
+  // One call for all three days, so either all of them change or none does.
   await waitFor(() =>
-    expect(actions.update.mock.calls).toEqual([
-      [1, { weekday: 1, ...changed }, null],
-      [2, { weekday: 2, ...changed }, null],
-      [4, { weekday: 4, ...changed }, null],
-    ]),
+    expect(actions.updateEach.mock.calls).toEqual([[[1, 2, 4], { start_time: "08:15", end_time: "13:30", title: "Medicine" }, null]]),
   );
+  expect(actions.update).not.toHaveBeenCalled();
   await waitFor(() => expect(screen.getByRole("status").textContent).toBe("Saved"));
 });
 
@@ -76,6 +74,7 @@ test("left unticked, only the opened entry changes", async () => {
   await user.click(within(sheet).getAllByRole("button", { name: "15 minutes later" })[1]);
   await user.click(within(sheet).getByRole("button", { name: "Save" }));
   await waitFor(() => expect(actions.update.mock.calls.map(([id]) => id)).toEqual([1]));
+  expect(actions.updateEach).not.toHaveBeenCalled();
 });
 
 test("deleting with the other weekdays ticked removes the entry on every one of them", async () => {
@@ -85,7 +84,7 @@ test("deleting with the other weekdays ticked removes the entry on every one of 
   await user.click(within(sheet).getByRole("button", { name: "Delete" }));
   const confirm = await screen.findByRole("alertdialog", { name: "Delete these 3 entries?" });
   await user.click(within(confirm).getByRole("button", { name: "Delete" }));
-  await waitFor(() => expect(actions.remove.mock.calls.map(([id]) => id)).toEqual([1, 2, 4]));
+  await waitFor(() => expect(actions.remove.mock.calls).toEqual([[[1, 2, 4]]]));
 });
 
 test("an entry on no other weekday has nothing to apply to", async () => {

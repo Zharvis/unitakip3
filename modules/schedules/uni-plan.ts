@@ -18,7 +18,14 @@ import type { HolidayMode } from "@/modules/schedules/holiday-period";
 import type { GroupKind } from "@/lib/group-kind";
 import { isDayKey, localDayKey } from "@/lib/time";
 import { SCHEDULE_FLAGS, type ScheduleFlag, type UniPlanSort } from "@/modules/schedules/uni-plans-url";
-import { type PlanEntry, parsePlanEntries, parsePlanEntry, planEntryFromRow } from "@/modules/schedules/plan-entry";
+import {
+  type PlanEntry,
+  entryIdsArg,
+  parsePlanEntries,
+  parsePlanEntry,
+  parsePlanEntryChange,
+  planEntryFromRow,
+} from "@/modules/schedules/plan-entry";
 
 type Client = SupabaseClient<Database>;
 type Location = Database["public"]["Tables"]["locations"]["Row"];
@@ -65,9 +72,18 @@ export async function update(supabase: Client, entryId: number, entry: unknown):
   check(await supabase.from("student_schedule_entries").update(parsePlanEntry(entry)).eq("id", idArg(entryId)));
 }
 
-/** Deletes one Uni plan entry. */
-export async function remove(supabase: Client, entryId: number): Promise<void> {
-  check(await supabase.from("student_schedule_entries").delete().eq("id", idArg(entryId)));
+/**
+ * Applies one change to several Uni plan entries (the same entry on other weekdays), each keeping
+ * its weekday: one statement, so either every entry changes or none does.
+ */
+export async function updateEach(supabase: Client, entryIds: unknown, change: unknown): Promise<void> {
+  const ids = entryIdsArg(entryIds, { max: MAX_ADD });
+  check(await supabase.from("student_schedule_entries").update(parsePlanEntryChange(change)).in("id", ids));
+}
+
+/** Deletes Uni plan entries (one, or the same entry on other weekdays) in one statement. */
+export async function remove(supabase: Client, entryIds: unknown): Promise<void> {
+  check(await supabase.from("student_schedule_entries").delete().in("id", entryIdsArg(entryIds, { max: MAX_ADD })));
 }
 
 /** Deletes every entry of the Student's Uni plan. */

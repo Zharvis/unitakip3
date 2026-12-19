@@ -17,7 +17,7 @@ import { DayStrip } from "@/modules/schedules/components/day-strip";
 import { ghostOf, useEntryForm } from "@/modules/schedules/components/plan-entry-form";
 import { EntrySheet, EntryTray, SheetPeek } from "@/modules/schedules/components/plan-entry-panels";
 import { TimeGrid, type GridEntry } from "@/modules/schedules/components/weekly-plan";
-import type { PlanEntry } from "@/modules/schedules/plan-entry";
+import type { PlanEntry, PlanEntryChange } from "@/modules/schedules/plan-entry";
 import { fromMin, timesOf } from "@/modules/schedules/plan-times";
 import { useSaveTracker } from "@/modules/schedules/components/save-status";
 
@@ -28,8 +28,12 @@ import { useSaveTracker } from "@/modules/schedules/components/save-status";
  */
 export type PlanEditorActions = {
   add(entries: PlanEntry[], locationId: number | null): Promise<ActionState>;
+  /** Changes one entry, its day included. */
   update(id: number, entry: PlanEntry, locationId: number | null): Promise<ActionState>;
-  remove(id: number): Promise<ActionState>;
+  /** Changes several entries (the same entry on other weekdays) at once, each keeping its day: all or none. */
+  updateEach(ids: number[], change: PlanEntryChange, locationId: number | null): Promise<ActionState>;
+  /** Removes one entry, or the same entry on several weekdays at once: all or none. */
+  remove(ids: number[]): Promise<ActionState>;
 };
 type Location = { id: number; name: string; color: string | null };
 

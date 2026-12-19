@@ -39,8 +39,12 @@ export function UniPlanDraft({
       setEntries((es) => es.map((e) => (e.id === id ? { ...e, ...changed } : e)));
       return ok;
     },
-    async remove(id) {
-      setEntries((es) => es.filter((e) => e.id !== id));
+    async updateEach(ids, change) {
+      setEntries((es) => es.map((e) => (ids.includes(e.id) ? { ...e, ...change } : e)));
+      return ok;
+    },
+    async remove(ids) {
+      setEntries((es) => es.filter((e) => !ids.includes(e.id)));
       return ok;
     },
   };

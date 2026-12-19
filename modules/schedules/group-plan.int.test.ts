@@ -75,7 +75,13 @@ describe("of and commands", () => {
       { id: added[1].id, weekday: 3, start_time: "18:00", end_time: "19:30", title: "Evening" },
     ]);
 
-    await groupPlan.remove(staff, added[0].id);
+    await groupPlan.updateEach(staff, [added[0].id, added[1].id], { start_time: "18:00", end_time: "19:00", title: "Same" }, gym.id);
+    expect(await groupPlan.of(staff, group.id)).toMatchObject([
+      { id: added[0].id, weekday: 2, start_time: "18:00", end_time: "19:00", title: "Same", location_id: gym.id },
+      { id: added[1].id, weekday: 3, start_time: "18:00", end_time: "19:00", title: "Same", location_id: gym.id },
+    ]);
+
+    await groupPlan.remove(staff, [added[0].id]);
     expect((await groupPlan.of(staff, group.id)).map((e) => e.id)).toEqual([added[1].id]);
 
     // Clubs share the same active plan interface.
@@ -246,7 +252,7 @@ describe("activate", () => {
 
     // Modifying and deleting activated active entries leaves the Archived plan untouched.
     await groupPlan.update(staff, active[0].id, { weekday: 2, start_time: "10:00", end_time: "11:00", title: "Edited" }, hall.id);
-    await groupPlan.remove(staff, active[1].id);
+    await groupPlan.remove(staff, [active[1].id]);
 
     const archivesAfterEdit = await groupPlan.archives(staff, group.id);
     expect(archivesAfterEdit).toHaveLength(1);
