@@ -1321,5 +1321,13 @@ describe("Duty plans DAL lifecycle", () => {
         { dutyTypeId: extra, studentId: adaId },
       ].toSorted((a, b) => a.studentId - b.studentId || a.dutyTypeId - b.dutyTypeId),
     );
+
+    // A large Facility's fair-assign undoes in one call: thousands of pairs, not one URL filter each.
+    await plans.setDraftStudentDuties(staff1, draftId, benId, [kitchen]);
+    const many = Array.from({ length: 3000 }, (_, i) => ({ studentId: 900_000_000 + i, dutyTypeId: kitchen }));
+    await plans.undoFairAssign(staff1, draftId, [...many, { studentId: benId, dutyTypeId: kitchen }]);
+    const afterMany = await plans.draftPlan(staff1);
+    expect(afterMany?.assignments.some((a) => a.studentId === benId)).toBe(false);
+    expect(afterMany?.assignments).toEqual(expect.arrayContaining([{ dutyTypeId: kitchen, studentId: cyId }]));
   });
 });
