@@ -5,6 +5,8 @@ import {
   foldForSearch,
   searchAll,
   searchIndexStale,
+  emptyQueryGroups,
+  rememberRecent,
   type SearchEntry,
 } from "./search";
 
@@ -119,5 +121,37 @@ describe("searchIndexStale", () => {
     ["loaded before the server rendered the shell again", { at, session }, at, {}, true],
   ])("%s", (_name, loaded, now, current, stale) => {
     expect(searchIndexStale(loaded, now, current)).toBe(stale);
+  });
+});
+
+describe("rememberRecent", () => {
+  it.each([
+    { recent: [], id: "page:/board", expected: ["page:/board"] },
+    { recent: ["student:s1", "page:/board"], id: "page:/board", expected: ["page:/board", "student:s1"] },
+    { recent: ["a", "b", "c"], id: "d", max: 3, expected: ["d", "a", "b"] },
+  ])("puts $id first, once, keeping at most max", ({ recent, id, max, expected }) => {
+    expect(rememberRecent(recent, id, max)).toEqual(expected);
+  });
+});
+
+describe("emptyQueryGroups", () => {
+  const entries: SearchEntry[] = [
+    { kind: "student", key: "s1", name: "Kaan Arslan", href: "/students/s1" },
+    { kind: "page", key: "/home", name: "Home", href: "/home" },
+    { kind: "page", key: "/board", name: "Live board", href: "/board" },
+    { kind: "page", key: "/inbox", name: "Inbox", href: "/inbox" },
+  ];
+  const names = (recent: string[], limit?: number) =>
+    emptyQueryGroups(entries, recent, limit).map((g) => [g.id, g.items.map((i) => i.name)]);
+
+  it("suggests the first pages when nothing was opened yet", () => {
+    expect(names([], 2)).toEqual([["suggested", ["Home", "Live board"]]]);
+  });
+
+  it("lists what was opened last, still there, then suggests the other pages", () => {
+    expect(names(["page:/board", "student:gone", "student:s1"])).toEqual([
+      ["recent", ["Live board", "Kaan Arslan"]],
+      ["suggested", ["Home", "Inbox"]],
+    ]);
   });
 });

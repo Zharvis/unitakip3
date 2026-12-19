@@ -100,6 +100,10 @@
     "searchPages": "Seiten",
     "searchIndexLoading": "Studenten, Gruppen und Clubs werden geladen…",
     "searchIndexFailed": "Studenten, Gruppen und Clubs konnten nicht geladen werden. Schließe die Suche und öffne sie erneut, um es noch einmal zu versuchen.",
+    "searchNoResults": "Keine Ergebnisse für „{query}“.",
+    "searchResults": "{count, plural, one {# Ergebnis} other {# Ergebnisse}}",
+    "searchRecent": "Zuletzt geöffnet",
+    "searchSuggested": "Vorgeschlagene Seiten",
     "facilities": "Einrichtungen",
     "systemAdmins": "System-Admins",
     "systemConsole": "Systemkonsole"

@@ -116,3 +116,37 @@ export function searchAll(entries: readonly SearchEntry[], query: string, limit 
   }).filter((g) => g.items.length > 0);
   return groups.sort((a, b) => a.best - b.best).map(({ kind, items }) => ({ kind, items }));
 }
+
+/** How many entries the palette remembers as opened last. */
+export const RECENT_LIMIT = 8;
+
+/** The ids (`kind:key`) of the entries opened last, newest first: `id` moves to the front, once, keeping at most `max`. */
+export function rememberRecent(recent: readonly string[], id: string, max = RECENT_LIMIT): string[] {
+  return [id, ...recent.filter((r) => r !== id)].slice(0, max);
+}
+
+/** The id an entry is remembered by, and highlighted by in the palette. */
+export const entryId = (entry: Pick<SearchEntry, "kind" | "key">) => `${entry.kind}:${entry.key}`;
+
+export type EmptyQueryGroup = { id: "recent" | "suggested"; items: SearchEntry[] };
+
+/**
+ * What the palette shows before anything is typed: the entries opened last that still exist
+ * (`recent`, newest first), then the first pages of the Navigation not among them, at most `limit`
+ * of each. Groups with nothing in them are left out.
+ */
+export function emptyQueryGroups(
+  entries: readonly SearchEntry[],
+  recent: readonly string[],
+  limit = 5,
+): EmptyQueryGroup[] {
+  const byId = new Map(entries.map((e) => [entryId(e), e]));
+  const opened = recent.flatMap((id) => byId.get(id) ?? []).slice(0, limit);
+  const shown = new Set(opened.map(entryId));
+  const suggested = entries.filter((e) => e.kind === "page" && !shown.has(entryId(e))).slice(0, limit);
+  const groups: EmptyQueryGroup[] = [
+    { id: "recent", items: opened },
+    { id: "suggested", items: suggested },
+  ];
+  return groups.filter((g) => g.items.length > 0);
+}
