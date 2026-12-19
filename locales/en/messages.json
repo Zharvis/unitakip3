@@ -1409,7 +1409,7 @@
       "planned": "Scheduled"
     },
     "filters": {
-      "open": "Filters",
+      "open": "Filter students",
       "search": "Search students",
       "searchPlaceholder": "Search by name…",
       "unassignedOnly": "Unassigned only",
@@ -1459,6 +1459,7 @@
     "coverage": {
       "title": "Coverage",
       "openButton": "Coverage",
+      "showAction": "Show coverage",
       "hint": "Click a duty to highlight matching cells across the plan matrix.",
       "summary": "{covered} of {total, plural, one {# duty} other {# duties}} covered",
       "unassignedBadge": "{count} unassigned",
@@ -1482,6 +1483,7 @@
     "fairness": {
       "title": "Fairness tally",
       "openButton": "Fairness",
+      "showAction": "Show fairness tally",
       "windowLabel": "Plan window",
       "windowLast10": "Last 10",
       "windowLast20": "Last 20",
@@ -1529,6 +1531,7 @@
       "browseArchive": "Archive",
       "titleFallbackHint": "Leave blank to label by plan number (#N) and publish date.",
       "previewButton": "Preview",
+      "previewAction": "Preview the plan",
       "previewTitle": "Draft preview",
       "editCellLabel": "Edit draft duty for {student}: {duties}",
       "pickerTitle": "Assign duty for {student}",

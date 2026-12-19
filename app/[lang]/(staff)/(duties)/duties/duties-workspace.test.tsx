@@ -84,8 +84,8 @@ test("the filters wait behind a Filters button, in a dialog, and still filter th
   const user = setup();
   expect(screen.queryByRole("searchbox", { name: "Search students" })).toBeNull();
 
-  await user.click(screen.getByRole("button", { name: "Filters" }));
-  const dialog = await screen.findByRole("dialog", { name: "Filters" });
+  await user.click(screen.getByRole("button", { name: "Filter students" }));
+  const dialog = await screen.findByRole("dialog", { name: "Filter students" });
   expect(within(dialog).getByRole("combobox", { name: "Group or Club" })).toBeTruthy();
   expect(within(dialog).getByRole("checkbox", { name: "Unassigned only" })).toBeTruthy();
   expect(within(dialog).getByRole("checkbox", { name: "Show inactive" })).toBeTruthy();
@@ -94,7 +94,7 @@ test("the filters wait behind a Filters button, in a dialog, and still filter th
 
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   expect(screen.getByRole("tabpanel", { name: "By duty" }).textContent).not.toContain("Ada Lovelace");
-  expect(screen.getByRole("button", { name: "Filters" }).textContent).toContain("1");
+  expect(screen.getByRole("button", { name: "Filter students" }).textContent).toContain("1");
 });
 
 test("Print prints the round", async () => {
@@ -111,10 +111,10 @@ test("on a phone, Filters and Print are in the action button", async () => {
   const user = setup({ phone: true });
   await user.click(await screen.findByRole("button", { name: "Actions" }));
   const items = await screen.findAllByRole("menuitem");
-  expect(items.map((item) => item.textContent)).toEqual(["Print", "Filters"]);
+  expect(items.map((item) => item.textContent)).toEqual(["Print", "Filter students"]);
 
-  await user.click(screen.getByRole("menuitem", { name: "Filters" }));
-  expect(await screen.findByRole("dialog", { name: "Filters" })).toBeTruthy();
+  await user.click(screen.getByRole("menuitem", { name: "Filter students" }));
+  expect(await screen.findByRole("dialog", { name: "Filter students" })).toBeTruthy();
 });
 
 /** The paper sheet: everything only print shows, read as the wall would. */

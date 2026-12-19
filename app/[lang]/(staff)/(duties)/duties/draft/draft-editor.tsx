@@ -91,6 +91,7 @@ export function DraftEditor({
   dutyTypes,
   students,
   groups,
+  facilityName,
 }: {
   draft: DutyPlanMeta;
   draftAssignments: readonly DutyAssignment[];
@@ -101,6 +102,8 @@ export function DraftEditor({
   dutyTypes: readonly DutyType[];
   students: readonly DutyPlanStudent[];
   groups: readonly { id: number; publicId: string; name: string; kind: GroupKind; color: string | null }[];
+  /** Heads the printed preview, as on the Duties page. */
+  facilityName: string | null;
 }) {
   const { t, f } = useI18n();
   const isDesktop = useMediaQuery(BREAKPOINT.lg);
@@ -354,16 +357,15 @@ export function DraftEditor({
     setCoverageDrawerOpen(true);
   };
 
-  // On a phone the draft's secondary actions live in the page actions menu; Publish stays in place.
+  // On a phone a handful of the draft's actions live in the page actions menu (Filter students is
+  // the toolbar's, order 4): Fairness and Preview open from the Coverage drawer, the title from the
+  // title itself, and Publish stays in place.
   usePageAction(
     fairAssignDisabled
       ? null
       : { key: "fairAssign", label: t("duties.draft.fairAssignButton"), icon: <Sparkles />, order: 0, run: handleFairAssignUnassigned },
   );
-  usePageAction({ key: "coverage", label: t("duties.coverage.openButton"), icon: <LayoutList />, order: 1, run: handleOpenCoverageDrawer });
-  usePageAction({ key: "fairness", label: t("duties.fairness.openButton"), icon: <Scale />, order: 2, run: handleToggleFairness });
-  usePageAction({ key: "preview", label: t("duties.draft.previewButton"), icon: <Eye />, order: 3, run: handleOpenPreview });
-  usePageAction({ key: "title", label: t("duties.draft.editTitle"), icon: <PenLine />, order: 5, run: () => setTitleOpen(true) });
+  usePageAction({ key: "coverage", label: t("duties.coverage.showAction"), icon: <LayoutList />, order: 1, run: handleOpenCoverageDrawer });
   usePageAction(
     publishSummary.canPublish
       ? { key: "schedule", label: t("duties.planned.schedule"), icon: <CalendarClock />, order: 6, run: () => setScheduleOpen(true) }
@@ -482,9 +484,21 @@ export function DraftEditor({
         <div className="flex flex-col gap-3">
           <div className="flex items-center justify-between gap-3 sm:items-end">
             <div className="flex min-w-0 flex-1 max-md:hidden">{titleForm()}</div>
-            <p className="min-w-0 flex-1 truncate text-sm font-bold text-ink-strong md:hidden">
-              {draft.title || t("duties.badges.draft")}
-            </p>
+            <div className="flex min-w-0 flex-1 items-center gap-1 md:hidden">
+              <p className="min-w-0 truncate text-sm font-bold text-ink-strong">
+                {draft.title || t("duties.badges.draft")}
+              </p>
+              <Tip label={t("duties.draft.editTitle")}>
+                <Button
+                  variant="ghostIcon"
+                  className="shrink-0"
+                  aria-label={t("duties.draft.editTitle")}
+                  onClick={() => setTitleOpen(true)}
+                >
+                  <PenLine aria-hidden />
+                </Button>
+              </Tip>
+            </div>
 
             <div className="flex flex-wrap items-center justify-end gap-2">
               <Button
@@ -725,6 +739,17 @@ export function DraftEditor({
             onToggleHighlight={ws.toggleHighlight}
             onClearHighlight={ws.clearHighlight}
           />
+          {/* On a phone the way to Fairness and Preview, which are not page actions of their own. */}
+          <div className="mt-4 flex flex-wrap gap-2 border-t border-line pt-4">
+            <Button variant="secondary" onClick={handleToggleFairness}>
+              <Scale aria-hidden />
+              {t("duties.fairness.showAction")}
+            </Button>
+            <Button variant="secondary" onClick={handleOpenPreview}>
+              <Eye aria-hidden />
+              {t("duties.draft.previewAction")}
+            </Button>
+          </div>
         </DutiesDrawer>
       )}
 
@@ -756,6 +781,7 @@ export function DraftEditor({
             students={students}
             groups={groups}
             filter={ws.filter}
+            facilityName={facilityName}
             printButton
             compact
           />
@@ -774,7 +800,11 @@ export function DraftEditor({
       {/* Discard confirmation Dialog */}
       {discardOpen && <DiscardDraftDialog draftId={draft.id} onClose={() => setDiscardOpen(false)} />}
 
-      <Toast toast={toast} onClose={() => setToast(null)} />
+      {/* A fair-assign's Undo waits until no cell edit is still saving: it could race the save. */}
+      <Toast
+        toast={toast && pendingEdits.hasPendingEdits ? { ...toast, onUndo: undefined } : toast}
+        onClose={() => setToast(null)}
+      />
     </div>
   );
 }
