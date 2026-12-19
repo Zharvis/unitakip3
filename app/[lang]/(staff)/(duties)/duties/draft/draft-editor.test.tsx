@@ -18,6 +18,8 @@ const calls = vi.hoisted(() => ({
   undone: [] as unknown[][],
   /** While set, a cell's save waits for it: the edit stays pending. */
   hold: null as Promise<void> | null,
+  /** While set, a cell's save gets no answer, as offline. */
+  offline: false,
 }));
 vi.mock("../actions", () => {
   const form = (action: string) => async (_: ActionState, data?: FormData): Promise<ActionState> => {
@@ -43,6 +45,7 @@ vi.mock("../actions", () => {
     setDraftStudentDutiesAction: async (...args: unknown[]) => {
       calls.duties.push(args);
       await calls.hold;
+      if (calls.offline) throw new TypeError("Failed to fetch");
       return null;
     },
   };
@@ -56,6 +59,7 @@ beforeEach(() => {
   calls.duties.length = 0;
   calls.undone.length = 0;
   calls.hold = null;
+  calls.offline = false;
   // A desktop: the picker is a popover on its cell, Coverage a sidebar.
   vi.stubGlobal("matchMedia", (query: string) => ({
     matches: query.includes(">="),
@@ -280,4 +284,16 @@ test("a fair-assign's Undo is offered only while no cell edit is still saving", 
 
   release();
   await screen.findByRole("button", { name: "Undo" });
+});
+
+test("a cell's save that gets no answer says it wasn't saved, and the page stays", async () => {
+  const user = setup();
+  calls.offline = true;
+  await user.click(cell("Ada"));
+  await search();
+  await user.keyboard("{Enter}");
+  await waitFor(() => expect(calls.duties).toEqual([[77, 1, [1]]]));
+  // Shown on the page (and read out by the announcer).
+  expect(await screen.findAllByText("Not saved. Check your connection and try again.")).not.toHaveLength(0);
+  expect(cell("Ada")).toBeTruthy();
 });

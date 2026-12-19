@@ -116,7 +116,10 @@ lower case (`schedules`, `attendance`, …).
 - Client code calls a Server Action through `callAction` (`lib/call-action.ts`), or hands it to an
   `ActionForm` (or a form built on one) as its `action`: a call that gets no answer (offline) then
   shows `errors.unsaved` where the component shows its errors, instead of replacing the page.
-  `lib/call-action.guard.test.ts` fails on a "use client" file that calls one any other way.
+  `lib/call-action.guard.test.ts` fails on client code (a "use client" file, or a hook without the
+  directive that imports a client-only React hook) that imports an action and calls it any other
+  way. It can't follow an action a Server Component hands to a client component as a prop: there
+  the component receiving it must call it through `callAction`, which review checks.
 - No `"use cache"`, by decision: a cached read cannot use the User's cookies, so it would have to
   read through the service-role client and bypass RLS. That changes the security model for a small
   saving. The `<id>:<thing>` cache tags ADR 0004 planned were never used; don't add them.
