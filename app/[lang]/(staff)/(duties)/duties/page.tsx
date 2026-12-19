@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { Archive, Copy, FileEdit, Pencil, Settings } from "lucide-react";
-import { ActionForm, SubmitButton } from "@/components/action-form";
+import { Archive, FileEdit, Pencil, Settings } from "lucide-react";
 import { PageActions } from "@/components/page-actions";
 import { DutiesArchiveSkeleton, DutiesSkeleton } from "@/components/skeleton";
 import { Badge, Card, Empty, PageHeader, btn } from "@/components/ui";
@@ -10,11 +9,10 @@ import { getGroups } from "@/lib/groups";
 import { getI18n, pageTitle } from "@/lib/i18n/server";
 import * as catalog from "@/modules/duties/duty-types";
 import * as plans from "@/modules/duties/plans";
-import { formatRoundTitle, publishedNotifiedCount } from "@/modules/duties/plans-model";
+import { formatRoundTitle, latestRound, publishedNotifiedCount } from "@/modules/duties/plans-model";
 import { ArchiveCard } from "@/modules/duties/archive-card";
 import { PlannedCard } from "@/modules/duties/planned-card";
-import { startDraft } from "./actions";
-import { StartRoundButton, StartRoundPageAction } from "./start-round-button";
+import { StartPlanMenu, StartPlanPageAction, type LatestPlan } from "./start-round-button";
 import { DutiesWorkspace } from "./duties-workspace";
 import { PublishedToast } from "./published-toast";
 import { DUTY_TYPES_HREF } from "@/modules/duties/links";
@@ -23,7 +21,7 @@ export const generateMetadata = pageTitle("duties.active.title");
 
 /**
  * Staff Duties page (`/duties`): the Current round readout of the active round, with the shared
- * draft banner and Start new round / Copy active plan actions at the top. The Round matrix of every
+ * draft banner, or Start new plan (empty, or from the most recent plan), at the top. The Round matrix of every
  * round is on `/duties/archive`. A publish lands here with `?published=N` and is confirmed in a toast.
  */
 export default async function DutiesPage({ searchParams }: PageProps<"/[lang]/duties">) {
@@ -67,10 +65,15 @@ async function DutiesSection() {
   const activeTitle = activeRound
     ? formatRoundTitle(activeRound.plan, activeRound.roundNumber, f.date, f.number)
     : null;
+  // A new plan may start from the most recent one, active or (with none active) archived.
+  const latest = latestRound(rounds);
+  const latestPlan: LatestPlan | null = latest
+    ? { id: latest.plan.id, label: formatRoundTitle(latest.plan, latest.roundNumber, f.date, f.number) }
+    : null;
 
   return (
     <div className="flex flex-col gap-4">
-      {/* The phone's floating button: the draft when one is open, else a new round (StartRoundButton); then the archive. */}
+      {/* The phone's floating button: the draft when one is open, else a new plan (StartPlanPageAction); then the archive. */}
       <PageActions
         actions={[
           ...(draft
@@ -80,8 +83,8 @@ async function DutiesSection() {
         ]}
       />
       {/* Outside the card below, which is hidden on a phone: the floating button's failure toast must show. */}
-      {!draft && <StartRoundPageAction copyFromPlanId={activeRound?.plan.id} />}
-      {/* Open-draft status banner OR active round header + Start new round / Copy active actions */}
+      {!draft && <StartPlanPageAction latest={latestPlan} />}
+      {/* Open-draft status banner OR active round header + Start new plan */}
       <div className="flex flex-col gap-4 print:hidden">
         {draft ? (
           <Card>
@@ -139,18 +142,9 @@ async function DutiesSection() {
                 )}
               </div>
 
-              {/* On a phone, Start new round and Copy active plan are page actions. */}
+              {/* On a phone, Start new plan is a page action. */}
               <div className="flex flex-wrap items-center gap-2 max-md:hidden">
-                <StartRoundButton />
-                {activeRound && (
-                  <ActionForm action={startDraft}>
-                    <input type="hidden" name="copyFromPlanId" value={activeRound.plan.id} />
-                    <SubmitButton variant="secondary">
-                      <Copy aria-hidden />
-                      {t("duties.active.copyActive")}
-                    </SubmitButton>
-                  </ActionForm>
-                )}
+                <StartPlanMenu latest={latestPlan} />
               </div>
             </div>
           </Card>

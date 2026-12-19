@@ -1410,8 +1410,8 @@
       "noActive": "No active plan",
       "noActiveNote": "Students see no duties right now. The latest plan is shown below.",
       "startNewRound": "Start new plan",
-      "copyActive": "Copy active plan",
-      "startEmpty": "Start empty",
+      "startEmpty": "Empty plan",
+      "startFromLatest": "From the last plan: {plan}",
       "noActiveTypes": "No active duty types exist yet."
     },
     "matrix": {

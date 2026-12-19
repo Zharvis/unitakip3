@@ -18,7 +18,7 @@ import { useDutiesLocale } from "../use-duties-workspace";
 type Tab = "byDuty" | "byStudent";
 
 /**
- * Interactive read-only viewer for one archived Duty plan (`/duties/[id]`), switching between
+ * Interactive read-only viewer for one archived or Scheduled Duty plan (`/duties/archive/[id]`, `/duties/[id]`), switching between
  * By Duty and By Student (with Group/Club filter and name search). Preserves retired Duty types
  * with a "Retired" badge and flags deactivated Students as "Inactive".
  */

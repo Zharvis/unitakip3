@@ -161,7 +161,7 @@ export async function recordPastRoundAction(values: PlanEditorValues): Promise<A
     }));
   });
   if (res?.error) return res;
-  redirect(`/duties/${publicId}`);
+  redirect(`/duties/archive/${publicId}`);
 }
 
 /**
@@ -193,7 +193,7 @@ export async function editArchivedPlanAction(
     publicId = await plans.planPublicId(supabase, validPlanId);
   });
   if (res?.error) return res;
-  redirect(`/duties/${publicId}`);
+  redirect(`/duties/archive/${publicId}`);
 }
 
 /**

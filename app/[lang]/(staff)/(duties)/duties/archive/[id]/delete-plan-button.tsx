@@ -6,7 +6,7 @@ import { ActionForm, SubmitButton } from "@/components/action-form";
 import { Dialog } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { useI18n } from "@/lib/i18n/client";
-import { deleteArchivedPlanAction } from "../actions";
+import { deleteArchivedPlanAction } from "../../actions";
 
 /**
  * Delete on an archived Duty plan's detail page (ADR 0014): opens a confirmation popup that names

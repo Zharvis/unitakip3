@@ -3,14 +3,14 @@
 import { useRouter } from "next/navigation";
 import type { GroupKind } from "@/lib/group-kind";
 import type { DutyType } from "@/modules/duties/duty-types-validation";
-import type { DraftRoundColumn, DutyPlanStudent, PublishedRound } from "@/modules/duties/plans-model";
+import { planHref, type DraftRoundColumn, type DutyPlanStudent, type PublishedRound } from "@/modules/duties/plans-model";
 import { RoundMatrix } from "../round-matrix";
 import { useDutiesWorkspace } from "../use-duties-workspace";
 
 /**
  * The Round matrix on `/duties/archive`: every published (and Planned) round side by side. A round's
  * header opens it: the active round on `/duties` (its detail page is only for archived plans), an
- * archived one on `/duties/[id]`.
+ * archived one on `/duties/archive/[id]`.
  */
 export function ArchiveMatrix({
   rounds,
@@ -37,7 +37,7 @@ export function ArchiveMatrix({
       onSelectRound={(column) => {
         const round = rounds.find((r) => r.plan.id === column.planId);
         if (!round) return;
-        router.push(round.plan.status === "active" ? "/duties" : `/duties/${round.plan.publicId}`);
+        router.push(planHref(round.plan));
       }}
     />
   );

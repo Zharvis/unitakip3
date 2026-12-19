@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { Archive, ArrowLeft, Copy, Plus } from "lucide-react";
-import { ActionForm, SubmitButton } from "@/components/action-form";
+import { Archive, ArrowLeft } from "lucide-react";
 import { DetailSkeleton, ListSkeleton } from "@/components/skeleton";
 import { Card, Empty, PageHeader, backLink, btn } from "@/components/ui";
 import { requireStaff } from "@/lib/auth";
@@ -9,10 +8,10 @@ import { getGroups } from "@/lib/groups";
 import { getI18n, pageTitle } from "@/lib/i18n/server";
 import * as catalog from "@/modules/duties/duty-types";
 import * as plans from "@/modules/duties/plans";
-import { withStudents } from "@/modules/duties/plans-model";
+import { formatRoundTitle, latestRound, withStudents } from "@/modules/duties/plans-model";
 import * as cycles from "@/lib/cycles-server";
 import { localDayKey } from "@/lib/time";
-import { startDraft } from "../actions";
+import { StartPlanMenu } from "../start-round-button";
 import { DraftEditor } from "./draft-editor";
 import { PlannedSection } from "./planned-section";
 
@@ -55,7 +54,7 @@ export default async function DraftDutyPlanPage() {
 }
 
 async function DraftSection() {
-  const [{ supabase }, { t }] = await Promise.all([requireStaff(), getI18n()]);
+  const [{ supabase }, { t, f }] = await Promise.all([requireStaff(), getI18n()]);
   const [workspace, plannedDetails, allTypes, groups, cycleList] = await Promise.all([
     plans.draftWorkspace(supabase),
     plans.plannedRoundDetails(supabase),
@@ -65,26 +64,19 @@ async function DraftSection() {
   ]);
 
   if (!workspace) {
-    const active = await plans.activePlanMeta(supabase);
+    // A new plan may start from the most recent one, active or (with none active) archived.
+    const latest = latestRound((await plans.publishedRounds(supabase)).rounds);
     return (
       <Card>
         <Empty>{t("duties.draft.noOpenDraft")}</Empty>
         <div className="mt-4 flex flex-wrap items-center gap-2">
-          <ActionForm action={startDraft}>
-            <SubmitButton variant="primary">
-              <Plus aria-hidden />
-              {t("duties.active.startNewRound")}
-            </SubmitButton>
-          </ActionForm>
-          {active && (
-            <ActionForm action={startDraft}>
-              <input type="hidden" name="copyFromPlanId" value={active.id} />
-              <SubmitButton variant="secondary">
-                <Copy aria-hidden />
-                {t("duties.active.copyActive")}
-              </SubmitButton>
-            </ActionForm>
-          )}
+          <StartPlanMenu
+            latest={
+              latest
+                ? { id: latest.plan.id, label: formatRoundTitle(latest.plan, latest.roundNumber, f.date, f.number) }
+                : null
+            }
+          />
         </div>
       </Card>
     );

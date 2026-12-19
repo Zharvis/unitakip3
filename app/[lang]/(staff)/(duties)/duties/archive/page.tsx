@@ -8,7 +8,7 @@ import { getGroups } from "@/lib/groups";
 import { getI18n, pageTitle } from "@/lib/i18n/server";
 import * as catalog from "@/modules/duties/duty-types";
 import * as plans from "@/modules/duties/plans";
-import { withStudents } from "@/modules/duties/plans-model";
+import { planHref, withStudents } from "@/modules/duties/plans-model";
 import { ArchiveMatrix } from "./archive-matrix";
 
 export const generateMetadata = pageTitle("duties.archive.title");
@@ -79,7 +79,7 @@ async function ArchiveList({ list }: { list: Awaited<ReturnType<typeof plans.arc
           return (
             <li key={item.plan.id}>
               <Link
-                href={`/duties/${item.plan.publicId}`}
+                href={planHref(item.plan)}
                 className="-mx-2 flex flex-col gap-1.5 rounded-[0.75rem] px-2 py-3 transition-colors hover:bg-surface-hover sm:flex-row sm:items-center sm:justify-between sm:gap-4"
               >
                 <span className="flex min-w-0 flex-1 flex-col">

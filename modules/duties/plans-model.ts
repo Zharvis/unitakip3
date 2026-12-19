@@ -347,3 +347,28 @@ export function publishedNotifiedCount(value: string | string[] | undefined): nu
   const raw = Array.isArray(value) ? value[0] : value;
   return raw !== undefined && /^\d+$/.test(raw) ? Number(raw) : null;
 }
+
+/**
+ * The most recent published plan, offered as the start of a new one: the active plan, or with
+ * none active the newest archived one. `rounds` are in publish order, as `publishedRounds` reads them.
+ */
+export function latestRound<R extends Pick<PublishedRound, "plan">>(rounds: readonly R[]): R | null {
+  return rounds.find((r) => r.plan.status === "active") ?? rounds.at(-1) ?? null;
+}
+
+/**
+ * Where a plan opens, under the menu entry it belongs to: the active plan on the Duties page, an
+ * archived plan in the Archive, a Scheduled plan beside the Draft (ADR 0018) and the draft itself.
+ */
+export function planHref(plan: Pick<DutyPlanMeta, "status" | "publicId">): string {
+  switch (plan.status) {
+    case "active":
+      return "/duties";
+    case "archived":
+      return `/duties/archive/${plan.publicId}`;
+    case "planned":
+      return `/duties/${plan.publicId}`;
+    case "draft":
+      return "/duties/draft";
+  }
+}

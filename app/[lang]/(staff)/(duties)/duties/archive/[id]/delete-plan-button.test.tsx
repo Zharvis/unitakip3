@@ -10,7 +10,7 @@ vi.mock("@/lib/i18n/client", async () => {
 });
 
 const sent: Record<string, FormDataEntryValue>[] = [];
-vi.mock("../actions", () => ({
+vi.mock("../../actions", () => ({
   deleteArchivedPlanAction: async (_: ActionState, form: FormData): Promise<ActionState> => {
     sent.push(Object.fromEntries(form));
     return { error: { key: "duties.errors.planChanged" } };
