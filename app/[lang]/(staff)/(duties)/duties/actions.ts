@@ -320,5 +320,5 @@ export async function editPlannedRoundAction(
     publicId = await plans.planPublicId(supabase, validPlanId);
   });
   if (res?.error) return res;
-  redirect(`/duties/${publicId}`);
+  redirect(`/duties/${publicId}`); // PlanRedirect sends it to its Scheduled or archived page
 }

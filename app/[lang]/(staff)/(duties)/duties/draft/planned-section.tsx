@@ -3,6 +3,7 @@ import { Badge, Card } from "@/components/ui";
 import { requireStaff } from "@/lib/auth";
 import { getI18n } from "@/lib/i18n/server";
 import * as plans from "@/modules/duties/plans";
+import { planHref } from "@/modules/duties/plans-model";
 
 /**
  * The Taslak page's Scheduled publishing section (`#planned`, ADR 0018): every Scheduled plan in
@@ -30,7 +31,7 @@ export async function PlannedSection() {
               return (
                 <li key={plan.id}>
                   <Link
-                    href={`/duties/${plan.publicId}`}
+                    href={planHref(plan)}
                     className="-mx-2 flex flex-col gap-1.5 rounded-[0.75rem] px-2 py-3 transition-colors hover:bg-surface-hover sm:flex-row sm:items-center sm:justify-between sm:gap-4"
                   >
                     <span className="flex min-w-0 flex-1 flex-col">

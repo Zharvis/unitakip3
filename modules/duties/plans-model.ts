@@ -367,7 +367,7 @@ export function planHref(plan: Pick<DutyPlanMeta, "status" | "publicId">): strin
     case "archived":
       return `/duties/archive/${plan.publicId}`;
     case "planned":
-      return `/duties/${plan.publicId}`;
+      return `/duties/draft/${plan.publicId}`;
     case "draft":
       return "/duties/draft";
   }

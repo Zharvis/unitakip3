@@ -54,7 +54,7 @@ The Schedules board is a deterministic projection of the schedules, built on one
 **Duties**
 
 - Admins maintain the ordered catalog of **Duty types** (unique name, optional instructions, retire/restore, delete when unused) in Settings; all staff read it.
-- Standing daily **Duty plans** follow a `draft` → `active` → `archived` lifecycle (at most one shared draft and one active plan at a time) across `/duties`, `/duties/draft`, `/duties/archive`, `/duties/archive/[id]` (an archived plan) and `/duties/[id]` (a Scheduled plan). Publishing atomically archives the prior active plan and sends immediate Core Notifications (`duties_updated` / `duties_cleared`) strictly to active Student accounts whose Duties changed.
+- Standing daily **Duty plans** follow a `draft` → `active` → `archived` lifecycle (at most one shared draft and one active plan at a time) across `/duties`, `/duties/draft`, `/duties/archive`, `/duties/archive/[id]` (an archived plan) and `/duties/draft/[id]` (a Scheduled plan). Publishing atomically archives the prior active plan and sends immediate Core Notifications (`duties_updated` / `duties_cleared`) strictly to active Student accounts whose Duties changed.
 - Student accounts see only their own active Duties and the plain-text full names of active co-assigned partners at `/me/duties` via a narrow `my_duties()` RPC without widening `students` RLS — strictly read-only, keeping Laundry booking as the first Module where Student accounts write Module data (ADR 0006).
 
 Domain glossary and rules: `docs/CONTEXT.md`. Open feature ideas and links to the specs already written: `docs/feature-ideas.md`.

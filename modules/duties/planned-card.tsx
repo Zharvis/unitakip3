@@ -3,6 +3,7 @@ import { requireStaff } from "@/lib/auth";
 import { getI18n } from "@/lib/i18n/server";
 import { SummaryCard, SummaryRow, SummaryRows } from "@/components/summary-card";
 import { plannedRounds } from "./plans";
+import { planHref } from "./plans-model";
 
 /**
  * The Duties page's way on to Scheduled plans (ADR 0018): the next one to publish itself, the
@@ -21,7 +22,7 @@ export async function PlannedCard() {
       >
         {next ? (
           <SummaryRows>
-            <SummaryRow href={`/duties/${next.publicId}`} trailing={next.title ?? undefined}>
+            <SummaryRow href={planHref(next)} trailing={next.title ?? undefined}>
               <span className="truncate font-semibold">
                 {t("duties.planned.next", {
                   round: t("duties.planned.label", { time: f.dateTime(next.publishedAt!) }),
