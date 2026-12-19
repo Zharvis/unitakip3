@@ -5,12 +5,33 @@ import {
   FieldLabel as UiFieldLabel,
   FieldLegend,
   FieldSet,
+  useFieldControl,
 } from "@ui-sdk/react/field";
 import { cx } from "@/components/ui/cx";
+import { FieldRequiredError } from "@/components/ui/field-required-error";
 
-/** A control with its label above it, then its description and error. */
-export function Field({ className, ...props }: React.ComponentProps<typeof UiField>) {
-  return <UiField {...props} className={cx("flex min-w-0 flex-col gap-1", className)} />;
+/**
+ * A control with its label above it, then its description and error. A required control left
+ * empty shows "This field is required." below it after a submit, never the browser's bubble.
+ */
+export function Field({ className, children, ...props }: React.ComponentProps<typeof UiField>) {
+  return (
+    <UiField {...props} className={cx("flex min-w-0 flex-col gap-1", className)}>
+      {typeof children === "function" ? (
+        (state) => (
+          <>
+            {children(state)}
+            <FieldRequiredError />
+          </>
+        )
+      ) : (
+        <>
+          {children}
+          <FieldRequiredError />
+        </>
+      )}
+    </UiField>
+  );
 }
 
 export function FieldLabel({ className, ...props }: React.ComponentProps<typeof UiFieldLabel>) {
@@ -25,4 +46,4 @@ export function FieldError({ className, ...props }: React.ComponentProps<typeof 
   return <UiFieldError {...props} className={cx("text-xs font-semibold text-danger", className)} />;
 }
 
-export { FieldLegend, FieldSet };
+export { FieldLegend, FieldSet, useFieldControl };

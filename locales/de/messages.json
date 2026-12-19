@@ -650,6 +650,7 @@
     "stillWaiting": "Noch nicht freigegeben. Sobald du es bist, lässt dich diese Seite von selbst hinein."
   },
   "errors": {
+    "fieldRequired": "Dieses Feld ist erforderlich.",
     "generic": "Etwas ist schiefgelaufen.",
     "unsaved": "Nicht gespeichert. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut.",
     "exists": "Das existiert bereits.",
