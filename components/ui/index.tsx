@@ -9,6 +9,8 @@ export const btn = {
   /** One per view: the main action. */
   primary: `${btnBase} bg-pine text-on-pine hover:bg-pine-hover`,
   secondary: `${btnBase} bg-surface text-ink shadow-[var(--shadow-card)] hover:shadow-[var(--shadow-lift)]`,
+  /** The chosen one of a few tabs or the pressed state of a toggle: a selection, not an action, so never pine. */
+  current: `${btnBase} bg-ink-strong text-surface`,
   danger: `${btnBase} text-danger hover:bg-danger-soft`,
   ghost: `${btnBase} text-mute hover:bg-sunken hover:text-ink`,
   /** Icon-only ghost button (e.g. edit a row, close a dialog). Give it an `aria-label` and wrap it in a `Tip`. */

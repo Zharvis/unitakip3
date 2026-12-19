@@ -89,7 +89,7 @@ export function UserMenu({
   // At the bottom of the sidebar the trigger is a full-width row: the avatar, then the name.
   const asRow = useNavSlotLayout() === "row";
   const avatar = (
-    <Avatar className="text-[0.8125rem] font-bold tracking-[0.02em] transition-[background-color,color,box-shadow] group-data-closed:bg-sunken group-data-closed:text-ink-strong group-data-closed:group-hover:bg-pine-soft group-data-closed:group-hover:text-pine group-data-open:bg-pine group-data-open:text-on-pine">
+    <Avatar className="text-[0.8125rem] font-bold transition-[background-color,color,box-shadow] group-data-closed:bg-sunken group-data-closed:text-ink-strong group-data-closed:group-hover:bg-pine-soft group-data-closed:group-hover:text-pine group-data-open:bg-pine group-data-open:text-on-pine">
       <AvatarFallback aria-hidden>{initials(name, email, locale)}</AvatarFallback>
     </Avatar>
   );

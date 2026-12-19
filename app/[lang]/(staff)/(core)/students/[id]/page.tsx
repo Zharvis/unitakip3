@@ -100,7 +100,7 @@ async function Student({ params, searchParams }: Pick<Props, "params" | "searchP
               key={tab.id}
               href={studentHref(student.publicId, { tab: tab.id })}
               aria-current={tab.id === open ? "page" : undefined}
-              className={tab.id === open ? btn.primary : btn.ghost}
+              className={tab.id === open ? btn.current : btn.ghost}
             >
               {tab.label}
             </Link>

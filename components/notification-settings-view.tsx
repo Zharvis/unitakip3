@@ -237,7 +237,7 @@ export function NotificationSettingsView({
           <div className="flex flex-col gap-5">
             {groups.map((group) => (
               <div key={group.id} className="flex flex-col gap-2">
-                <h3 className="text-xs font-bold uppercase tracking-wide text-mute">
+                <h3 className="text-sm font-bold text-ink-strong">
                   {group.label}
                 </h3>
                 <ul className="divide-y divide-line rounded-2xl border border-line">
