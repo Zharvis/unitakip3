@@ -5,7 +5,7 @@ import { groupFilter } from "@/lib/group-kind";
 import { getGroups } from "@/lib/groups";
 import { getLocations } from "@/modules/schedules/data";
 import * as exceptions from "@/modules/schedules/exceptions";
-import { byDay, overviewPeriod, pastByDay, periodWindow } from "@/modules/schedules/exception-days";
+import { byDay, isEnded, overviewPeriod, pastByDay, periodWindow } from "@/modules/schedules/exception-days";
 import { localToDate, localWeekday } from "@/lib/time";
 import type { Metadata } from "next";
 import { getI18n } from "@/lib/i18n/server";
@@ -125,7 +125,7 @@ async function Overview({ searchParams }: Pick<Props, "searchParams">) {
         );
         return (
           <ExceptionRow key={e.id}>
-            {new Date(e.endsAt) <= now ? (
+            {isEnded(e, now) ? (
               summary
             ) : (
               <EditableException exception={e} locations={locations}>

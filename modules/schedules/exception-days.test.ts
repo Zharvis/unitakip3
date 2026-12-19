@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { byDay, overviewPeriod, pastByDay, periodDays, periodEnd, periodWindow } from "@/modules/schedules/exception-days";
+import { byDay, isEnded, overviewPeriod, pastByDay, periodDays, periodEnd, periodWindow } from "@/modules/schedules/exception-days";
 import { localToDate } from "@/lib/time";
 
 const at = (local: string) => localToDate(local).toISOString();
@@ -124,5 +124,16 @@ describe("pastByDay", () => {
       { day: "2026-11-28", items: [sat1, sat2] },
       { day: "2026-10-20", items: [longAgo] },
     ]);
+  });
+});
+
+describe("isEnded", () => {
+  const now = new Date("2026-03-02T13:30:00Z");
+  it.each([
+    ["a minute ago", "2026-03-02T13:29:00Z", true],
+    ["at this very moment (its end is not part of it)", "2026-03-02T13:30:00Z", true],
+    ["in a minute", "2026-03-02T13:31:00Z", false],
+  ])("an Exception that ends %s has ended: %s", (_, endsAt, ended) => {
+    expect(isEnded({ endsAt }, now)).toBe(ended);
   });
 });
