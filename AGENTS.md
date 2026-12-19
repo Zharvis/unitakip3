@@ -34,6 +34,10 @@ Issues live in GitHub Issues (`Zharvis/unitakip3`), managed via the `gh` CLI. Se
 
 Write every PR's title and body with the `pr` skill (`.agents/skills/pr/SKILL.md`), whenever you open a PR.
 
+### Merging and deploying
+
+A merge to `main` deploys to production, migrations included. Before merging, or approving a deploy, read `docs/agents/deploy.md`.
+
 ### Triage labels
 
 See `docs/agents/triage-labels.md`.
@@ -42,5 +46,6 @@ See `docs/agents/triage-labels.md`.
 
 - Domain glossary and rules: `docs/CONTEXT.md`; a Module's detailed rules: `docs/modules/<id>.md`
 - Core/Module conventions (routes, migrations, SQL tests, reads and invalidation, messages, Notifications): `docs/module-conventions.md`
+- Writing or changing messages (Turkish voice, the one word per concept): `docs/copy.md`
 - Architecture decisions: `docs/adr/`
 - Workflow for domain docs: `docs/agents/domain.md`

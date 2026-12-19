@@ -74,7 +74,7 @@ function dutyNamesParam(value: unknown): string[] {
 
 /** Inbox renderers registered with the Core Notification catalog via `registryEntry`. */
 export const dutiesNotifications: Record<string, NotificationRenderer> = {
-  [DUTIES_UPDATED](params, { locale, t }) {
+  [DUTIES_UPDATED](params, { f, t }) {
     const names = dutyNamesParam(params.dutyNames);
     if (names.length === 0) {
       return {
@@ -82,7 +82,7 @@ export const dutiesNotifications: Record<string, NotificationRenderer> = {
         body: t("duties.notifications.updated.inboxBodyFallback"),
       };
     }
-    const duties = new Intl.ListFormat(locale, { type: "conjunction", style: "long" }).format(names);
+    const duties = f.list(names);
     return {
       title: t("duties.notifications.updated.inboxTitle"),
       body: t("duties.notifications.updated.inboxBody", { count: names.length, duties }),
