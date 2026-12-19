@@ -1409,7 +1409,7 @@
       "planned": "Planlandı"
     },
     "filters": {
-      "open": "Filtreler",
+      "open": "Talebeleri filtrele",
       "search": "Talebe ara",
       "searchPlaceholder": "Ada göre ara…",
       "unassignedOnly": "Yalnızca atanmamışlar",
@@ -1459,6 +1459,7 @@
     "coverage": {
       "title": "Dağılım",
       "openButton": "Dağılım",
+      "showAction": "Dağılımı göster",
       "hint": "Plan matrisinde eşleşen hücreleri vurgulamak için bir temizliğe tıklayın.",
       "summary": "{covered}/{total} temizlik atanmış",
       "unassignedBadge": "{count} atanmamış",
@@ -1482,6 +1483,7 @@
     "fairness": {
       "title": "Adalet tablosu",
       "openButton": "Adalet",
+      "showAction": "Adalet tablosunu göster",
       "windowLabel": "Plan aralığı",
       "windowLast10": "Son 10",
       "windowLast20": "Son 20",
@@ -1529,6 +1531,7 @@
       "browseArchive": "Arşiv",
       "titleFallbackHint": "Boş bırakılırsa plan numarası (#N) ve yayım tarihi kullanılır.",
       "previewButton": "Önizleme",
+      "previewAction": "Planı önizle",
       "previewTitle": "Taslak önizlemesi",
       "editCellLabel": "{student} için taslak temizliğini düzenle: {duties}",
       "pickerTitle": "{student} için temizlik ata",

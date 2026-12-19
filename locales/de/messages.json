@@ -1409,7 +1409,7 @@
       "planned": "Geplant"
     },
     "filters": {
-      "open": "Filter",
+      "open": "Studenten filtern",
       "search": "Studenten suchen",
       "searchPlaceholder": "Nach Name suchen…",
       "unassignedOnly": "Nur ohne Dienst",
@@ -1459,6 +1459,7 @@
     "coverage": {
       "title": "Verteilung",
       "openButton": "Verteilung",
+      "showAction": "Verteilung anzeigen",
       "hint": "Klicke auf einen Dienst, um passende Zellen in der Planmatrix hervorzuheben.",
       "summary": "{covered} von {total, plural, one {# Dienst} other {# Diensten}} besetzt",
       "unassignedBadge": "{count} unbesetzt",
@@ -1482,6 +1483,7 @@
     "fairness": {
       "title": "Fairness-Übersicht",
       "openButton": "Fairness",
+      "showAction": "Fairness-Übersicht anzeigen",
       "windowLabel": "Planzeitraum",
       "windowLast10": "Letzte 10",
       "windowLast20": "Letzte 20",
@@ -1529,6 +1531,7 @@
       "browseArchive": "Archiv",
       "titleFallbackHint": "Leer lassen für Plannummer (#N) und Veröffentlichungsdatum.",
       "previewButton": "Vorschau",
+      "previewAction": "Plan in der Vorschau ansehen",
       "previewTitle": "Entwurfs-Vorschau",
       "editCellLabel": "Entwurfsdienst für {student} bearbeiten: {duties}",
       "pickerTitle": "Dienst für {student} zuteilen",

@@ -54,7 +54,7 @@ export default async function DraftDutyPlanPage() {
 }
 
 async function DraftSection() {
-  const [{ supabase }, { t, f }] = await Promise.all([requireStaff(), getI18n()]);
+  const [{ supabase, staff }, { t, f }] = await Promise.all([requireStaff(), getI18n()]);
   const [workspace, plannedDetails, allTypes, groups, cycleList] = await Promise.all([
     plans.draftWorkspace(supabase),
     plans.plannedRoundDetails(supabase),
@@ -94,6 +94,7 @@ async function DraftSection() {
       dutyTypes={allTypes}
       students={withStudents(students, plannedDetails.students)}
       groups={groups}
+      facilityName={staff.facilityName}
     />
   );
 }

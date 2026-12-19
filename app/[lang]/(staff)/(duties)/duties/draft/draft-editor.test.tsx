@@ -16,6 +16,8 @@ const calls = vi.hoisted(() => ({
   forms: [] as { action: string; form: Record<string, FormDataEntryValue> }[],
   duties: [] as unknown[][],
   undone: [] as unknown[][],
+  /** While set, a cell's save waits for it: the edit stays pending. */
+  hold: null as Promise<void> | null,
 }));
 vi.mock("../actions", () => {
   const form = (action: string) => async (_: ActionState, data?: FormData): Promise<ActionState> => {
@@ -40,6 +42,7 @@ vi.mock("../actions", () => {
     },
     setDraftStudentDutiesAction: async (...args: unknown[]) => {
       calls.duties.push(args);
+      await calls.hold;
       return null;
     },
   };
@@ -52,6 +55,7 @@ beforeEach(() => {
   calls.forms.length = 0;
   calls.duties.length = 0;
   calls.undone.length = 0;
+  calls.hold = null;
   // A desktop: the picker is a popover on its cell, Coverage a sidebar.
   vi.stubGlobal("matchMedia", (query: string) => ({
     matches: query.includes(">="),
@@ -97,6 +101,7 @@ function setup() {
         dutyTypes={[duty(1, "KIT", "Kitchen"), duty(2, "HAL", "Hallway")]}
         students={[student(1, "Ada"), student(2, "Grace")]}
         groups={[]}
+        facilityName="Lovelace House"
       />
       <FloatingActionButton />
     </PageActionsProvider>,
@@ -215,25 +220,64 @@ test("fair-assign says what it did and undoes exactly that in one step", async (
   await screen.findByText("Fair-assign undone.");
 });
 
-test("on a phone the secondary draft actions are page actions, and Edit title opens the title form", async () => {
+test("on a phone a handful of page actions, each a verb; the title edits from the title itself", async () => {
   const user = setup();
   await user.click(screen.getByRole("button", { name: "Actions" }));
   const items = (await screen.findAllByRole("menuitem")).map((item) => item.textContent);
   expect(items.toReversed()).toEqual([
     "Fair-assign unassigned",
-    "Coverage",
-    "Fairness",
-    "Preview",
-    "Filters",
-    "Edit title",
+    "Show coverage",
+    "Filter students",
     "Schedule publish…",
     "Discard draft",
   ]);
-  await user.click(screen.getByRole("menuitem", { name: "Edit title" }));
+  await user.keyboard("{Escape}");
+  await user.click(screen.getByRole("button", { name: "Edit title" }));
   const dialog = await screen.findByRole("dialog", { name: "Edit title" });
   const title = within(dialog).getByRole<HTMLInputElement>("textbox", { name: "Plan title (optional)" });
   expect(title.value).toBe("December");
   await user.click(within(dialog).getByRole("button", { name: "Save" }));
   await waitFor(() => expect(calls.forms).toEqual([{ action: "saveDraftTitle", form: { draftId: "77", title: "December" } }]));
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+});
+
+test("on a phone, Fairness and Preview open from the Coverage drawer", async () => {
+  vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener() {}, removeEventListener() {} }));
+  const user = setup();
+  await user.click(screen.getByRole("button", { name: "Actions" }));
+  await user.click(await screen.findByRole("menuitem", { name: "Show coverage" }));
+  let drawer = await screen.findByRole("dialog", { name: "Coverage" });
+  await user.click(within(drawer).getByRole("button", { name: "Show fairness tally" }));
+  await screen.findByRole("dialog", { name: "Fairness tally" });
+  await waitFor(() => expect(screen.queryByRole("dialog", { name: "Coverage" })).toBeNull());
+  await user.keyboard("{Escape}");
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+
+  await user.click(screen.getByRole("button", { name: "Actions" }));
+  await user.click(await screen.findByRole("menuitem", { name: "Show coverage" }));
+  drawer = await screen.findByRole("dialog", { name: "Coverage" });
+  await user.click(within(drawer).getByRole("button", { name: "Preview the plan" }));
+  const preview = await screen.findByRole("dialog", { name: "Draft preview" });
+  // Its printed sheet heads with the Facility, as the Duties page's does.
+  expect(within(preview).getByText("Lovelace House")).toBeTruthy();
+});
+
+test("a fair-assign's Undo is offered only while no cell edit is still saving", async () => {
+  const user = setup();
+  await user.click(screen.getByRole("button", { name: /^Fair-assign unassigned/ }));
+  await screen.findByRole("button", { name: "Undo" });
+
+  let release!: () => void;
+  calls.hold = new Promise<void>((resolve) => (release = resolve));
+  await user.click(cell("Ada"));
+  await search();
+  await user.keyboard("{Escape}");
+  await user.click(cell("Grace"));
+  await search();
+  await user.keyboard("{Enter}");
+  await waitFor(() => expect(calls.duties).toEqual([[77, 2, [1]]]));
+  await waitFor(() => expect(screen.queryByRole("button", { name: "Undo" })).toBeNull());
+
+  release();
+  await screen.findByRole("button", { name: "Undo" });
 });
