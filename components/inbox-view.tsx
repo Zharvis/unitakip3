@@ -165,14 +165,17 @@ export function InboxView({
             <CheckCheck aria-hidden />
             {t("inbox.markAllRead")}
           </Button>
-          {headerActions}
+          {/* An only child, like the pinned slot below. */}
+          <>{headerActions}</>
         </div>
       </div>
 
       {errorText && <Notice tone="red">{errorText}</Notice>}
 
-      {/* Reserved slot above the list for future pinned Announcements (ADR 0006). */}
-      {pinned}
+      {/* Reserved slot above the list for pinned Announcements (ADR 0006). The server's slots are
+          rendered as only children: among siblings, React 19's dev key check misses one while its
+          code still loads, and warns that it has no key. */}
+      <>{pinned}</>
 
       {items.length === 0 ? (
         <Card>

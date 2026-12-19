@@ -1,7 +1,8 @@
 "use client";
 
-import { useLayoutEffect, useState, useSyncExternalStore, useTransition } from "react";
+import { useEffect, useLayoutEffect, useState, useTransition } from "react";
 import { ArrowUp } from "lucide-react";
+import { callAction } from "@/lib/call-action";
 import { useI18n } from "@/lib/i18n/client";
 import { BREAKPOINT, matchesMedia } from "@/lib/device";
 import type { Shell } from "@/lib/module-manifest";
@@ -11,7 +12,34 @@ import { LanguageSwitcher } from "@/components/language-switcher";
 import { Button } from "@/components/ui/button";
 import { DialogContent, DialogRoot, DialogTitle } from "@/components/ui/dialog";
 
-const noSubscribe = () => () => {};
+/**
+ * True once the page has loaded and the browser is idle, so once its streamed parts have hydrated.
+ * The tour waits for that: as a modal it makes the rest of the page inert, and a part that hydrated
+ * after would find an `inert` the server didn't render, which React reports as a hydration mismatch.
+ */
+function usePageSettled() {
+  const [settled, setSettled] = useState(false);
+  useEffect(() => {
+    let cancel = () => {};
+    const settle = () => {
+      const done = () => setSettled(true);
+      if (window.requestIdleCallback) {
+        const id = window.requestIdleCallback(done, { timeout: 2000 });
+        cancel = () => window.cancelIdleCallback(id);
+      } else {
+        const id = window.setTimeout(done, 200);
+        cancel = () => window.clearTimeout(id);
+      }
+    };
+    if (document.readyState === "complete") settle();
+    else window.addEventListener("load", settle, { once: true });
+    return () => {
+      window.removeEventListener("load", settle);
+      cancel();
+    };
+  }, []);
+  return settled;
+}
 const dismissedUsers = new Set<string>();
 
 /** Which of the shell's three layouts is showing (see AppShell). */
@@ -76,12 +104,12 @@ export function OnboardingDialog({ shell, name, userId }: { shell: Shell; name: 
     if (userId) dismissedUsers.add(userId);
     setOpen(false);
     startTransition(async () => {
-      await finishOnboardingAction();
+      await callAction(finishOnboardingAction);
     });
   };
-  // Client only: it measures the shell's targets.
-  const onClient = useSyncExternalStore(noSubscribe, () => true, () => false);
-  if (!open || !onClient) return null;
+  // Client only (it measures the shell's targets), once the page has settled.
+  const settled = usePageSettled();
+  if (!open || !settled) return null;
   return <Tour shell={shell} name={name} onDone={finish} />;
 }
 
