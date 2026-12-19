@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, test, vi } from "vitest";
 import { FloatingActionButton, PageActionsProvider } from "@/components/page-actions";
@@ -160,4 +160,26 @@ test("while Holiday mode is on, the board says so in a notice that links to Holi
   expect(notice).toBeTruthy();
   const link = notice.querySelector("a")!;
   expect([link.textContent, link.getAttribute("href")]).toEqual(["Holidays", "/administration/schedules#holidays"]);
+});
+
+test("a search that finds one student says until when they stay, tomorrow by name", () => {
+  search.query = "ada";
+  const block = { source: "group", label: "Football", detail: null, color: null, club: false, oneOff: false } as never;
+  const ada = {
+    id: 1,
+    publicId: "s-1",
+    name: "Ada Lovelace",
+    outsidePaused: false,
+    groupIds: [],
+    groupId: null,
+    locationId: 1,
+    byDefault: false,
+    uniPlanMissing: false,
+    now: { studentId: 1, locationId: 1, block, startsAt: null, endsAt: "2026-03-03T09:00:00Z" },
+    next: null,
+  };
+  render(board({ students: [ada], locations: [{ id: 1, name: "Hall", color: null, role: null }] }));
+
+  const answer = document.querySelector<HTMLElement>("section[aria-live]")!;
+  expect(within(answer).getByText("until tomorrow 10:00")).toBeTruthy();
 });

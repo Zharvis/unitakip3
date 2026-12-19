@@ -19,6 +19,7 @@ import { kindSections } from "@/lib/group-kind";
 import { useI18n } from "@/lib/i18n/client";
 import { useShellSearch } from "@/components/app-shell";
 import { arrangeRooms } from "@/modules/schedules/board-rooms";
+import { untilWhen } from "@/modules/schedules/day-time";
 import type { BoardGroup, BoardLocation, BoardStudent } from "@/modules/schedules/board-now";
 import { BoardDaysProvider, BoardRooms, Reason, Tags } from "@/modules/schedules/components/board-rooms";
 import type { BoardDays } from "@/modules/schedules/components/day-preview";
@@ -235,7 +236,7 @@ function Answer({
           <Reason s={s} />
         </span>
         {s.now.endsAt && (
-          <span className="font-bold text-ink">{t("board.untilTime", { time: f.time(s.now.endsAt) })}</span>
+          <span className="font-bold text-ink">{untilWhen({ t, f }, s.now.endsAt, instant)}</span>
         )}
       </div>
       <div className="text-sm">
