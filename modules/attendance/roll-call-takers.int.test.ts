@@ -76,6 +76,9 @@ describe("a Roll call taker", () => {
       [byStaff.id]: await name(staffId),
       [byTaker]: await name(takerId),
     });
+    // The Roll call's own header reads it too.
+    expect((await rollCalls.read(taker, byStaff.id))?.startedBy).toBe(await name(staffId));
+    expect((await rollCalls.readByPublicId(taker, byStaff.publicId))?.startedBy).toBe(await name(staffId));
   });
 
   test("reads an open Roll call's students, marks, notes and Groups, but never a Block", async () => {

@@ -530,11 +530,40 @@ export async function batchSetMarks(
   return conflicts.length > 0 ? { ok: false, conflicts } : { ok: true };
 }
 
-/** Sets a student's note, trimmed; an empty one clears it. */
-export async function setNote(supabase: Supabase, rollCallId: number, studentId: number, note: string): Promise<void> {
+/** A note as it is stored: trimmed, null when empty; one longer than NOTE_MAX is refused. */
+function cleanNote(note: unknown): string | null {
   const trimmed = String(note).trim();
   if (trimmed.length > NOTE_MAX) throw new UserError("attendance.errors.noteTooLong", { max: NOTE_MAX });
-  await updateRow(supabase, rollCallId, studentId, { note: trimmed || null });
+  return trimmed || null;
+}
+
+/** Sets a student's note, trimmed; an empty one clears it. */
+export async function setNote(supabase: Supabase, rollCallId: number, studentId: number, note: string): Promise<void> {
+  await updateRow(supabase, rollCallId, studentId, { note: cleanNote(note) });
+}
+
+/**
+ * Adds rows for `ids` to a Roll call, each with `values` and its Block (see Snapshot); students
+ * already in it stay as they are, their Block too.
+ */
+async function insertStudents(
+  supabase: Supabase,
+  t: Translate,
+  rollCallId: number,
+  ids: readonly number[],
+  values: { mark_id?: number | null; note?: string | null },
+  { at, blocksFrom }: { at: Date; blocksFrom: Snapshot["blocksFrom"] },
+): Promise<void> {
+  const rows = await newRows(supabase, t, ids, at, blocksFrom);
+  const { data, error } = await supabase
+    .from("roll_call_students")
+    .upsert(rows.map((row) => ({ ...row, ...values, roll_call_id: rollCallId })), {
+      onConflict: "roll_call_id,student_id",
+      ignoreDuplicates: true,
+    })
+    .select("student_id");
+  throwFor(error, { "22023": "attendance.errors.inactiveStudent", "23503": "errors.invalidSelection" });
+  await storeBlocks(supabase, t, rollCallId, (data ?? []).map((r) => r.student_id), at, blocksFrom);
 }
 
 /**
@@ -548,16 +577,9 @@ export async function addStudents(
   studentIds: readonly unknown[],
   { at = new Date(), blocksFrom = supabase }: Snapshot = {},
 ): Promise<void> {
-  const id = idArg(rollCallId);
   const ids = [...new Set(studentIds.map(idArg))];
   if (ids.length === 0) throw new UserError("errors.pickStudents");
-  const rows = await newRows(supabase, t, ids, at, blocksFrom);
-  const { data, error } = await supabase
-    .from("roll_call_students")
-    .upsert(rows.map((row) => ({ ...row, roll_call_id: id })), { onConflict: "roll_call_id,student_id", ignoreDuplicates: true })
-    .select("student_id");
-  throwFor(error, { "22023": "attendance.errors.inactiveStudent", "23503": "errors.invalidSelection" });
-  await storeBlocks(supabase, t, id, (data ?? []).map((r) => r.student_id), at, blocksFrom);
+  await insertStudents(supabase, t, idArg(rollCallId), ids, {}, { at, blocksFrom });
 }
 
 /** Takes a student out of a Roll call, their mark and note with them. */
@@ -584,17 +606,9 @@ export async function restoreStudent(
   removed: RemovedStudent,
   { at = new Date(), blocksFrom = supabase }: Snapshot = {},
 ): Promise<void> {
-  const id = idArg(rollCallId);
-  const note = removed.note === null ? null : String(removed.note).trim() || null;
-  if (note !== null && note.length > NOTE_MAX) throw new UserError("attendance.errors.noteTooLong", { max: NOTE_MAX });
+  const note = removed.note === null ? null : cleanNote(removed.note);
   const markId = removed.prefilled || removed.markId === null ? null : idArg(removed.markId);
-  const [row] = await newRows(supabase, t, [idArg(removed.studentId)], at, blocksFrom);
-  const { data, error } = await supabase
-    .from("roll_call_students")
-    .upsert([{ ...row, roll_call_id: id, mark_id: markId, note }], { onConflict: "roll_call_id,student_id", ignoreDuplicates: true })
-    .select("student_id");
-  throwFor(error, { "22023": "attendance.errors.inactiveStudent", "23503": "errors.invalidSelection" });
-  await storeBlocks(supabase, t, id, (data ?? []).map((r) => r.student_id), at, blocksFrom);
+  await insertStudents(supabase, t, idArg(rollCallId), [idArg(removed.studentId)], { mark_id: markId, note }, { at, blocksFrom });
 }
 
 /**
@@ -620,7 +634,6 @@ export async function save(supabase: Supabase, rollCallId: number): Promise<void
 
 const ROLL_CALL_SELECT = `id, public_id, title_id, status, scope_kind, scope_label, started_at, saved_at,
   title:roll_call_titles(name),
-  starter:profiles!roll_calls_started_by_fkey(full_name),
   roll_call_students(student_id, mark_id, mark_prefilled, note, marked_by, marked_at,
     marker:profiles!roll_call_students_marked_by_fkey(full_name))` as const;
 
@@ -634,7 +647,6 @@ type RollCallRow = {
   started_at: string;
   saved_at: string | null;
   title: { name: string } | null;
-  starter: { full_name: string } | null;
   roll_call_students: {
     student_id: number;
     mark_id: number | null;
@@ -667,11 +679,18 @@ async function studentPublicIds(
   return map;
 }
 
+/** Who started a Roll call, for a Roll call taker too (profiles' RLS hides staff from them); null when gone. */
+async function starterName(supabase: Supabase, rollCallId: number): Promise<string | null> {
+  const { data } = check(await supabase.rpc("roll_call_starter_name", { p_roll_call_id: rollCallId }));
+  return data ?? null;
+}
+
 function toRollCall(
   data: RollCallRow,
   roster: readonly RosterRow[],
   blocksByRow: ReadonlyMap<string, BlockSnapshot>,
   publicIds: ReadonlyMap<number, string>,
+  startedBy: string | null,
 ): RollCall {
   const studentOf = new Map(roster.map((s) => [s.student_id, s]));
   return {
@@ -682,7 +701,7 @@ function toRollCall(
     status: parseStatus(data.status),
     scope: { kind: data.scope_kind as ScopeKind, label: data.scope_label },
     startedAt: data.started_at,
-    startedBy: data.starter?.full_name ?? null,
+    startedBy,
     savedAt: data.saved_at,
     students: data.roll_call_students.flatMap((s) => {
       const student = studentOf.get(s.student_id);
@@ -711,19 +730,20 @@ function toRollCall(
 /**
  * One Roll call with its students; null when there is none the caller may read. The students'
  * names come from the Roll call's roster, which a Roll call taker may read too (they can't read
- * the students themselves); their Blocks only reach staff. Names of who started and marked it
- * read as null where the caller can't see that User.
+ * the students themselves); their Blocks only reach staff. Who started it reads for anyone who may
+ * read it (roll_call_starter_name); who marked a row reads as null where the caller can't see that User.
  */
 export async function read(supabase: Supabase, rollCallId: number): Promise<RollCall | null> {
   const id = idArg(rollCallId);
-  const [{ data }, { data: roster }, blocksByRow] = await Promise.all([
+  const [{ data }, { data: roster }, blocksByRow, startedBy] = await Promise.all([
     supabase.from("roll_calls").select(ROLL_CALL_SELECT).eq("id", id).maybeSingle().then(check),
     supabase.rpc("roll_call_roster", { p_roll_call_id: id }).then(check),
     blocks(supabase, { rollCallId: id }),
+    starterName(supabase, id),
   ]);
   if (!data) return null;
   const publicIds = await studentPublicIds(supabase, roster);
-  return toRollCall(data, roster, blocksByRow, publicIds);
+  return toRollCall(data, roster, blocksByRow, publicIds, startedBy);
 }
 
 /**
@@ -735,12 +755,13 @@ export async function readByPublicId(supabase: Supabase, publicId: string): Prom
   if (parsed === null) return null;
   const { data } = check(await supabase.from("roll_calls").select(ROLL_CALL_SELECT).eq("public_id", parsed).maybeSingle());
   if (!data) return null;
-  const [{ data: roster }, blocksByRow] = await Promise.all([
+  const [{ data: roster }, blocksByRow, startedBy] = await Promise.all([
     supabase.rpc("roll_call_roster", { p_roll_call_id: data.id }).then(check),
     blocks(supabase, { rollCallId: data.id }),
+    starterName(supabase, data.id),
   ]);
   const publicIds = await studentPublicIds(supabase, roster);
-  return toRollCall(data, roster, blocksByRow, publicIds);
+  return toRollCall(data, roster, blocksByRow, publicIds, startedBy);
 }
 
 /** One page of the overview, and whether there's a page after it. */
