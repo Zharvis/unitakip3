@@ -1,6 +1,7 @@
 "use client";
 
 import { Languages } from "lucide-react";
+import { callAction } from "@/lib/call-action";
 import { Select, SelectContent, SelectItem, SelectTrigger } from "@/components/ui/select";
 import { LOCALE_COOKIE, localeOptions } from "@/lib/i18n/config";
 import { useI18n } from "@/lib/i18n/client";
@@ -26,7 +27,7 @@ export function LanguageSwitcher({ variant = "pill" }: { variant?: "pill" | "row
     try {
       const sub = await getCurrentPushSubscription();
       if (sub?.endpoint) {
-        await syncPushLocaleAction(sub.endpoint, nextLocale);
+        await callAction(() => syncPushLocaleAction(sub.endpoint, nextLocale));
       }
     } catch {
       // Best-effort sync; shell mount also syncs after reload.

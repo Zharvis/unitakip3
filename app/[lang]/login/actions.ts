@@ -47,7 +47,7 @@ export async function signInWithPasswordDev(_prev: ActionState, form: FormData):
   redirect(landingPath(landing));
 }
 
-export async function signOut(pushEndpoint?: FormData | string) {
+export async function signOut(pushEndpoint?: string): Promise<ActionState> {
   const supabase = createClient(await cookies());
   if (typeof pushEndpoint === "string") {
     // Best-effort cleanup of this device's push subscription so a shared device stops receiving

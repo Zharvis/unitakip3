@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { callAction } from "@/lib/call-action";
 import { useI18n } from "@/lib/i18n/client";
 import { getCurrentPushSubscription } from "@/lib/push-client";
 import { syncPushLocaleAction } from "@/app/[lang]/inbox-actions";
@@ -17,7 +18,7 @@ export function PushLocaleSync() {
     void getCurrentPushSubscription()
       .then((sub) => {
         if (!cancelled && sub?.endpoint) {
-          return syncPushLocaleAction(sub.endpoint, locale);
+          return callAction(() => syncPushLocaleAction(sub.endpoint, locale));
         }
       })
       .catch(() => undefined);

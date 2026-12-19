@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useTransition } from "react";
 import { Bell, BellOff } from "lucide-react";
+import { callAction } from "@/lib/call-action";
 import type { Message } from "@/lib/i18n/core";
 import { useI18n } from "@/lib/i18n/client";
 import { useInstallMode } from "@/lib/install-prompt";
@@ -76,8 +77,8 @@ export function NotificationSettingsView({
           if (!cancelled) setDeviceState("disabled");
           return;
         }
-        const owned = await checkSubscriptionAction(sub.endpoint);
-        if (!cancelled) setDeviceState(owned ? "enabled" : "disabled");
+        const res = await callAction(() => checkSubscriptionAction(sub.endpoint));
+        if (!cancelled) setDeviceState(res?.owned ? "enabled" : "disabled");
       } catch {
         if (!cancelled) setDeviceState("disabled");
       }
@@ -113,10 +114,12 @@ export function NotificationSettingsView({
           setDismissed(true);
           return;
         }
-        const res = await saveSubscriptionAction({
-          ...result.subscription,
-          locale,
-        });
+        const res = await callAction(() =>
+          saveSubscriptionAction({
+            ...result.subscription,
+            locale,
+          }),
+        );
         if (res?.error) {
           setDeviceError(res.error);
           return;
@@ -135,7 +138,7 @@ export function NotificationSettingsView({
       try {
         const endpoint = await unsubscribeCurrentDevice();
         if (endpoint) {
-          const res = await deleteSubscriptionAction(endpoint);
+          const res = await callAction(() => deleteSubscriptionAction(endpoint));
           if (res?.error) {
             setDeviceError(res.error);
             return;
@@ -156,7 +159,7 @@ export function NotificationSettingsView({
     setPrefValues((current) => ({ ...current, [key]: next }));
     setSavingKey(key);
     try {
-      const res = await togglePreferenceAction({ module, kind, pushEnabled: next });
+      const res = await callAction(() => togglePreferenceAction({ module, kind, pushEnabled: next }));
       if (res?.error) {
         setPrefValues((current) => ({ ...current, [key]: prev }));
         setPrefError(res.error);

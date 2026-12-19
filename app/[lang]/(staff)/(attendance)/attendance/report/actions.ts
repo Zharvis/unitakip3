@@ -7,8 +7,8 @@ import type { Message } from "@/lib/i18n/core";
 import * as rollCalls from "@/modules/attendance/roll-calls";
 
 export type SaveReportMatrixEditsResult =
-  | { ok: true; updatedCount: number }
-  | { ok: false; conflicts: rollCalls.BatchMarkConflict[] }
+  | { ok: true; updatedCount: number; error?: never }
+  | { ok: false; conflicts: rollCalls.BatchMarkConflict[]; error?: never }
   | { ok: false; error: Message };
 
 function revalidateAttendanceReport() {

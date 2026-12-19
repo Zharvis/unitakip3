@@ -2,6 +2,7 @@
 
 import { useRef, useState, useTransition } from "react";
 import { ShieldCheck, ShieldOff, UserMinus } from "lucide-react";
+import { callAction } from "@/lib/call-action";
 import { Toast, type ToastState } from "@/components/toast";
 import { Badge, Card, Empty, type BadgeTone } from "@/components/ui";
 import { ConfirmDialog } from "@/components/ui/alert-dialog";
@@ -52,7 +53,7 @@ export function FacilityUsers({
 
   const runAction = (user: SystemFacilityUser, action: FacilityUserAction) => {
     startTransition(async () => {
-      const res = await setFacilityUserRoleAction(facilityId, user.id, action);
+      const res = await callAction(() => setFacilityUserRoleAction(facilityId, user.id, action));
       if (res.error) {
         say("error", t.message(res.error));
         return;

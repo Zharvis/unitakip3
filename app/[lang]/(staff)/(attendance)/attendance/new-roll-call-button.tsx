@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { Plus } from "lucide-react";
+import { callAction } from "@/lib/call-action";
 import { usePageAction } from "@/components/page-actions";
 import { useI18n } from "@/lib/i18n/client";
 import { Toast, type ToastState } from "@/components/toast";
@@ -18,7 +19,7 @@ export function NewRollCallButton() {
     // The floating button stays pressable while this runs: one Roll call per press.
     if (pending) return;
     start(async () => {
-      const res = await createRollCall();
+      const res = await callAction(createRollCall);
       if (res?.error) {
         const text = t.message(res.error);
         setToast((prev) => ({ id: (prev?.id ?? 0) + 1, tone: "error", text }));

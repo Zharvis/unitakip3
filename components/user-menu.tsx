@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useState, useTransition } from "react";
 import { Bell, ChevronsUpDown, Download, LogOut, Palette, Settings, UserCog } from "lucide-react";
+import { callAction } from "@/lib/call-action";
+import type { Message } from "@/lib/i18n/core";
 import { useAppPath, useI18n } from "@/lib/i18n/client";
 import { signOut } from "@/app/[lang]/login/actions";
 import { Button } from "@/components/ui/button";
@@ -75,6 +77,7 @@ export function UserMenu({
   const open = openAs !== false;
   const setOpen = (next: boolean) => setOpenAs(next && "menu");
   const [signingOut, startSignOut] = useTransition();
+  const [signOutError, setSignOutError] = useState<Message | null>(null);
   const installMode = useInstallMode();
   const phone = useMediaQuery(COARSE_POINTER);
   useReminder("install", phone && installMode !== "none", () => setOpenAs((o) => o || "install"));
@@ -172,12 +175,14 @@ export function UserMenu({
           <Button
             disabled={signingOut}
             onClick={() => {
+              setSignOutError(null);
               startSignOut(async () => {
                 const [endpoint] = await Promise.all([
                   unsubscribeCurrentDevice().catch(() => null),
                   syncAppBadge(0),
                 ]);
-                await signOut(endpoint ?? undefined);
+                const res = await callAction(() => signOut(endpoint ?? undefined));
+                if (res?.error) setSignOutError(res.error);
               });
             }}
             className={`${row} group cursor-pointer text-ink hover:bg-danger-soft hover:text-danger data-disabled:opacity-50`}
@@ -185,6 +190,11 @@ export function UserMenu({
             <LogOut aria-hidden className="text-mute group-hover:text-danger" />
             {t("nav.signOut")}
           </Button>
+          {signOutError && (
+            <p role="alert" className="px-2.5 pt-1.5 pb-1 text-sm text-danger">
+              {t.message(signOutError)}
+            </p>
+          )}
         </div>
 
         <div className="mt-1.5 flex gap-3 border-t border-line px-2.5 pt-2 pb-1 text-xs font-semibold text-faint">
@@ -281,7 +291,7 @@ function PushRow({
             try {
               const result = await subscribeCurrentDevice(vapidPublicKey);
               if (result.status !== "subscribed") return;
-              const res = await saveSubscriptionAction({ ...result.subscription, locale });
+              const res = await callAction(() => saveSubscriptionAction({ ...result.subscription, locale }));
               if (res?.error) return setFailed(true);
               onEnabled();
             } catch {
