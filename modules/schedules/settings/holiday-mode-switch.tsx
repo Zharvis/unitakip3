@@ -5,6 +5,7 @@ import { ConfirmDialog } from "@/components/ui/alert-dialog";
 import { Switch } from "@/components/ui/switch";
 import type { ActionState } from "@/lib/action";
 import { callAction } from "@/lib/call-action";
+import type { Message } from "@/lib/i18n/core";
 import { useI18n } from "@/lib/i18n/client";
 
 /**
@@ -21,7 +22,7 @@ export function HolidayModeSwitch({
   const { t } = useI18n();
   const [on, setOn] = useState(initial);
   const [asking, setAsking] = useState<boolean | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<Message | null>(null);
   const [pending, startTransition] = useTransition();
 
   function save(next: boolean) {
@@ -33,7 +34,7 @@ export function HolidayModeSwitch({
       const res = await callAction(() => action(null, form));
       if (res?.error) {
         setOn(!next);
-        setError(t.message(res.error));
+        setError(res.error);
       }
     });
   }
@@ -49,7 +50,7 @@ export function HolidayModeSwitch({
       />
       {error && (
         <p role="alert" className="text-xs font-semibold text-danger">
-          {error}
+          {t.message(error)}
         </p>
       )}
       {asking !== null && (
