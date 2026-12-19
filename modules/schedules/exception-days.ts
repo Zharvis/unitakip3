@@ -55,6 +55,14 @@ export function periodWindow(now: Date, period: OverviewPeriod): { from: Date; u
 type Timed = { startsAt: string; endsAt: string };
 
 /**
+ * Whether an Exception has ended at `now`: its end is not part of it, so one ending this very
+ * moment has (as on the board). Ended Exceptions are listed dimmed and read-only on the overview.
+ */
+export function isEnded(e: Pick<Timed, "endsAt">, now: Date): boolean {
+  return new Date(e.endsAt).getTime() <= now.getTime();
+}
+
+/**
  * Splits Exceptions (ordered by start) for the overview: those running at `now` under `now`, the
  * others under the facility-local day they start, days in order. One spanning several days is
  * listed once, on its first day. Ended ones are left out.
@@ -64,7 +72,7 @@ export function byDay<T extends Timed>(list: readonly T[], now: Date): { now: T[
   const running: T[] = [];
   const days: { day: string; items: T[] }[] = [];
   for (const e of list) {
-    if (new Date(e.endsAt).getTime() <= at) continue;
+    if (isEnded(e, now)) continue;
     if (new Date(e.startsAt).getTime() <= at) {
       running.push(e);
       continue;

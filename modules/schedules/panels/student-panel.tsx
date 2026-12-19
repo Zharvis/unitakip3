@@ -15,6 +15,7 @@ import { SubmissionHistory } from "../components/submission-history";
 import { TravelTime } from "../components/travel-time";
 import { WeekView } from "../components/weekly-plan";
 import { getLocations } from "../data";
+import { isEnded } from "../exception-days";
 import * as exceptions from "../exceptions";
 import { holidayModeText } from "../holiday-period";
 import * as uniPlan from "../uni-plan";
@@ -144,7 +145,7 @@ export async function StudentPanel({ supabase, i18n, student }: StudentPanelProp
           ) : (
             <ul className="flex flex-col divide-y divide-line text-sm">
               {recent.map((e) => (
-                <ExceptionRow key={e.id} ended={new Date(e.endsAt) < now}>
+                <ExceptionRow key={e.id} ended={isEnded(e, now)}>
                   <EditableException exception={e} locations={locations}>
                     <ExceptionSummary exception={e} t={t} f={f} />
                   </EditableException>
