@@ -358,7 +358,7 @@ describe("planHref", () => {
     }).toEqual({
       active: "/duties",
       archived: "/duties/archive/d2x2m8",
-      planned: "/duties/d3x2m8",
+      planned: "/duties/draft/d3x2m8",
       draft: "/duties/draft",
     });
   });

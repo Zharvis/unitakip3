@@ -23,7 +23,7 @@ type Props = PageProps<"/[lang]/duties/archive/[id]">;
 /**
  * Archived Duty plan detail (`/duties/archive/[id]`), under the Archive in the navigation: it can be
  * copied to a new draft, edited or deleted (ADR 0014). A Scheduled plan's id redirects to its own
- * page (`/duties/[id]`); malformed, unknown, draft or active plan ids are 404, so the active plan
+ * page under the Draft (`/duties/draft/[id]`); malformed, unknown, draft or active plan ids are 404, so the active plan
  * never offers Edit or Delete.
  */
 export default async function ArchivedPlanDetailPage({ params }: Props) {
