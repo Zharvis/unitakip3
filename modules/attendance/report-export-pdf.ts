@@ -3,6 +3,7 @@
 // repeated Student/Rate columns and Date/Roll-call headers, vector mark icons, and Rate pills.
 import fontkit from "@pdf-lib/fontkit";
 import { degrees, LineCapStyle, PDFDocument, rgb, type PDFFont, type PDFPage } from "pdf-lib";
+import { APP_NAME } from "@/lib/app-name";
 import { band } from "./rate";
 import { isPinnedMark } from "./marking";
 import {
@@ -699,7 +700,7 @@ export async function renderReportPdf(
   const doc = await PDFDocument.create();
   doc.registerFontkit(fontkit);
   doc.setTitle(`${input.labels.title} (${input.labels.periodRange})`);
-  doc.setCreator("uniyurt");
+  doc.setCreator(APP_NAME);
 
   // Full embed (not subsetted) avoids pdf-lib/fontkit glyph-width quirks on Turkish/German chars.
   const regular = await doc.embedFont(fonts.regular);

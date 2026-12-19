@@ -8,6 +8,7 @@ import {
   Settings,
   ShieldCheck,
 } from "lucide-react";
+import { APP_NAME } from "@/lib/app-name";
 import type { I18n } from "@/lib/i18n/core";
 import type { CoreNavIcon, ManifestIcon, ShellNavBadge, ShellNavItem } from "@/lib/module-manifest";
 import { Tip } from "@/components/ui/tooltip";
@@ -59,7 +60,7 @@ export function NavIcon({
 export function Wordmark({ href }: { href: string }) {
   return (
     <Link href={href} className="rounded-sm px-1 text-xl font-bold tracking-[-0.01em] text-pine">
-      uniyurt
+      {APP_NAME}
     </Link>
   );
 }

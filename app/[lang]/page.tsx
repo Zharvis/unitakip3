@@ -4,9 +4,10 @@ import Link from "next/link";
 import { LogIn } from "lucide-react";
 import { LanguageSwitcher } from "@/components/language-switcher";
 import { btn } from "@/components/ui";
+import { APP_NAME } from "@/lib/app-name";
 import { getI18n } from "@/lib/i18n/server";
 
-/** Kept out of search engines: a public page shouldn't reveal which facility uses unitakip. */
+/** Kept out of search engines: a public page shouldn't reveal which facility uses the app. */
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getI18n();
   return {
@@ -27,7 +28,7 @@ export default async function LandingPage() {
       <header className="sticky top-0 z-30 bg-surface/90 shadow-[var(--shadow-bar)] backdrop-blur-md">
         <div className="mx-auto flex max-w-[90rem] items-center gap-2 px-4 py-2.5 sm:px-6 lg:px-7">
           <Link href="/" className="text-xl font-bold tracking-[-0.01em] text-pine">
-            uniyurt
+            {APP_NAME}
           </Link>
           <span className="ms-auto text-sm">
             <LanguageSwitcher />

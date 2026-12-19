@@ -1,5 +1,5 @@
 ---
-name: unitakip
+name: uniyurt
 description: Staff app showing where every student is, laid out as a seating plan of tinted rooms and white name cards.
 colors:
   pine: "#2f5c47"
@@ -227,7 +227,7 @@ components:
     padding: "6px 14px"
 ---
 
-# Design System: unitakip
+# Design System: uniyurt
 
 ## Overview
 
@@ -313,7 +313,7 @@ The user picks Light, Dark or System (the default, which follows `prefers-color-
 - **Display** (700, 1.75rem, line-height 1, -0.01em): the board clock only. Its weekday line below is 0.8125rem at 600 in Mute; the date itself is in the date field beside it.
 - **Count** (700, 1.625rem, line-height 1): room headcounts and the location name in the single-result Answer panel, in room ink.
 - **Headline** (700, 1.5rem, -0.01em): every page title (`PageHeader` and the detail-page h1s).
-- **Wordmark** (700, 1.25rem, -0.01em, pine): "unitakip", lowercase, in the top bar; 1.5rem on the login page. The student name in the Answer panel uses the same 1.25rem at 700 in ink.
+- **Wordmark** (700, 1.25rem, -0.01em, pine): "uniyurt", lowercase, in the top bar; 1.5rem on the login page. The student name in the Answer panel uses the same 1.25rem at 700 in ink.
 - **Title** (700, 1rem): Card headings, room names and group tile names.
 - **Body** (400, 0.875rem): the default for inputs, lists, tables, notices and paragraphs.
 - **Action** (600, 0.875rem): buttons, nav tabs, back links.
