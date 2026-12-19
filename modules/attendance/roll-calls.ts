@@ -479,6 +479,8 @@ export type BatchMarkEdit = {
   studentId: number;
   expectedMarkId: number | null;
   markId: number | null;
+  /** A note to store (trimmed; empty clears it), checked against the note it had when loaded. Left out, the note stays. */
+  note?: { expected: string | null; value: string };
 };
 
 export type BatchMarkConflict = { rollCallId: number; studentId: number };
@@ -489,7 +491,7 @@ export type BatchSetMarksResult = { ok: true } | { ok: false; conflicts: BatchMa
  * Atomically updates marks on existing rows across one or more saved Roll calls (staff only).
  * Verifies every row's current mark matches `expectedMarkId` before writing; on any mismatch,
  * aborts without updating any rows or logging History and returns all conflicting cells.
- * Preserves existing notes, clears `mark_prefilled` on changed Prefilled marks, updates
+ * Preserves existing notes unless an edit carries one (checked like the mark), clears `mark_prefilled` on changed Prefilled marks, updates
  * `marked_by`/`marked_at`, and records standard per-row History entries (skipping no-ops).
  */
 export async function batchSetMarks(
@@ -513,6 +515,7 @@ export async function batchSetMarks(
       student_id: studentId,
       expected_mark_id: expectedMarkId,
       mark_id: markId,
+      ...(e.note && { expected_note: e.note.expected, note: cleanNote(e.note.value) }),
     };
   });
 

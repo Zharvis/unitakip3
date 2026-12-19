@@ -1215,7 +1215,14 @@
       "dateHint": "Mevcut saati ({time}) korur. İleri bir tarih seçilemez.",
       "prefilledFromException": "İzne göre, {time}",
       "prefilledAutomatically": "Otomatik ayarlandı, {time}",
-      "usedToday": "Bugün kullanıldı"
+      "usedToday": "Bugün kullanıldı",
+      "reviewTitle": "Yoklama değişikliklerini kaydet",
+      "reviewSummary": "{count, plural, one {# değişiklik} other {# değişiklik}}.",
+      "reviewNote": "Not",
+      "reviewNoNote": "Not yok",
+      "editConflict": "Siz düzenlerken bu talebeler başka bir yerde değiştirildi. Güncel işaretleri ve notları görmek için yenileyin.",
+      "reload": "Yenile",
+      "discardBody": "{count, plural, one {Bu yoklamada kaydedilmemiş # değişiklik var. Düzenlemeyi şimdi bırakırsanız kaybolacaktır.} other {Bu yoklamada kaydedilmemiş # değişiklik var. Düzenlemeyi şimdi bırakırsanız kaybolacaktır.}}"
     },
     "student": {
       "pageTitle": "Talebenin yoklamaları",

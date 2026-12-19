@@ -3,11 +3,13 @@
 // Attendance's Server Actions for taking a Roll call. Each checks that the caller can take Roll
 // calls (staff or a Roll call taker, ADR 0008), then calls one command of the
 // data layer (modules/attendance/roll-calls.ts), where the database decides the rest. A tap is one
-// action: nothing is drafted on the client.
+// action, except when correcting a saved Roll call: its mark and note changes are reviewed on the
+// client and saved in one step (`saveRollCallEdits`).
 import { refresh, revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireRollCallAccess, requireStaff } from "@/lib/auth";
 import { UserError, idField, runAction, str, type ActionState } from "@/lib/action";
+import type { Message } from "@/lib/i18n/core";
 import { getActionI18n } from "@/lib/i18n/server";
 import * as lists from "@/modules/attendance/lists";
 import * as rollCalls from "@/modules/attendance/roll-calls";
@@ -204,4 +206,23 @@ export async function saveRollCall(rollCallId: number): Promise<ActionState> {
     await rollCalls.save(supabase, rollCallId);
     refresh();
   });
+}
+
+export type SaveRollCallEditsResult =
+  | { ok: true; error?: never }
+  | { ok: false; conflicts: rollCalls.BatchMarkConflict[]; error?: never }
+  | { ok: false; error: Message };
+
+/**
+ * Saves the reviewed corrections to a saved Roll call's marks and notes in one step (staff only).
+ * A row someone else changed since it was loaded comes back as a conflict, and nothing is saved.
+ */
+export async function saveRollCallEdits(edits: rollCalls.BatchMarkEdit[]): Promise<SaveRollCallEditsResult> {
+  let result: rollCalls.BatchSetMarksResult = { ok: true };
+  const res = await runAction(async () => {
+    const { supabase } = await requireStaff();
+    result = await rollCalls.batchSetMarks(supabase, edits);
+    if (result.ok) refresh();
+  });
+  return res?.error ? { ok: false, error: res.error } : result;
 }

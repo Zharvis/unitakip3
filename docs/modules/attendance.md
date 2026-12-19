@@ -15,7 +15,11 @@ Student, one Group, one Club, a selection, or those the board expects at one Loc
 mark** (with an optional note), and save it. Saving with unmarked students asks first ("3
 students unmarked. Save anyway?"); with none unmarked it saves straight away, and a saved message
 links back to the Roll calls list. A saved Roll call opens read-only; staff turn on **Edit** to
-correct it (each change saves at once, as while open). Marks are stored as they
+correct it: mark and note changes then stay on the page until staff press **Save changes**, review
+every changed student (mark and note, from what they were to what they will be) and confirm, and
+are saved in one step, as on the Report matrix; a student someone else changed meanwhile stops the
+save, is named, and Reload shows the latest. Cancel with unsaved changes asks first. The title, the
+date and the student list still change at once there, as while open. Marks are stored as they
 are given, so staff can leave and come back while it is open; saving only finishes it. Starting a
 Roll call deletes the starter's own **untouched** ones first: open, untitled (or titled only by
 suggestion), and with no note and no mark anyone gave (a Prefilled mark doesn't count), so abandoned presses of New roll call don't pile
