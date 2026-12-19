@@ -527,7 +527,7 @@
     "saving": "Kaydediliyor…",
     "saved": "Kaydedildi",
     "notSaved": "Kaydedilemedi",
-    "alsoOtherDays": "Değişikliği {days} günlerindeki aynı kayda da uygula",
+    "alsoOtherDays": "Değişikliği {days} günlerindeki aynı kayda da uygulayın",
     "deleteConfirmMany": "{count, plural, other {# kayıt silinsin mi?}}"
   },
   "input": {
