@@ -7,7 +7,7 @@
 @source not "../docs";
 
 /*
- * unitakip design tokens ("Yer kartları": the house as a seating plan).
+ * uniyurt design tokens ("Yer kartları": the house as a seating plan).
  * Built as a 4-layer OKLCH color system:
  *   Primitives (--n-*, --p-*) -> Semantic Layer 1 (Neutrals), Layer 2 (Pine accent),
  *   Layer 3 (Status & OKLCH chart spectrum), plus Channel B (user-picked room tints).

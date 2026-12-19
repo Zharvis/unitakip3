@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import vm from "node:vm";
 import { describe, expect, it, vi } from "vitest";
+import { APP_NAME } from "@/lib/app-name";
 
 const SW_SOURCE = fs.readFileSync(path.join(process.cwd(), "public/sw.js"), "utf8");
 
@@ -178,5 +179,11 @@ describe("public/sw.js push", () => {
       dispatchPush(rejecting.listeners, { title: "Zero", body: "", link: "/inbox", unreadCount: 0 }),
     ).resolves.toBeUndefined();
     expect(rejecting.showNotification).toHaveBeenCalledTimes(2);
+  });
+
+  it("titles a notification without a title with the app's name", async () => {
+    const { listeners, showNotification } = loadServiceWorker([]);
+    await dispatchPush(listeners, { title: " ", body: "Body", link: "/inbox" });
+    expect(showNotification).toHaveBeenCalledWith(APP_NAME, expect.anything());
   });
 });

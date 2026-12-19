@@ -6,6 +6,8 @@ import { I18nProvider } from "@/lib/i18n/client";
 import { SiteFooter } from "@/components/site-footer";
 import { ThemeSync } from "@/components/theme-picker";
 import { THEME_SCRIPT } from "@/lib/theme";
+import { APP_NAME } from "@/lib/app-name";
+import { THEME_COLOR, manifestHref } from "@/lib/web-manifest";
 import "../globals.css";
 
 const nunitoSans = Nunito_Sans({
@@ -17,6 +19,10 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: THEME_COLOR.light },
+    { media: "(prefers-color-scheme: dark)", color: THEME_COLOR.dark },
+  ],
 };
 
 /** One static shell per language in /locales. */
@@ -25,11 +31,12 @@ export function generateStaticParams() {
 }
 
 export async function generateMetadata(): Promise<Metadata> {
-  const { t } = await getI18n();
+  const { t, locale } = await getI18n();
   return {
-    title: { default: "uniyurt", template: "%s · uniyurt" },
+    title: { default: APP_NAME, template: `%s · ${APP_NAME}` },
     description: t("meta.description"),
-    appleWebApp: { title: "uniyurt" },
+    appleWebApp: { title: APP_NAME },
+    manifest: manifestHref(locale),
   };
 }
 

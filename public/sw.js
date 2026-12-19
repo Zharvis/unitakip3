@@ -13,6 +13,7 @@ self.addEventListener("push", (event) => {
     }
   }
 
+  // The app's name, APP_NAME in lib/app-name.ts (a test keeps the two equal).
   const title = typeof payload.title === "string" && payload.title.trim() ? payload.title : "uniyurt";
   const body = typeof payload.body === "string" ? payload.body : "";
   const link = typeof payload.link === "string" && payload.link.startsWith("/") ? payload.link : "/";

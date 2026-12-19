@@ -132,7 +132,7 @@
   "landing": {
     "title": "Hoş geldiniz",
     "heading": "Yurdunuz tek bir yerde",
-    "body": "uniyurt, yurdunuzun günlük işleyişini tek bir yerde toplar. Personel planları ve programları güncel tutar, günün akışını takip eder. Talebeler kendi haftalarını görür ve planlarını güncel tutar.",
+    "body": "{app}, yurdunuzun günlük işleyişini tek bir yerde toplar. Personel planları ve programları güncel tutar, günün akışını takip eder. Talebeler kendi haftalarını görür ve planlarını güncel tutar.",
     "description": "Talebeler ve personel için yurt yönetim platformu."
   },
   "location": {
@@ -628,14 +628,14 @@
   "waiting": {
     "title": "Onay bekleniyor",
     "heading": "Hesabınız onay bekliyor",
-    "body": "Kayıt olduğunuz için teşekkürler. uniyurt’u kullanabilmeniz için bir yöneticinin hesabınızı onaylaması gerekiyor. Daha sonra tekrar kontrol edin.",
+    "body": "Kayıt olduğunuz için teşekkürler. {app}’u kullanabilmeniz için bir yöneticinin hesabınızı onaylaması gerekiyor. Daha sonra tekrar kontrol edin.",
     "joinHeading": "Kurumunuza katılın",
     "joinBody": "Onay sırasına katılmak için yurdunuzun verdiği 8 karakterli kurum kodunu girin.",
     "codeLabel": "Kurum kodu",
     "codePlaceholder": "K9X2-M8P4",
     "codeHint": "Büyük/küçük harf, boşluk ve tireler dikkate alınmaz.",
     "joinSubmit": "Kuruma katıl",
-    "pendingFacilityBody": "{facility} için onay sırasındasınız. uniyurt’u kullanabilmeniz için bir yöneticinin hesabınızı onaylaması gerekiyor. Daha sonra tekrar kontrol edin.",
+    "pendingFacilityBody": "{facility} için onay sırasındasınız. {app}’u kullanabilmeniz için bir yöneticinin hesabınızı onaylaması gerekiyor. Daha sonra tekrar kontrol edin.",
     "changeFacility": "Kurumu değiştir",
     "pendingInactiveNotice": "{facility} şu anda aktif değil. Yeniden aktif edilmesini bekleyebilir veya başka bir kuruma geçebilirsiniz.",
     "studentHeading": "Talebe hesabınız henüz hazır değil",
@@ -726,7 +726,7 @@
     "back": "Geri",
     "privacy": {
       "title": "Gizlilik politikası",
-      "intro": "uniyurt, bir yurdun personeline her talebenin programa göre nerede olması gerektiğini gösteren kurum içi bir araçtır. Bu politika, uygulamanın hangi verileri neden işlediğini açıklar.",
+      "intro": "{app}, bir yurdun personeline her talebenin programa göre nerede olması gerektiğini gösteren kurum içi bir araçtır. Bu politika, uygulamanın hangi verileri neden işlediğini açıklar.",
       "sections": {
         "collect": {
           "heading": "Hangi verileri topluyoruz",
@@ -764,11 +764,11 @@
     },
     "terms": {
       "title": "Kullanım koşulları",
-      "intro": "Bu koşullar uniyurt'u kullanan herkes için geçerlidir. Giriş yaparak bunları kabul etmiş olursunuz.",
+      "intro": "Bu koşullar {app}’u kullanan herkes için geçerlidir. Giriş yaparak bunları kabul etmiş olursunuz.",
       "sections": {
         "access": {
           "heading": "Kimler kullanabilir",
-          "body": "uniyurt kurum personeli içindir. Google ile giriş yapmak bir hesap oluşturur; erişim ise ancak bir yönetici onayladıktan sonra verilir. Yöneticiler erişimi istedikleri zaman değiştirebilir veya kaldırabilir."
+          "body": "{app} kurum personeli içindir. Google ile giriş yapmak bir hesap oluşturur; erişim ise ancak bir yönetici onayladıktan sonra verilir. Yöneticiler erişimi istedikleri zaman değiştirebilir veya kaldırabilir."
         },
         "use": {
           "heading": "Kabul edilebilir kullanım",
@@ -1289,7 +1289,7 @@
       "enablePush": "Anlık bildirimleri aç",
       "disablePush": "Anlık bildirimleri kapat",
       "checking": "Cihaz durumu kontrol ediliyor…",
-      "iosHint": "iPhone veya iPad’de anlık bildirim almak için önce uniyurt’u Ana Ekran’a ekleyin: Paylaş’a dokunun, ardından “Ana Ekrana Ekle”yi seçin ve uygulamayı oradan açın.",
+      "iosHint": "iPhone veya iPad’de anlık bildirim almak için önce {app}’u Ana Ekran’a ekleyin: Paylaş’a dokunun, ardından “Ana Ekrana Ekle”yi seçin ve uygulamayı oradan açın.",
       "permissionDenied": "Bu site için tarayıcı ayarlarında bildirimler engellenmiş. Tarayıcı ayarlarından bildirimlere izin verip bu sayfayı yenileyin.",
       "permissionDismissed": "İzin verilmedi. Anlık bildirimleri açmak için düğmeye tekrar dokunun.",
       "unsupported": "Bu tarayıcı anlık bildirimleri desteklemiyor. Gelen kutunuz tüm bildirimleri almaya devam eder.",
@@ -1743,7 +1743,7 @@
   "onboarding": {
     "welcome": {
       "title": "Hoş geldiniz, {name}!",
-      "body": "Artık uniyurt'a erişiminiz var. Başlamadan önce kısa bir tur atalım.",
+      "body": "Artık {app}’a erişiminiz var. Başlamadan önce kısa bir tur atalım.",
       "language": "Dil"
     },
     "stops": {

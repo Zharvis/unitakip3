@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { localeSettings } from "@/lib/i18n/config";
 import { createI18n } from "@/lib/i18n/core";
+import { APP_NAME } from "@/lib/app-name";
 import de from "@/locales/de/messages.json";
 import en from "@/locales/en/messages.json";
 import tr from "@/locales/tr/messages.json";
@@ -36,5 +37,15 @@ describe("i18n formatters", () => {
     );
     expect(custom.f.isoDate("2026-12-01")).toBe("01.12.2026");
     expect(custom.f.weekday(2, "long")).toBe("Tue*");
+  });
+});
+
+describe("i18n translator", () => {
+  it("fills {app} with the app's name in every message, unless a value overrides it", () => {
+    const { t } = createI18n(localeSettings("en"), { greet: "Welcome to {app}, {name}." });
+    // @ts-expect-error -- a message id outside the English source, for this test only
+    expect(t("greet", { name: "Ada" })).toBe(`Welcome to ${APP_NAME}, Ada.`);
+    // @ts-expect-error -- as above
+    expect(t("greet", { name: "Ada", app: "other" })).toBe("Welcome to other, Ada.");
   });
 });

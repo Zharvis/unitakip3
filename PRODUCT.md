@@ -19,7 +19,7 @@ Student accounts use only their own pages under `/me`: **My week** (where a stud
 
 ## Product Purpose
 
-unitakip is the staff's working tool for one boarding facility. It is a platform of **Modules**, each covering one job, built on a shared **Core** that holds the people, Groups and Clubs, roles and Notifications every Module uses (ADR 0003). Success means staff run the facility's routine from one place, trust what it shows them, and spend little effort keeping it current.
+uniyurt is the staff's working tool for one boarding facility. It is a platform of **Modules**, each covering one job, built on a shared **Core** that holds the people, Groups and Clubs, roles and Notifications every Module uses (ADR 0003). Success means staff run the facility's routine from one place, trust what it shows them, and spend little effort keeping it current.
 
 - **Schedules** (the first Module) shows, live, where every student *should* be right now. It works this out from the schedules on file: each student's weekly uni plan, one-off dated exceptions, and the active weekly plans of the Groups and Clubs they belong to. When nothing applies, the student is at the Facility.
 - **Attendance** comes next: staff take a **Roll call** (*Yoklama*) and give each student a mark.
@@ -28,7 +28,7 @@ unitakip is the staff's working tool for one boarding facility. It is a platform
 
 ## Positioning
 
-unitakip records what staff observe, and never detects or infers where anyone is. Nobody checks in or out. A Roll call is a record taken by staff, and it never changes the board.
+uniyurt records what staff observe, and never detects or infers where anyone is. Nobody checks in or out. A Roll call is a record taken by staff, and it never changes the board.
 
 The Schedules board is a deterministic projection of the schedules, built on one shared resolution rule: exception > uni plan > group plan > Facility. The database function `board_at()` applies it, so every client gives the same answer for any moment, the future included (time slider, "Coming up next" via `board_next()`). The board can only be as accurate as the schedules behind it, so making schedule upkeep fast is part of the product.
 
@@ -105,7 +105,7 @@ Domain glossary and rules: `docs/CONTEXT.md`. Open feature ideas and links to th
 
 ## Brand Commitments
 
-The product name is **unitakip** (lowercase). No logo, brand assets or voice guide exist yet. `public/` holds only the Next.js scaffold SVGs.
+The product name is **uniyurt** (lowercase); the repository and package keep the old working name, unitakip. In code the name lives only in `APP_NAME` (`lib/app-name.ts`): the wordmark, page titles, the installed app's manifest and the PDF creator use it, and messages write it as `{app}`. No logo, brand assets or voice guide exist yet.
 
 ## Evidence on Hand
 

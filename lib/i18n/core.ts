@@ -4,6 +4,7 @@
 import { Fragment, createElement, type ReactNode } from "react";
 import { IntlMessageFormat } from "intl-messageformat";
 import type SourceMessages from "@/locales/en/messages.json";
+import { APP_NAME } from "@/lib/app-name";
 import type { LocaleSettings } from "./config";
 import {
   WEEKDAY_NUMBERS,
@@ -55,17 +56,20 @@ export function createI18n(settings: LocaleSettings, messages: Messages) {
     return cache.get(key) ?? null;
   };
 
-  /** Translates a message id. Plurals, selects and numbers use ICU MessageFormat syntax. */
+  /**
+   * Translates a message id. Plurals, selects and numbers use ICU MessageFormat syntax. `{app}` is
+   * the app's name in every message, so no message spells it out.
+   */
   function t(key: MessageKey, values?: MessageValues): string {
     const fmt = compile(key);
-    return fmt ? String(fmt.format(values)) : key;
+    return fmt ? String(fmt.format({ app: APP_NAME, ...values })) : key;
   }
 
   /** Like t(), but tags in the message (`<link>…</link>`) are rendered by the given functions. */
   t.rich = (key: MessageKey, values: RichValues): ReactNode => {
     const fmt = compile(key);
     if (!fmt) return key;
-    const out = fmt.format<ReactNode>(values as Record<string, ReactNode>);
+    const out = fmt.format<ReactNode>({ app: APP_NAME, ...values } as Record<string, ReactNode>);
     return Array.isArray(out) ? createElement(Fragment, null, ...out.map((n, i) => createElement(Fragment, { key: i }, n))) : out;
   };
 

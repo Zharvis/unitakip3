@@ -132,7 +132,7 @@
   "landing": {
     "title": "Welcome",
     "heading": "Your facility, in one place",
-    "body": "uniyurt brings the everyday running of your facility together in one place. Staff keep plans and schedules current and stay on top of the day. Students see their own week and keep their plans up to date.",
+    "body": "{app} brings the everyday running of your facility together in one place. Staff keep plans and schedules current and stay on top of the day. Students see their own week and keep their plans up to date.",
     "description": "The platform for managing your facility, for students and staff."
   },
   "location": {
@@ -628,14 +628,14 @@
   "waiting": {
     "title": "Awaiting approval",
     "heading": "Your account is awaiting approval",
-    "body": "Thanks for signing up. An admin needs to approve your account before you can use uniyurt. Check back later.",
+    "body": "Thanks for signing up. An admin needs to approve your account before you can use {app}. Check back later.",
     "joinHeading": "Join your facility",
     "joinBody": "Enter the 8-character facility code from your boarding house to join its approval queue.",
     "codeLabel": "Facility code",
     "codePlaceholder": "K9X2-M8P4",
     "codeHint": "Case-insensitive; spaces and hyphens are ignored.",
     "joinSubmit": "Join facility",
-    "pendingFacilityBody": "You’re in the queue for {facility}. An admin needs to approve your account before you can use uniyurt. Check back later.",
+    "pendingFacilityBody": "You’re in the queue for {facility}. An admin needs to approve your account before you can use {app}. Check back later.",
     "changeFacility": "Change facility",
     "pendingInactiveNotice": "{facility} is currently inactive. You can wait until it is reactivated or switch to another facility.",
     "studentHeading": "Your student account isn’t set up yet",
@@ -726,7 +726,7 @@
     "back": "Back",
     "privacy": {
       "title": "Privacy policy",
-      "intro": "uniyurt is an internal tool a boarding facility uses to show its staff where each student is scheduled to be. This policy explains what data the app handles and why.",
+      "intro": "{app} is an internal tool a boarding facility uses to show its staff where each student is scheduled to be. This policy explains what data the app handles and why.",
       "sections": {
         "collect": {
           "heading": "What we collect",
@@ -764,11 +764,11 @@
     },
     "terms": {
       "title": "Terms of service",
-      "intro": "These terms apply to everyone who uses uniyurt. By signing in you agree to them.",
+      "intro": "These terms apply to everyone who uses {app}. By signing in you agree to them.",
       "sections": {
         "access": {
           "heading": "Who can use it",
-          "body": "uniyurt is for the facility's staff. Signing in with Google creates an account, but access is only granted once an administrator approves it. Administrators can change or remove access at any time."
+          "body": "{app} is for the facility's staff. Signing in with Google creates an account, but access is only granted once an administrator approves it. Administrators can change or remove access at any time."
         },
         "use": {
           "heading": "Acceptable use",
@@ -1289,7 +1289,7 @@
       "enablePush": "Turn on push",
       "disablePush": "Turn off push",
       "checking": "Checking device status…",
-      "iosHint": "To receive push notifications on iPhone or iPad, add uniyurt to your Home Screen first: tap Share, then “Add to Home Screen”, and open the app from there.",
+      "iosHint": "To receive push notifications on iPhone or iPad, add {app} to your Home Screen first: tap Share, then “Add to Home Screen”, and open the app from there.",
       "permissionDenied": "Notifications are blocked in your browser settings for this site. Allow notifications in your browser settings, then reload this page to turn them on.",
       "permissionDismissed": "Permission was not granted. Tap the button again if you’d like to turn on push notifications.",
       "unsupported": "Push notifications aren’t supported in this browser. Your inbox still receives every notification.",
@@ -1743,7 +1743,7 @@
   "onboarding": {
     "welcome": {
       "title": "Welcome, {name}!",
-      "body": "You now have access to uniyurt. Here is a quick look around before you start.",
+      "body": "You now have access to {app}. Here is a quick look around before you start.",
       "language": "Language"
     },
     "stops": {

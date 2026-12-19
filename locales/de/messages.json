@@ -132,7 +132,7 @@
   "landing": {
     "title": "Willkommen",
     "heading": "Deine Einrichtung an einem Ort",
-    "body": "uniyurt bündelt den Alltag deiner Einrichtung an einem Ort. Mitarbeiter halten Pläne und Zeiten aktuell und behalten den Tag im Blick. Studenten sehen ihre eigene Woche und halten ihre Pläne auf dem neuesten Stand.",
+    "body": "{app} bündelt den Alltag deiner Einrichtung an einem Ort. Mitarbeiter halten Pläne und Zeiten aktuell und behalten den Tag im Blick. Studenten sehen ihre eigene Woche und halten ihre Pläne auf dem neuesten Stand.",
     "description": "Die Plattform zur Verwaltung deiner Einrichtung, für Studenten und Mitarbeiter."
   },
   "location": {
@@ -628,14 +628,14 @@
   "waiting": {
     "title": "Wartet auf Freigabe",
     "heading": "Dein Konto wartet auf Freigabe",
-    "body": "Danke für deine Registrierung. Ein Admin muss dein Konto freigeben, bevor du uniyurt nutzen kannst. Schau später wieder vorbei.",
+    "body": "Danke für deine Registrierung. Ein Admin muss dein Konto freigeben, bevor du {app} nutzen kannst. Schau später wieder vorbei.",
     "joinHeading": "Deiner Einrichtung beitreten",
     "joinBody": "Gib den 8-stelligen Einrichtungscode deines Wohnheims ein, um dich für die Freigabe anzumelden.",
     "codeLabel": "Einrichtungscode",
     "codePlaceholder": "K9X2-M8P4",
     "codeHint": "Groß-/Kleinschreibung, Leerzeichen und Bindestriche werden ignoriert.",
     "joinSubmit": "Beitreten",
-    "pendingFacilityBody": "Du stehst auf der Warteliste für {facility}. Ein Admin muss dein Konto freigeben, bevor du uniyurt nutzen kannst. Schau später wieder vorbei.",
+    "pendingFacilityBody": "Du stehst auf der Warteliste für {facility}. Ein Admin muss dein Konto freigeben, bevor du {app} nutzen kannst. Schau später wieder vorbei.",
     "changeFacility": "Einrichtung wechseln",
     "pendingInactiveNotice": "{facility} ist derzeit inaktiv. Du kannst warten, bis die Einrichtung wieder aktiviert wird, oder zu einer anderen wechseln.",
     "studentHeading": "Dein Studentenkonto ist noch nicht eingerichtet",
@@ -726,7 +726,7 @@
     "back": "Zurück",
     "privacy": {
       "title": "Datenschutzerklärung",
-      "intro": "uniyurt ist ein internes Werkzeug, mit dem ein Wohnheim seinen Mitarbeitern zeigt, wo jeder Student laut Plan sein sollte. Diese Erklärung beschreibt, welche Daten die App verarbeitet und warum.",
+      "intro": "{app} ist ein internes Werkzeug, mit dem ein Wohnheim seinen Mitarbeitern zeigt, wo jeder Student laut Plan sein sollte. Diese Erklärung beschreibt, welche Daten die App verarbeitet und warum.",
       "sections": {
         "collect": {
           "heading": "Was wir erfassen",
@@ -764,11 +764,11 @@
     },
     "terms": {
       "title": "Nutzungsbedingungen",
-      "intro": "Diese Bedingungen gelten für alle, die uniyurt nutzen. Mit der Anmeldung stimmst du ihnen zu.",
+      "intro": "Diese Bedingungen gelten für alle, die {app} nutzen. Mit der Anmeldung stimmst du ihnen zu.",
       "sections": {
         "access": {
           "heading": "Wer sie nutzen darf",
-          "body": "uniyurt ist für die Mitarbeiter der Einrichtung. Die Anmeldung mit Google legt ein Konto an, Zugang gibt es aber erst nach Freigabe durch einen Administrator. Administratoren können den Zugang jederzeit ändern oder entziehen."
+          "body": "{app} ist für die Mitarbeiter der Einrichtung. Die Anmeldung mit Google legt ein Konto an, Zugang gibt es aber erst nach Freigabe durch einen Administrator. Administratoren können den Zugang jederzeit ändern oder entziehen."
         },
         "use": {
           "heading": "Zulässige Nutzung",
@@ -1289,7 +1289,7 @@
       "enablePush": "Push einschalten",
       "disablePush": "Push ausschalten",
       "checking": "Gerätestatus wird geprüft…",
-      "iosHint": "Für Push-Benachrichtigungen auf iPhone oder iPad füge uniyurt zuerst zum Home-Bildschirm hinzu: Tippe auf Teilen, dann auf „Zum Home-Bildschirm“, und öffne die App von dort.",
+      "iosHint": "Für Push-Benachrichtigungen auf iPhone oder iPad füge {app} zuerst zum Home-Bildschirm hinzu: Tippe auf Teilen, dann auf „Zum Home-Bildschirm“, und öffne die App von dort.",
       "permissionDenied": "Benachrichtigungen sind in deinen Browsereinstellungen für diese Seite blockiert. Erlaube Benachrichtigungen in den Browsereinstellungen und lade diese Seite neu.",
       "permissionDismissed": "Die Berechtigung wurde nicht erteilt. Tippe erneut auf die Schaltfläche, um Push-Benachrichtigungen einzuschalten.",
       "unsupported": "Push-Benachrichtigungen werden von diesem Browser nicht unterstützt. Dein Posteingang erhält weiterhin alle Benachrichtigungen.",
@@ -1743,7 +1743,7 @@
   "onboarding": {
     "welcome": {
       "title": "Willkommen, {name}!",
-      "body": "Du hast jetzt Zugang zu uniyurt. Hier ein kurzer Rundgang, bevor du loslegst.",
+      "body": "Du hast jetzt Zugang zu {app}. Hier ein kurzer Rundgang, bevor du loslegst.",
       "language": "Sprache"
     },
     "stops": {
