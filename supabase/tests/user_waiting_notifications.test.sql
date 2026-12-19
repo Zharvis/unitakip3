@@ -29,6 +29,13 @@ begin
   perform pg_temp.assert_raises(
     format('select * from public.send_notifications(''core'', ''bad'', ''facility_admins'', p_audience_user_id => %L, p_link => ''/x'', p_facility_id => %s)', v_staff_a, v_fac_a),
     'facility_admins with user_id fails', '22023');
+  -- Never a guessed Facility: without p_facility_id there is no Facility whose admins to reach.
+  perform pg_temp.assert_raises(
+    'select * from public.send_notifications(''core'', ''user_waiting'', ''facility_admins'', p_link => ''/x'')',
+    'facility_admins without p_facility_id fails', '22023');
+  perform pg_temp.assert_raises(
+    format('select * from public.send_notifications(''core'', ''user_waiting'', ''facility_admins'', p_exclude_user_id => %L, p_link => ''/x'')', v_admin_a1),
+    'facility_admins with only p_exclude_user_id fails', '22023');
 
   -- ── 2. Settled when the pending User is approved ──────────────────────────
   perform pg_temp.act_as_owner();
