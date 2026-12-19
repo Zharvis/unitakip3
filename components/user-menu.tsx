@@ -102,7 +102,8 @@ export function UserMenu({
           className="group flex h-12 w-full min-w-0 cursor-pointer items-center gap-3 rounded-[0.625rem] px-1.5 text-start transition-colors hover:bg-sunken data-open:bg-sunken"
         >
           {avatar}
-          <span className="min-w-0 flex-1 truncate text-sm font-semibold text-ink">{displayName}</span>
+          {/* Up to two lines, wrapping a long name or e-mail address, so it rarely needs cutting off beside the bell. */}
+          <span className="line-clamp-2 min-w-0 flex-1 text-sm leading-tight font-semibold break-words text-ink">{displayName}</span>
           <ChevronsUpDown aria-hidden className="size-4 shrink-0 text-mute" />
         </PopoverTrigger>
       ) : (

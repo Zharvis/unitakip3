@@ -11,6 +11,7 @@ const mocks = vi.hoisted(() => ({
   subscribe: vi.fn(),
   unsubscribe: vi.fn(),
   current: vi.fn(),
+  permission: vi.fn(),
 }));
 
 vi.mock("next/link", () => ({ default: (props: React.ComponentProps<"a">) => <a {...props} /> }));
@@ -18,7 +19,7 @@ vi.mock("@/lib/i18n/client", () => ({ useI18n: () => ({ t: (key: string) => key,
 vi.mock("@/lib/install-prompt", () => ({ useInstallMode: () => "none" }));
 vi.mock("@/lib/push-client", () => ({
   getCurrentPushSubscription: mocks.current,
-  getNotificationPermission: () => "default",
+  getNotificationPermission: mocks.permission,
   isPushSupported: () => true,
   subscribeCurrentDevice: mocks.subscribe,
   unsubscribeCurrentDevice: mocks.unsubscribe,
@@ -45,6 +46,7 @@ beforeEach(() => {
   for (const mock of Object.values(mocks)) mock.mockReset();
   mocks.toggle.mockResolvedValue(undefined);
   mocks.current.mockResolvedValue(null);
+  mocks.permission.mockReturnValue("default");
 });
 
 const view = (vapidPublicKey: string | null = null) =>
@@ -117,4 +119,13 @@ test("Enable push subscribes this device and saves it; Disable removes it again"
   await user.click(await screen.findByRole("button", { name: "inbox.settings.disablePush" }));
   expect(mocks.remove).toHaveBeenCalledExactlyOnceWith("e");
   await screen.findByRole("button", { name: "inbox.settings.enablePush" });
+});
+
+test("notifications blocked in the browser are a warning to act on, not an error", async () => {
+  mocks.permission.mockReturnValue("denied");
+  view("vapid-key");
+
+  const notice = await screen.findByText("inbox.settings.permissionDenied");
+  expect(notice.getAttribute("role")).toBe("status");
+  expect(notice.className).toContain("text-warn");
 });
