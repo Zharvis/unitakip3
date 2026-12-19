@@ -216,7 +216,10 @@ lower case (`schedules`, `attendance`, …).
   `components/settings-layout.tsx` (groups, one setting or entry per row) and
   `components/settings-editor.tsx` (rows read-only until an admin presses Edit, one inline
   Cancel / Save editor open per page, rarer actions inside it); staff get the same rows without
-  Edit or Add.
+  Edit or Add. The one exception is a single on/off setting whose change needs a warning (Holiday
+  mode, `modules/schedules/settings/holiday-mode-switch.tsx`): its row holds a `Switch` that admins
+  flip directly, a `ConfirmDialog` says what the change does, and only confirming saves it; a
+  failed save puts the switch back and shows the error under it. Staff see the value read-only.
 - Notifications: a Module declares its kinds in its manifest (`notifications`), binds one sender
   to that manifest in its own Notifications module (`createNotificationSender` in
   `lib/notification-sender.ts`; Schedules: `modules/schedules/notifications.ts`), and sends from
