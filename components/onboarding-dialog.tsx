@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore, useTransition } from "react";
+import { useLayoutEffect, useState, useSyncExternalStore, useTransition } from "react";
 import { ArrowUp } from "lucide-react";
 import { useI18n } from "@/lib/i18n/client";
 import { BREAKPOINT, matchesMedia } from "@/lib/device";
@@ -91,12 +91,14 @@ function Tour({ shell, name, onDone }: { shell: Shell; name: string; onDone: () 
   const [step, setStep] = useState(0);
   const [spots, setSpots] = useState<Spot[]>([]);
 
-  useEffect(() => {
+  // Measured again at every step, before it paints: the shell may have moved since the tour opened
+  // (the facility's name arriving above the search row, say).
+  useLayoutEffect(() => {
     const measure = () => setSpots(spotsFor(shell));
     measure();
     window.addEventListener("resize", measure);
     return () => window.removeEventListener("resize", measure);
-  }, [shell]);
+  }, [shell, step]);
 
   const spot = step > 0 ? spots[step - 1] : undefined;
   const last = step >= spots.length;

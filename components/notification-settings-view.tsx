@@ -185,7 +185,7 @@ export function NotificationSettingsView({
         ) : deviceState === "unsupported" ? (
           <Notice tone="amber">{t("inbox.settings.unsupported")}</Notice>
         ) : deviceState === "denied" ? (
-          <Notice tone="red">{t("inbox.settings.permissionDenied")}</Notice>
+          <Notice tone="warn">{t("inbox.settings.permissionDenied")}</Notice>
         ) : deviceState === "checking" ? (
           <p className="text-sm text-mute">{t("inbox.settings.checking")}</p>
         ) : (
