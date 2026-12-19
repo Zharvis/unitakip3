@@ -11,6 +11,7 @@ import {
   parsePlanEditorValues,
   planEditorDayTime,
   planHref,
+  latestPlanOption,
   latestRound,
   publishedHref,
   publishedNotifiedCount,
@@ -345,6 +346,17 @@ describe("latestRound", () => {
     ["nothing before the first publish", [], null],
   ])("is %s", (_, rounds, expected) => {
     expect(latestRound(rounds)?.roundNumber ?? null).toBe(expected);
+  });
+});
+
+describe("latestPlanOption", () => {
+  it("offers the latest plan by its id and round title, or nothing", () => {
+    const formatDate = (iso: string) => iso.slice(0, 10);
+    expect(latestPlanOption({ roundNumber: 3, plan: planMeta(9, "active", "Spring") }, formatDate)).toEqual({
+      id: 9,
+      label: "Spring (#3)",
+    });
+    expect(latestPlanOption(null, formatDate)).toBeNull();
   });
 });
 

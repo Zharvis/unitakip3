@@ -1382,7 +1382,7 @@
       "planUpdated": "Updated {date}",
       "noPlan": "There's no active duty plan right now.",
       "noOwnDuty": "You have no duty in this plan.",
-      "ownLabel": "{count, plural, one {Your duty} other {Your duties}}",
+      "ownLabel": "{count, plural, one {Your duty} other {Your duties}}:",
       "withPartners": "(with {names})",
       "nobodyAssigned": "Nobody assigned",
       "you": "You"
@@ -1435,7 +1435,7 @@
       "continueDraft": "Continue draft",
       "noActive": "No active plan",
       "noActiveNote": "Students see no duties right now. The latest plan is shown below.",
-      "startNewRound": "Start new plan",
+      "startNewPlan": "Start new plan",
       "startEmpty": "Empty plan",
       "startFromLatest": "From the last plan: {plan}",
       "noActiveTypes": "No active duty types exist yet."
@@ -1580,6 +1580,7 @@
     },
     "planned": {
       "title": "Scheduled publishing",
+      "detailTitle": "Scheduled plan",
       "empty": "Nothing is scheduled. Schedule the draft to have it publish itself later.",
       "label": "Scheduled · {time}",
       "meta": "Publishes {time} · scheduled by {name}",

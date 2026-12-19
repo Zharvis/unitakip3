@@ -17,7 +17,7 @@ const { sent, recorder } = vi.hoisted(() => {
   };
   return { sent, recorder };
 });
-vi.mock("../actions", () => ({
+vi.mock("../../actions", () => ({
   publishPlannedRoundNowAction: recorder("publishNow"),
   unschedulePlannedRoundAction: recorder("unschedule"),
   deletePlannedRoundAction: recorder("delete"),

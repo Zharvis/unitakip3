@@ -11,10 +11,10 @@ import { getI18n, pageTitle } from "@/lib/i18n/server";
 import * as catalog from "@/modules/duties/duty-types";
 import * as plans from "@/modules/duties/plans";
 import { planHref } from "@/modules/duties/plans-model";
-import { ArchivedPlanView } from "../../[id]/archived-plan-view";
-import { PlannedRoundActions } from "../../[id]/planned-round-actions";
+import { PlanReadout } from "../../plan-readout";
+import { PlannedRoundActions } from "./planned-round-actions";
 
-export const generateMetadata = pageTitle("duties.archive.detailTitle");
+export const generateMetadata = pageTitle("duties.planned.detailTitle");
 
 type Props = PageProps<"/[lang]/duties/draft/[id]">;
 
@@ -111,7 +111,7 @@ async function PlannedRoundSection({
         </div>
       </Card>
 
-      <ArchivedPlanView dutyTypes={dutyTypes} assignments={assignments} students={students} groups={groups} />
+      <PlanReadout dutyTypes={dutyTypes} assignments={assignments} students={students} groups={groups} />
     </div>
   );
 }

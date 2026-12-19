@@ -1382,7 +1382,7 @@
       "planUpdated": "{date} tarihinde güncellendi",
       "noPlan": "Şu anda aktif bir temizlik planı yok.",
       "noOwnDuty": "Bu planda size atanmış bir temizlik yok.",
-      "ownLabel": "{count, plural, one {Temizliğiniz} other {Temizlikleriniz}}",
+      "ownLabel": "{count, plural, one {Temizliğiniz} other {Temizlikleriniz}}:",
       "withPartners": "({names} ile)",
       "nobodyAssigned": "Kimse atanmadı",
       "you": "Siz"
@@ -1435,7 +1435,7 @@
       "continueDraft": "Taslağa devam et",
       "noActive": "Aktif plan yok",
       "noActiveNote": "Talebeler şu anda hiçbir temizlik görmüyor. Aşağıda en son plan gösteriliyor.",
-      "startNewRound": "Yeni plan başlat",
+      "startNewPlan": "Yeni plan başlat",
       "startEmpty": "Boş plan",
       "startFromLatest": "Son plandan: {plan}",
       "noActiveTypes": "Henüz aktif temizlik türü yok."
@@ -1580,6 +1580,7 @@
     },
     "planned": {
       "title": "Planlanmış yayım",
+      "detailTitle": "Planlanmış plan",
       "empty": "Planlanmış yayım yok. Taslağı daha sonra kendiliğinden yayımlanması için planlayın.",
       "label": "Planlandı · {time}",
       "meta": "{time} tarihinde yayımlanacak · planlayan: {name}",

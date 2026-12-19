@@ -24,6 +24,7 @@ import {
   isFairnessWindow,
   parsePlanEditorValues,
   pastRoundPublishedAt,
+  planHref,
   publishedHref,
   type DutyAssignment,
   type FairnessWindow,
@@ -161,7 +162,7 @@ export async function recordPastRoundAction(values: PlanEditorValues): Promise<A
     }));
   });
   if (res?.error) return res;
-  redirect(`/duties/archive/${publicId}`);
+  redirect(planHref({ status: "archived", publicId }));
 }
 
 /**
@@ -193,7 +194,7 @@ export async function editArchivedPlanAction(
     publicId = await plans.planPublicId(supabase, validPlanId);
   });
   if (res?.error) return res;
-  redirect(`/duties/archive/${publicId}`);
+  redirect(planHref({ status: "archived", publicId }));
 }
 
 /**
@@ -320,5 +321,5 @@ export async function editPlannedRoundAction(
     publicId = await plans.planPublicId(supabase, validPlanId);
   });
   if (res?.error) return res;
-  redirect(`/duties/${publicId}`); // PlanRedirect sends it to its Scheduled or archived page
+  redirect(planHref({ status: "planned", publicId }));
 }

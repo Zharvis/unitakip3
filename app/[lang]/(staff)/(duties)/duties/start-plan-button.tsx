@@ -9,10 +9,8 @@ import { Dialog } from "@/components/ui/dialog";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/ui/menu";
 import { callAction } from "@/lib/call-action";
 import { useI18n } from "@/lib/i18n/client";
+import type { LatestPlan } from "@/modules/duties/plans-model";
 import { startDraft } from "./actions";
-
-/** The most recent published plan (the active one, else the newest archived), offered as a start. */
-export type LatestPlan = { id: number; label: string };
 
 /** Starts a draft (a copy of the given plan, when one is given) and opens it; a failure shows as a toast. */
 function useStartPlan() {
@@ -38,19 +36,19 @@ function useStartPlan() {
 
 /**
  * Start new plan: a menu of an empty plan or a copy of the most recent plan (`latest`), or, with
- * no plan published yet, a button that starts an empty one. `className` hides it on a phone where
- * `StartPlanPageAction` stands in.
+ * no plan published yet, a button that starts an empty one. On the Duties page on a phone,
+ * `StartPlanPageAction` stands in for it.
  */
-export function StartPlanMenu({ latest, className }: { latest: LatestPlan | null; className?: string }) {
+export function StartPlanMenu({ latest }: { latest: LatestPlan | null }) {
   const { t } = useI18n();
   const { pending, onStart, toast, clearToast } = useStartPlan();
   return (
     <>
       {latest ? (
         <Menu onAction={(value) => onStart(value === "latest" ? latest.id : undefined)}>
-          <MenuTrigger variant="primary" disabled={pending} className={`group ${className ?? ""}`}>
+          <MenuTrigger variant="primary" disabled={pending} className="group">
             <Plus aria-hidden />
-            <span>{t("duties.active.startNewRound")}</span>
+            <span>{t("duties.active.startNewPlan")}</span>
             <ChevronDown aria-hidden className="!size-3.5 transition-transform group-data-open:rotate-180" />
           </MenuTrigger>
           <MenuContent>
@@ -65,9 +63,9 @@ export function StartPlanMenu({ latest, className }: { latest: LatestPlan | null
           </MenuContent>
         </Menu>
       ) : (
-        <Button variant="primary" className={className} disabled={pending} onClick={() => onStart()}>
+        <Button variant="primary" disabled={pending} onClick={() => onStart()}>
           <Plus aria-hidden />
-          {t("duties.active.startNewRound")}
+          {t("duties.active.startNewPlan")}
         </Button>
       )}
       <Toast toast={toast} onClose={clearToast} />
@@ -86,8 +84,8 @@ export function StartPlanPageAction({ latest }: { latest: LatestPlan | null }) {
   const { onStart, toast, clearToast } = useStartPlan();
   const [choosing, setChoosing] = useState(false);
   usePageAction({
-    key: "round",
-    label: t("duties.active.startNewRound"),
+    key: "plan",
+    label: t("duties.active.startNewPlan"),
     icon: <Plus />,
     order: 0,
     run: () => (latest ? setChoosing(true) : onStart()),
@@ -99,7 +97,7 @@ export function StartPlanPageAction({ latest }: { latest: LatestPlan | null }) {
   return (
     <>
       {choosing && latest && (
-        <Dialog title={t("duties.active.startNewRound")} onClose={() => setChoosing(false)} swipeToClose>
+        <Dialog title={t("duties.active.startNewPlan")} onClose={() => setChoosing(false)} swipeToClose>
           <div className="flex flex-col gap-2">
             <Button variant="secondary" className="justify-start" onClick={() => choose()}>
               <FilePlus aria-hidden />

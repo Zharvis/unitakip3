@@ -678,6 +678,41 @@ export async function publishedRounds(
 }
 
 /**
+ * The most recent published plan (the active one, else the newest archived) with its round number,
+ * without any assignments: enough to offer it as a new plan's start. Null when none is published
+ * (or the caller is not Staff).
+ */
+export async function latestPublishedRound(
+  supabase: Supabase,
+): Promise<Pick<PublishedRound, "plan" | "roundNumber"> | null> {
+  let plan = await planMetaByStatus(supabase, "active");
+  if (!plan) {
+    const { data } = check(
+      await supabase
+        .from("duty_plans")
+        .select(PLAN_SELECT)
+        .eq("status", "archived")
+        .order("published_at", { ascending: false })
+        .order("id", { ascending: false })
+        .limit(1)
+        .maybeSingle(),
+    );
+    plan = data ? mapPlan(data as PlanRow) : null;
+  }
+  if (!plan?.publishedAt) return null;
+  // Its round number counts the published plans up to it, in `publishedRounds`' order.
+  const at = `"${plan.publishedAt}"`;
+  const { count } = check(
+    await supabase
+      .from("duty_plans")
+      .select("id", { count: "exact", head: true })
+      .in("status", ["active", "archived"])
+      .or(`published_at.lt.${at},and(published_at.eq.${at},id.lte.${plan.id})`),
+  );
+  return { plan, roundNumber: count ?? 1 };
+}
+
+/**
  * Everything the Draft editor reads: the open draft Duty plan with its assignments, the published
  * rounds, and every Student either names. That includes a Student made inactive after being
  * assigned in the draft, so the editor can show (and clear) the assignment that blocks publish.
@@ -883,12 +918,19 @@ export type PlannedRoundDetails = {
   students: DutyPlanStudent[];
 };
 
-/** Planned rounds in publish-time order with their assignments and the Students they name. */
+/**
+ * Planned rounds in publish-time order with their assignments and the Students they name. Read
+ * once per render for a client and page size: the Taslak page's draft and its Scheduled
+ * publishing section both use them.
+ */
 export async function plannedRoundDetails(
   supabase: Supabase,
   options: { pageSize?: number } = {},
 ): Promise<PlannedRoundDetails> {
-  const pageSize = normalizePageSize(options.pageSize);
+  return cachedPlannedRoundDetails(supabase, normalizePageSize(options.pageSize));
+}
+
+const cachedPlannedRoundDetails = cache(async (supabase: Supabase, pageSize: number): Promise<PlannedRoundDetails> => {
   const metas = await plannedRounds(supabase);
   if (metas.length === 0) return { planned: [], students: [] };
   const byPlan = await fetchAssignmentsByPlanIds(supabase, metas.map((p) => p.id), pageSize);
@@ -899,7 +941,7 @@ export async function plannedRoundDetails(
     pageSize,
   );
   return { planned, students };
-}
+});
 
 /** One Planned round by its URL `public_id`, with assignments and Students; null otherwise. */
 export async function plannedRoundByPublicId(

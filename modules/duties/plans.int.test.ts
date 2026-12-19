@@ -6,6 +6,7 @@ import { setupFixtures, signIn, uniqueDutyTypeCode, uniqueName, type UserClient 
 import { UserError } from "@/lib/action";
 import * as catalog from "@/modules/duties/duty-types";
 import * as plans from "@/modules/duties/plans";
+import { latestRound } from "@/modules/duties/plans-model";
 
 const fx = setupFixtures();
 const madeDutyTypes: number[] = [];
@@ -513,6 +514,45 @@ describe("Duty plans DAL lifecycle", () => {
     expect(workspace?.students.some((s) => s.id === inactiveId)).toBe(false);
 
     expect(await plans.draftWorkspace(studentClient)).toBeNull();
+  });
+
+  test("latestPublishedRound is the active plan, else the newest archived one, with its round number", async () => {
+    // The same plan and number as `latestRound` over every published round.
+    const fromAllRounds = async () => {
+      const latest = latestRound((await plans.publishedRounds(staff1)).rounds);
+      return latest ? { id: latest.plan.id, roundNumber: latest.roundNumber } : null;
+    };
+    const latest = async () => {
+      const round = await plans.latestPublishedRound(staff1);
+      return round ? { id: round.plan.id, roundNumber: round.roundNumber } : null;
+    };
+    const kitchen = await newDutyType("Kitchen latest");
+    const now = Date.now();
+    const past = async (title: string, minutesAgo: number) => {
+      const { id } = await plans.recordPastRound(staff1, {
+        title,
+        publishedAt: new Date(now - minutesAgo * 60_000).toISOString(),
+        assignments: [{ studentId: benId, dutyTypeId: kitchen }],
+      });
+      madePlans.push(id);
+      return id;
+    };
+    expect(await latest()).toEqual(await fromAllRounds());
+
+    await past("Older", 30);
+    const newer = await past("Newer", 20);
+    expect((await latest())?.id).toBe(newer);
+    expect(await latest()).toEqual(await fromAllRounds());
+
+    const live = await plans.createDutyPlanDraft(staff1, { title: "Live" });
+    madePlans.push(live);
+    await plans.setDraftStudentDuties(staff1, live, adaId, [kitchen]);
+    await plans.publishDutyPlanDraft(staff1);
+    await past("Oldest", 60);
+    expect(await plans.latestPublishedRound(staff1)).toMatchObject({ plan: { id: live, status: "active", title: "Live" } });
+    expect(await latest()).toEqual(await fromAllRounds());
+
+    expect(await plans.latestPublishedRound(studentClient)).toBeNull();
   });
 
   test("draftPlanMeta and activePlanMeta read the open draft's and the active plan's metadata, and nothing for Student accounts", async () => {

@@ -1382,7 +1382,7 @@
       "planUpdated": "Aktualisiert am {date}",
       "noPlan": "Derzeit gibt es keinen aktiven Dienstplan.",
       "noOwnDuty": "Du hast in diesem Plan keinen Dienst.",
-      "ownLabel": "{count, plural, one {Dein Dienst} other {Deine Dienste}}",
+      "ownLabel": "{count, plural, one {Dein Dienst} other {Deine Dienste}}:",
       "withPartners": "(mit {names})",
       "nobodyAssigned": "Niemand eingeteilt",
       "you": "Du"
@@ -1435,7 +1435,7 @@
       "continueDraft": "Entwurf fortsetzen",
       "noActive": "Kein aktiver Plan",
       "noActiveNote": "Studierende sehen gerade keine Dienste. Unten steht der letzte Plan.",
-      "startNewRound": "Neuen Plan starten",
+      "startNewPlan": "Neuen Plan starten",
       "startEmpty": "Leerer Plan",
       "startFromLatest": "Aus dem letzten Plan: {plan}",
       "noActiveTypes": "Es gibt noch keine aktiven Dienstarten."
@@ -1580,6 +1580,7 @@
     },
     "planned": {
       "title": "Geplante Veröffentlichung",
+      "detailTitle": "Geplanter Plan",
       "empty": "Nichts geplant. Plane den Entwurf, damit er sich später selbst veröffentlicht.",
       "label": "Geplant · {time}",
       "meta": "Wird {time} veröffentlicht · geplant von {name}",

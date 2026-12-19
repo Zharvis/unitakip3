@@ -47,14 +47,14 @@ async function DutiesContent() {
         <p className="text-sm text-ink">{t("duties.my.noOwnDuty")}</p>
       ) : (
         <p className="text-sm text-ink">
-          <span className="font-bold">{t("duties.my.ownLabel", { count: ownDuties.length })}:</span>{" "}
+          <span className="font-bold">{t("duties.my.ownLabel", { count: ownDuties.length })}</span>{" "}
           {f.list(
             ownDuties.map((duty) => (
               <span key={duty.dutyTypeId}>
                 <a href={`#${dutyCardId(duty.dutyTypeId)}`} className="font-semibold text-pine-link hover:underline">
                   {duty.dutyName}
                 </a>
-                {duty.partners.length > 0 && <> {t("duties.my.withPartners", { names: duty.partners.join(", ") })}</>}
+                {duty.partners.length > 0 && <> {t("duties.my.withPartners", { names: f.list(duty.partners) })}</>}
               </span>
             )),
           )}
