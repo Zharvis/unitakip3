@@ -203,7 +203,7 @@ export function CurrentRoundView({
       </div>
 
       {/* The screen readout, then the sheet that only paper shows. */}
-      <div data-duties-print-sheet className="duties-print-sheet flex flex-col gap-3">
+      <div data-duties-print-sheet className="flex flex-col gap-3">
         <div className="flex flex-col gap-3 print:hidden">
         <div
           className={`${headingPrintOnly ? "hidden" : "flex"} flex-wrap items-baseline justify-between gap-x-3 gap-y-1 px-1`}

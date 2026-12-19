@@ -12,17 +12,17 @@ import { groupByDutyArea } from "@/modules/duties/duty-order";
 import type { DutyType } from "@/modules/duties/duty-types-validation";
 import type { DutyAssignment, DutyPlanStudent } from "@/modules/duties/plans-model";
 import { projectRoundReadout } from "@/modules/duties/workspace-model";
-import { DutiesGroupFilter } from "../duties-toolbar";
-import { useDutiesLocale } from "../use-duties-workspace";
+import { DutiesGroupFilter } from "./duties-toolbar";
+import { useDutiesLocale } from "./use-duties-workspace";
 
 type Tab = "byDuty" | "byStudent";
 
 /**
- * Interactive read-only viewer for one archived or Scheduled Duty plan (`/duties/archive/[id]`, `/duties/[id]`), switching between
+ * Interactive read-only viewer for one archived or Scheduled Duty plan (`/duties/archive/[id]`, `/duties/draft/[id]`), switching between
  * By Duty and By Student (with Group/Club filter and name search). Preserves retired Duty types
  * with a "Retired" badge and flags deactivated Students as "Inactive".
  */
-export function ArchivedPlanView({
+export function PlanReadout({
   dutyTypes,
   assignments,
   students,

@@ -150,9 +150,9 @@ test.each(["By duty", "By student"])(
     const body = printOnly("[data-print-body]");
     if (view === "By duty") {
       expect(body.textContent).toMatch(/House.*Yard/);
-      expect(body.textContent).toContain("Ada Lovelace, Alan Turing");
+      expect(body.textContent).toContain("Ada Lovelace and Alan Turing");
     } else {
-      expect(body.textContent).toContain("Alan TuringK, H");
+      expect(body.textContent).toContain("Alan TuringK and H");
     }
     expect(body.textContent).not.toMatch(/ ,/);
   },

@@ -9,10 +9,10 @@ import { getGroups } from "@/lib/groups";
 import { getI18n, pageTitle } from "@/lib/i18n/server";
 import * as catalog from "@/modules/duties/duty-types";
 import * as plans from "@/modules/duties/plans";
-import { formatRoundTitle, latestRound, publishedNotifiedCount } from "@/modules/duties/plans-model";
+import { formatRoundTitle, latestPlanOption, latestRound, publishedNotifiedCount } from "@/modules/duties/plans-model";
 import { ArchiveCard } from "@/modules/duties/archive-card";
 import { PlannedCard } from "@/modules/duties/planned-card";
-import { StartPlanMenu, StartPlanPageAction, type LatestPlan } from "./start-round-button";
+import { StartPlanMenu, StartPlanPageAction } from "./start-plan-button";
 import { DutiesWorkspace } from "./duties-workspace";
 import { PublishedToast } from "./published-toast";
 import { DUTY_TYPES_HREF } from "@/modules/duties/links";
@@ -66,10 +66,7 @@ async function DutiesSection() {
     ? formatRoundTitle(activeRound.plan, activeRound.roundNumber, f.date, f.number)
     : null;
   // A new plan may start from the most recent one, active or (with none active) archived.
-  const latest = latestRound(rounds);
-  const latestPlan: LatestPlan | null = latest
-    ? { id: latest.plan.id, label: formatRoundTitle(latest.plan, latest.roundNumber, f.date, f.number) }
-    : null;
+  const latestPlan = latestPlanOption(latestRound(rounds), f.date, f.number);
 
   return (
     <div className="flex flex-col gap-4">
@@ -77,7 +74,7 @@ async function DutiesSection() {
       <PageActions
         actions={[
           ...(draft
-            ? [{ key: "round", label: t("duties.active.continueDraft"), icon: <FileEdit />, order: 0, href: "/duties/draft" }]
+            ? [{ key: "plan", label: t("duties.active.continueDraft"), icon: <FileEdit />, order: 0, href: "/duties/draft" }]
             : []),
           { key: "archive", label: t("duties.nav.archive"), icon: <Archive />, order: 1, href: "/duties/archive" },
         ]}

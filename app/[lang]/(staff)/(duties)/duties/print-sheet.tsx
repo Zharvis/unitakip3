@@ -44,7 +44,7 @@ export function PrintSheet({
       ? t("duties.currentRound.draftPreviewMeta")
       : t("duties.printSheet.validFrom", { date: f.date(round.plan.publishedAt) });
 
-  // Plain text joined with ", ": no stray space before a comma.
+  // Plain text, joined with f.list: no stray space before a comma.
   const name = (s: DutyPlanStudent) =>
     s.isActive ? formatFullName(s) : `${formatFullName(s)} (${t("duties.badges.inactive")})`;
 
@@ -80,7 +80,7 @@ export function PrintSheet({
                           <span className="block">
                             {row.assignees.length === 0
                               ? t("duties.currentRound.noAssignees")
-                              : row.assignees.map(name).join(", ")}
+                              : f.list(row.assignees.map(name))}
                           </span>
                         </span>
                       </li>
@@ -106,7 +106,7 @@ export function PrintSheet({
                     <li key={row.student.id} className="flex justify-between gap-2 break-inside-avoid">
                       <span className="min-w-0">{name(row.student)}</span>
                       <span className="shrink-0 font-bold text-ink-strong">
-                        {row.isEmpty ? "-" : row.duties.map((d) => d.code).join(", ")}
+                        {row.isEmpty ? "-" : f.list(row.duties.map((d) => d.code))}
                       </span>
                     </li>
                   ))}

@@ -8,10 +8,10 @@ import { getGroups } from "@/lib/groups";
 import { getI18n, pageTitle } from "@/lib/i18n/server";
 import * as catalog from "@/modules/duties/duty-types";
 import * as plans from "@/modules/duties/plans";
-import { formatRoundTitle, latestRound, withStudents } from "@/modules/duties/plans-model";
+import { latestPlanOption, withStudents } from "@/modules/duties/plans-model";
 import * as cycles from "@/lib/cycles-server";
 import { localDayKey } from "@/lib/time";
-import { StartPlanMenu } from "../start-round-button";
+import { StartPlanMenu } from "../start-plan-button";
 import { DraftEditor } from "./draft-editor";
 import { PlannedSection } from "./planned-section";
 
@@ -65,18 +65,12 @@ async function DraftSection() {
 
   if (!workspace) {
     // A new plan may start from the most recent one, active or (with none active) archived.
-    const latest = latestRound((await plans.publishedRounds(supabase)).rounds);
+    const latest = await plans.latestPublishedRound(supabase);
     return (
       <Card>
         <Empty>{t("duties.draft.noOpenDraft")}</Empty>
         <div className="mt-4 flex flex-wrap items-center gap-2">
-          <StartPlanMenu
-            latest={
-              latest
-                ? { id: latest.plan.id, label: formatRoundTitle(latest.plan, latest.roundNumber, f.date, f.number) }
-                : null
-            }
-          />
+          <StartPlanMenu latest={latestPlanOption(latest, f.date, f.number)} />
         </div>
       </Card>
     );

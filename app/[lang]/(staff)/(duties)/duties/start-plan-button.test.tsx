@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, test, vi } from "vitest";
 import { FloatingActionButton, PageActionsProvider } from "@/components/page-actions";
 import type { ActionState } from "@/lib/action";
-import { StartPlanMenu, StartPlanPageAction } from "./start-round-button";
+import { StartPlanMenu, StartPlanPageAction } from "./start-plan-button";
 
 vi.mock("@/lib/i18n/client", async () => {
   const { testI18n } = await import("@/test/i18n");

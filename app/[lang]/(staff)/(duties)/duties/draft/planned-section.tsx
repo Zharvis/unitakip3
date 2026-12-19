@@ -7,7 +7,7 @@ import { planHref } from "@/modules/duties/plans-model";
 
 /**
  * The Taslak page's Scheduled publishing section (`#planned`, ADR 0018): every Scheduled plan in
- * publish-time order, each opening at `/duties/<publicId>`. The old `/duties/planned` redirects here.
+ * publish-time order, each opening at `/duties/draft/<publicId>`. The old `/duties/planned` redirects here.
  */
 export async function PlannedSection() {
   const [{ supabase }, { t, f }] = await Promise.all([requireStaff(), getI18n()]);

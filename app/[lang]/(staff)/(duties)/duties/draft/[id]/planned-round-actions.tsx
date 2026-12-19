@@ -11,7 +11,7 @@ import {
   deletePlannedRoundAction,
   publishPlannedRoundNowAction,
   unschedulePlannedRoundAction,
-} from "../actions";
+} from "../../actions";
 
 type Ask = "publish" | "unschedule" | "delete";
 

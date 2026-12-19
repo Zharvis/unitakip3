@@ -13,7 +13,7 @@ import * as catalog from "@/modules/duties/duty-types";
 import * as plans from "@/modules/duties/plans";
 import { formatRoundTitle, planHref } from "@/modules/duties/plans-model";
 import { startDraft } from "../../actions";
-import { ArchivedPlanView } from "../../[id]/archived-plan-view";
+import { PlanReadout } from "../../plan-readout";
 import { DeletePlanButton } from "./delete-plan-button";
 
 export const generateMetadata = pageTitle("duties.archive.detailTitle");
@@ -124,7 +124,7 @@ async function PlanSection({ params }: Pick<Props, "params">) {
         </div>
       </Card>
 
-      <ArchivedPlanView
+      <PlanReadout
         dutyTypes={allTypes}
         assignments={archived.assignments}
         students={archived.students}

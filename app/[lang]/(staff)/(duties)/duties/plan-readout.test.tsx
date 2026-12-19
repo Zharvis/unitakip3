@@ -2,7 +2,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, test, vi } from "vitest";
 import type { DutyType } from "@/modules/duties/duty-types-validation";
-import { ArchivedPlanView } from "./archived-plan-view";
+import { PlanReadout } from "./plan-readout";
 
 vi.mock("@/lib/i18n/client", async () => {
   const { testI18n } = await import("@/test/i18n");
@@ -24,7 +24,7 @@ const student = (id: number, firstName: string) => ({ id, firstName, lastName: "
 
 function setup() {
   render(
-    <ArchivedPlanView
+    <PlanReadout
       dutyTypes={[KITCHEN]}
       assignments={[
         { dutyTypeId: 1, studentId: 1 },

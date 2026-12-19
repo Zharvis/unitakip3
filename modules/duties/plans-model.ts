@@ -356,6 +356,20 @@ export function latestRound<R extends Pick<PublishedRound, "plan">>(rounds: read
   return rounds.find((r) => r.plan.status === "active") ?? rounds.at(-1) ?? null;
 }
 
+/** The most recent published plan (the active one, else the newest archived), offered as a new plan's start. */
+export type LatestPlan = { id: number; label: string };
+
+/** `latest` (see `latestRound`) as the Start new plan menu offers it: by id and round title. */
+export function latestPlanOption(
+  latest: Pick<PublishedRound, "plan" | "roundNumber"> | null,
+  formatDate: (iso: string) => string,
+  formatNumber: (n: number) => string = String,
+): LatestPlan | null {
+  return latest
+    ? { id: latest.plan.id, label: formatRoundTitle(latest.plan, latest.roundNumber, formatDate, formatNumber) }
+    : null;
+}
+
 /**
  * Where a plan opens, under the menu entry it belongs to: the active plan on the Duties page, an
  * archived plan in the Archive, a Scheduled plan beside the Draft (ADR 0018) and the draft itself.
