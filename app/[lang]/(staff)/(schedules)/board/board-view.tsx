@@ -492,7 +492,7 @@ function TimeControls({
         </p>
       </div>
       {/* Pressed while live; pressing it again changes nothing. */}
-      <Toggle pressed={isLive} onPressedChange={() => travel.goLive()} className={isLive ? btn.primary : btn.secondary}>
+      <Toggle pressed={isLive} onPressedChange={() => travel.goLive()} className={isLive ? btn.current : btn.secondary}>
         {/* The pulse means "current"; a stale live board stops pulsing. */}
         <span
           className={`size-2 rounded-full ${isLive ? (stale ? "bg-live" : "bg-live motion-safe:animate-pulse") : "bg-faint"}`}

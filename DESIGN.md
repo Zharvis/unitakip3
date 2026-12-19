@@ -393,8 +393,9 @@ All shared pieces live in `components/ui/` (`index.tsx`: `btn`, `input`, `label`
 
 ### Buttons
 Pills in the Action style (0.875rem, 600), 6px by 14px, icon gap 6px, icons fixed at 16px. Background, colour and shadow transitions only. Disabled: 50% opacity and a not-allowed cursor.
-- **Primary:** Pine fill, On Pine text, Pine Hover on hover. One per view, for the main action. The board's "Now" button is primary while live, secondary otherwise.
+- **Primary:** Pine fill, On Pine text, Pine Hover on hover. One per view, for the main action.
 - **Secondary:** Surface with the Card shadow and no border, Ink text; the Lift shadow on hover.
+- **Current:** Ink Strong fill, Surface text. A selection rather than an action: the chosen tab of a few links (a student's tabs, This week / Next week) or a pressed toggle (the board's "Now" while live, a roll call's Edit), so it never takes Pine.
 - **Ghost:** no fill, Mute text; Sunken fill and Ink text on hover. Shell actions (admin, sign out) and low-weight actions. **Ghost icon** is the same at 6px horizontal padding for icon-only controls (edit a row, close a dialog); give it a `title`.
 - **Danger:** no fill, Danger text, Danger Wash on hover. **Danger icon** is the same at 6px horizontal padding for remove-row buttons; give it a `title`.
 - **Back link:** a 600-weight Mute text link with an arrow above detail pages; Ink and underline on hover.

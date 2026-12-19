@@ -13,7 +13,7 @@ export async function DevEmailSignIn() {
   const { t } = await getI18n();
   return (
     <div className="mt-6 border-t border-dashed border-mute/30 pt-6">
-      <p className="mb-3 text-xs font-bold uppercase tracking-wide text-warn">{t("login.dev.heading")}</p>
+      <p className="mb-3 text-xs font-bold text-warn">{t("login.dev.heading")}</p>
       <ActionForm action={signInWithPasswordDev} className="flex flex-col gap-2">
         {devLogins.map((l) => (
           <SubmitButton key={l.key} name="login" value={l.key} variant="secondary" className="h-10 w-full text-sm">

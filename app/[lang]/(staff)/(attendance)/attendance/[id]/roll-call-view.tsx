@@ -409,7 +409,7 @@ export function RollCallView({
                 <Badge>{t("attendance.take.savedAt", { time: f.dateTime(rollCall.savedAt!) })}</Badge>
                 {!readOnly && (
                   <Tip label={t("attendance.take.editHint")} describe>
-                    <Toggle pressed={editing} onPressedChange={setEditing} className={editing ? btn.primary : btn.secondary}>
+                    <Toggle pressed={editing} onPressedChange={setEditing} className={editing ? btn.current : btn.secondary}>
                       <Pencil aria-hidden />
                       {t("attendance.take.edit")}
                     </Toggle>

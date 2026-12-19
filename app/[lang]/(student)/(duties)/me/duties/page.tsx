@@ -71,7 +71,7 @@ async function DutiesContent() {
 
       {areas.map((area) => (
         <section key={area.areaId} aria-labelledby={`duty-area-${area.areaId}`} className="flex flex-col gap-3">
-          <h2 id={`duty-area-${area.areaId}`} className="text-sm font-bold tracking-wide text-mute uppercase">
+          <h2 id={`duty-area-${area.areaId}`} className="text-base font-bold text-ink-strong">
             {area.areaName}
           </h2>
           {area.duties.map((duty) => (

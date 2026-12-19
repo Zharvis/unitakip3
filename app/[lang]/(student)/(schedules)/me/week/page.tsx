@@ -157,7 +157,7 @@ async function MyWeek({ searchParams }: Pick<Props, "searchParams">) {
                 key={w}
                 href={w === "this" ? "/me/week" : "/me/week?week=next"}
                 aria-current={w === shown ? "page" : undefined}
-                className={w === shown ? btn.primary : btn.ghost}
+                className={w === shown ? btn.current : btn.ghost}
               >
                 {t(w === "this" ? "myWeek.week" : "myWeek.nextWeek")}
               </Link>

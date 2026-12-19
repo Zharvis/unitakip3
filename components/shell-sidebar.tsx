@@ -66,7 +66,7 @@ export function SidebarTree({ areas, onNavigate }: { areas: readonly NavArea[]; 
           <SidebarLink key={area.id} item={area} onNavigate={onNavigate} />
         ) : (
           <section key={area.id} aria-labelledby={`nav-area-${area.id}`} className="mt-4">
-            <h2 id={`nav-area-${area.id}`} className="px-3 pb-1 text-[0.6875rem] font-bold tracking-wider text-mute uppercase">
+            <h2 id={`nav-area-${area.id}`} className="px-3 pb-1 text-xs font-bold text-mute">
               {t(area.label)}
             </h2>
             <ul className="flex flex-col gap-px">
