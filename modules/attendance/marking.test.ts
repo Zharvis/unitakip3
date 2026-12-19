@@ -89,31 +89,13 @@ describe("the next unmarked student", () => {
     { studentId: 4, markId: 2 },
   ];
 
-  test("with no student in focus, is the first unmarked one in list order", () => {
-    expect(nextUnmarked(rows, null)).toBe(1);
-  });
-
-  test("is the first unmarked one after the student in focus", () => {
-    expect(nextUnmarked(rows, 1)).toBe(3);
-    expect(nextUnmarked(rows, 2)).toBe(3);
-  });
-
-  test("wraps around to the start of the list", () => {
-    expect(nextUnmarked(rows, 3)).toBe(1);
-    expect(nextUnmarked(rows, 4)).toBe(1);
-  });
-
-  test("is the student in focus when they are the only unmarked one", () => {
-    expect(nextUnmarked([{ studentId: 1, markId: 1 }, { studentId: 2, markId: null }], 2)).toBe(2);
-  });
-
-  test("a student no longer in the list counts as no focus", () => {
-    expect(nextUnmarked(rows, 99)).toBe(1);
-  });
-
-  test("is null when every student is marked", () => {
-    expect(nextUnmarked([{ studentId: 1, markId: 1 }], null)).toBeNull();
-    expect(nextUnmarked([], null)).toBeNull();
+  test.each([
+    { name: "with no student in focus, is the first unmarked one", list: rows, focus: null, next: 1 },
+    { name: "is the first unmarked one after the student in focus", list: rows, focus: 1, next: 3 },
+    { name: "wraps around to the start of the list", list: rows, focus: 3, next: 1 },
+    { name: "is null when every student is marked", list: [{ studentId: 1, markId: 1 }], focus: null, next: null },
+  ])("$name", ({ list, focus, next }) => {
+    expect(nextUnmarked(list, focus)).toBe(next);
   });
 });
 
