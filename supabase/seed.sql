@@ -240,7 +240,7 @@ cross join (values
 -- ─────────────────────────────────────────────────────────────
 -- Attendance: extra marks with weights and links, titles, and four weeks of saved Roll calls
 -- (relative to today in Berlin time) plus one open Roll call, so the Report has data to show.
--- Present (1), absent (2) and excused (3) come from the migrations.
+-- Present (1, "Var"), absent (2, "Yok") and excused (3, "İzinli") come from the migrations.
 -- ─────────────────────────────────────────────────────────────
 insert into public.roll_call_marks (id, facility_id, name, code, color, weight, position) overriding system value
 select m.id, (select id from public.facilities order by id limit 1), m.name, m.code, m.color, m.weight, m.position

@@ -90,9 +90,9 @@ begin
   set name = pg_temp.unique_name('Leave'), code = 'e1'
   where facility_id = v_fac_raw and key = 'excused';
   insert into public.roll_call_marks (facility_id, name, code, position) values
-    (v_fac_raw, 'Present', 'p', 4),
-    (v_fac_raw, 'Absent',  'a', 5),
-    (v_fac_raw, 'Excused', 'e', 6);
+    (v_fac_raw, 'Var',    'p', 4),
+    (v_fac_raw, 'Yok',    'a', 5),
+    (v_fac_raw, 'İzinli', 'e', 6);
   perform public.attendance_seed_facility(v_fac_raw);
   perform pg_temp.assert_eq(
     (select count(*)::int from public.roll_call_marks where facility_id = v_fac_raw and key is not null),

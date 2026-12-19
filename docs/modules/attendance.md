@@ -48,6 +48,11 @@ selectable); untouched Roll calls under a suggestion don't count. A copy is neve
 
 ### Roll call mark
 
+Every Facility starts with the three seeded marks present, absent and excused, named **Var**,
+**Yok** and **İzinli** (codes `p`, `a`, `e`); admins can rename them like any other mark.
+Facilities created before #345 had them as Present, Absent and Excused; a migration renamed the
+ones still carrying those names and skipped any whose new name was already taken in the Facility.
+
 Each mark has a required short **code** (1–2 lowercase letters or digits, e.g. `e`, `u`, `kr`;
 unique, retired marks included; suggested from the name on creation, changeable), shown wherever the
 mark appears; only present and absent show an icon (✓ and ✗) instead. In a Roll call each student's

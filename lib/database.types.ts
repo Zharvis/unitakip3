@@ -2062,6 +2062,10 @@ export type Database = {
         }
         Returns: undefined
       }
+      attendance_rename_seeded_marks: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       attendance_seed_facility: {
         Args: { p_facility_id: number }
         Returns: undefined
