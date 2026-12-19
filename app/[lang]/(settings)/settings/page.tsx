@@ -5,7 +5,7 @@ import { SettingSummary, SettingsGroup, SettingsGroups } from "@/components/sett
 import { ListSkeleton } from "@/components/skeleton";
 import { ThemePicker } from "@/components/theme-picker";
 import { PageHeader } from "@/components/ui";
-import { hasAppAccess } from "@/lib/access";
+import { hasAppAccess, isFacilityAdminRole } from "@/lib/access";
 import { requireStudent, requireUser } from "@/lib/auth";
 import { getI18n, pageTitle } from "@/lib/i18n/server";
 import { buildNotificationSettingsGroups } from "@/lib/notifications";
@@ -47,6 +47,7 @@ async function Sections() {
         staff ? "staff" : "student",
         await listNotificationPreferences(supabase),
         i18n,
+        { facilityAdmin: isFacilityAdminRole(user.role) },
       );
 
   return (

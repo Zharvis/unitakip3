@@ -2,12 +2,9 @@
 import "server-only";
 import { UserError, throwFor } from "@/lib/action";
 import type { User } from "@/lib/auth";
-import { createNotificationSender } from "@/lib/notification-sender";
-import { USER_WAITING_KIND, USER_WAITING_LINK, coreNotifications, userWaitingSettleKey } from "@/lib/notifications";
+import { coreSender } from "@/lib/notification-sender";
+import { USER_WAITING_KIND, USER_WAITING_LINK, userWaitingSettleKey } from "@/lib/notifications";
 import type { Supabase } from "@/lib/supabase";
-
-/** The Core's own Notification sender, bound to `coreNotifications`. */
-const coreSender = createNotificationSender(coreNotifications);
 
 const JOIN_ERRORS = {
   P0429: "errors.facilityCodeRateLimit",

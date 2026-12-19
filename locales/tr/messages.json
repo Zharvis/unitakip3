@@ -618,7 +618,7 @@
     },
     "waitingNotification": {
       "label": "Onay bekleyen kullanıcı",
-      "description": "Biri kurum kodunu girip onay beklemeye başladığında (yalnızca Yurt yöneticileri).",
+      "description": "Biri kurum kodunu girip onay beklemeye başladığında.",
       "inboxTitle": "Onay bekleyen kullanıcı",
       "inboxBody": "{name} onayınızı bekliyor.",
       "pushTitle": "Onay bekleyen kullanıcı",

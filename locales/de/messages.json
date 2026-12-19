@@ -618,7 +618,7 @@
     },
     "waitingNotification": {
       "label": "Benutzer wartet auf Freigabe",
-      "description": "Wenn jemand den Einrichtungscode eingibt und auf Freigabe wartet (nur Einrichtungs-Admins).",
+      "description": "Wenn jemand den Einrichtungscode eingibt und auf Freigabe wartet.",
       "inboxTitle": "Benutzer wartet auf Freigabe",
       "inboxBody": "{name} wartet auf deine Freigabe.",
       "pushTitle": "Benutzer wartet auf Freigabe",

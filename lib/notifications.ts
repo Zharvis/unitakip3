@@ -125,6 +125,7 @@ export const ANNOUNCEMENT_POSTED_KIND = {
 export const USER_WAITING_KIND = {
   id: "user_waiting",
   shell: "staff",
+  adminOnly: true,
   label: "admin.waitingNotification.label",
   description: "admin.waitingNotification.description",
   pushEnabled: true,
@@ -199,7 +200,7 @@ export function effectivePushEnabled(
 }
 
 /**
- * Builds the role-filtered, Module-grouped list of per-kind push toggles for notification settings,
+ * Builds the role-filtered (admin-only kinds for Facility admins only), Module-grouped list of per-kind push toggles for notification settings,
  * resolving each kind's initial value from the User's overrides or the kind's manifest default.
  */
 export function buildNotificationSettingsGroups(
@@ -207,9 +208,10 @@ export function buildNotificationSettingsGroups(
   shell: Shell,
   overrides: readonly NotificationPreferenceOverride[],
   i18n: I18n,
+  { facilityAdmin = false }: { facilityAdmin?: boolean } = {},
 ): NotificationSettingGroupView[] {
   const prefMap = buildPreferenceMap(overrides);
-  return catalog.byModule(shell).map((group) => ({
+  return catalog.byModule(shell, { facilityAdmin }).map((group) => ({
     id: group.id,
     label: i18n.t(group.label),
     kinds: group.kinds.map((kind) => ({
@@ -289,11 +291,16 @@ export function notificationCatalog(core: NotificationSource, modules: readonly 
       return all.filter((k) => kindMatchesShell(k.shell, shell));
     },
 
-    /** Registered kinds targeting `shell`, grouped by owning Module (omitting empty Modules). */
-    byModule(shell: Shell): readonly NotificationModuleGroup[] {
+    /**
+     * Registered kinds targeting `shell`, grouped by owning Module (omitting empty Modules); the
+     * `adminOnly` ones only for a Facility admin.
+     */
+    byModule(shell: Shell, { facilityAdmin = false }: { facilityAdmin?: boolean } = {}): readonly NotificationModuleGroup[] {
       const groups: NotificationModuleGroup[] = [];
       for (const source of sources) {
-        const kinds = all.filter((k) => k.module === source.id && kindMatchesShell(k.shell, shell));
+        const kinds = all.filter(
+          (k) => k.module === source.id && kindMatchesShell(k.shell, shell) && (facilityAdmin || !k.adminOnly),
+        );
         if (kinds.length > 0) {
           groups.push({ id: source.id, label: source.label, kinds });
         }

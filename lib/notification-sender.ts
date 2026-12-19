@@ -5,6 +5,7 @@
 import "server-only";
 import type { ModuleManifest, NotificationKindMeta } from "@/lib/module-manifest";
 import { check } from "@/lib/action";
+import { coreNotifications } from "@/lib/notifications";
 import type { NotificationAudience, NotificationRow } from "@/lib/notifications-server";
 import {
   deliverNotificationPush,
@@ -200,3 +201,6 @@ async function scheduleNotification(
   );
   return data;
 }
+
+/** The Core's own Notification sender, bound to `coreNotifications`: the one every Core command sends through. */
+export const coreSender = createNotificationSender(coreNotifications);
