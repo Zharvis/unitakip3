@@ -848,6 +848,7 @@
   },
   "exceptionsOverview": {
     "title": "Yaklaşan izinler",
+    "titlePast": "Geçmiş izinler",
     "note": "Tüm aktif talebelerin süren ve yaklaşan izinleri, başlangıç tarihine göre sıralı.",
     "now": "Şimdi",
     "day": "{date} {weekday}",

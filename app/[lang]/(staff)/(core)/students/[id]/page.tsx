@@ -1,13 +1,14 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
+import { Suspense, cache } from "react";
 import { ArrowLeft, Trash2 } from "lucide-react";
 import { isFacilityAdminRole } from "@/lib/access";
 import { requireStaff } from "@/lib/auth";
 import { check, parsePublicId } from "@/lib/action";
 import { kindSections } from "@/lib/group-kind";
 import { getGroups, groupOf } from "@/lib/groups";
-import { getI18n, pageTitle } from "@/lib/i18n/server";
+import { getI18n } from "@/lib/i18n/server";
 import * as students from "@/lib/students";
 import { studentHref } from "@/lib/routes";
 import type { Supabase } from "@/lib/supabase";
@@ -29,9 +30,25 @@ import {
   updateStudent,
 } from "../actions";
 
-export const generateMetadata = pageTitle("students.pageTitle");
-
 type Props = PageProps<"/[lang]/students/[id]">;
+
+/** The Student of the URL, read once per request for both the page and its title. */
+const loadStudent = cache(async (id: string) => {
+  const publicId = parsePublicId(id);
+  if (publicId === null) return null;
+  const { supabase } = await requireStaff();
+  return students.byPublicId(supabase, publicId);
+});
+
+/** The tab is titled with the Student's name; one that doesn't exist with the not-found page's. */
+export async function generateMetadata({ params }: Pick<Props, "params">): Promise<Metadata> {
+  const [{ t }, student] = await Promise.all([getI18n(), params.then(({ id }) => loadStudent(id))]);
+  return {
+    title: student
+      ? t("common.fullName", { first: student.firstName, last: student.lastName })
+      : t("errors.page.notFoundTitle"),
+  };
+}
 
 /**
  * The Student page: a header shown on every tab, then tabs. Overview holds the Core's parts (the
@@ -49,12 +66,11 @@ export default async function StudentPage({ params, searchParams }: Props) {
 }
 
 async function Student({ params, searchParams }: Pick<Props, "params" | "searchParams">) {
-  const publicId = parsePublicId((await params).id);
-  if (publicId === null) notFound();
+  const { id } = await params;
   const [{ supabase, staff }, i18n, query] = await Promise.all([requireStaff(), getI18n(), searchParams]);
   const { t } = i18n;
 
-  const [student, groups] = await Promise.all([students.byPublicId(supabase, publicId), getGroups(supabase)]);
+  const [student, groups] = await Promise.all([loadStudent(id), getGroups(supabase)]);
   if (!student) notFound();
 
   const name = t("common.fullName", { first: student.firstName, last: student.lastName });

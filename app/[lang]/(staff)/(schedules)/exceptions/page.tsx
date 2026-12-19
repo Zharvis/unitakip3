@@ -7,7 +7,8 @@ import { getLocations } from "@/modules/schedules/data";
 import * as exceptions from "@/modules/schedules/exceptions";
 import { byDay, overviewPeriod, pastByDay, periodWindow } from "@/modules/schedules/exception-days";
 import { localToDate, localWeekday } from "@/lib/time";
-import { getI18n, pageTitle } from "@/lib/i18n/server";
+import type { Metadata } from "next";
+import { getI18n } from "@/lib/i18n/server";
 import { studentHref } from "@/lib/routes";
 import { EditableException } from "@/modules/schedules/components/exception-form";
 import { AddExceptionButton } from "@/modules/schedules/components/exception-dialog";
@@ -19,9 +20,21 @@ import { Card, Empty, PageHeader } from "@/components/ui";
 import { ClearAddParam } from "./clear-add-param";
 import { OverviewFilters } from "./overview-filters";
 
-export const generateMetadata = pageTitle("exceptionsOverview.title");
-
 type Props = PageProps<"/[lang]/exceptions">;
+
+/** The page's title fits the view: upcoming Exceptions, or with `?past=` past ones. */
+async function viewTitle(searchParams: Props["searchParams"]) {
+  const [{ t }, sp] = await Promise.all([getI18n(), searchParams]);
+  return t(overviewPeriod(sp).kind === "past" ? "exceptionsOverview.titlePast" : "exceptionsOverview.title");
+}
+
+export async function generateMetadata({ searchParams }: Pick<Props, "searchParams">): Promise<Metadata> {
+  return { title: await viewTitle(searchParams) };
+}
+
+async function ViewTitle({ searchParams }: Pick<Props, "searchParams">) {
+  return viewTitle(searchParams);
+}
 
 /**
  * Upcoming Exceptions: everyone's running and upcoming Exceptions in a period (today and the next
@@ -34,7 +47,13 @@ export default async function ExceptionsPage({ searchParams }: Props) {
   const { t } = await getI18n();
   return (
     <>
-      <PageHeader title={t("exceptionsOverview.title")}>
+      <PageHeader
+        title={
+          <Suspense fallback={t("exceptionsOverview.title")}>
+            <ViewTitle searchParams={searchParams} />
+          </Suspense>
+        }
+      >
         <Suspense fallback={null}>
           <AddFromOverview searchParams={searchParams} />
         </Suspense>

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
+import { Suspense, cache } from "react";
+import type { Metadata } from "next";
 import { ArrowLeft, Plus, Trash2, UserPlus } from "lucide-react";
 import { isFacilityAdminRole } from "@/lib/access";
 import { requireStaff } from "@/lib/auth";
@@ -33,6 +34,22 @@ type Props = {
   params: Promise<{ id: string }>;
 };
 
+/** The Group or Club of the URL, read once per request for both the page and its title. */
+const loadGroup = cache(async (kind: GroupKind, id: string) => {
+  const publicId = parsePublicId(id);
+  if (publicId === null) return null;
+  const { supabase } = await requireStaff();
+  return groups.detailByPublicId(supabase, kind, publicId);
+});
+
+/** generateMetadata of a Group's or Club's page: titled with its name, or the not-found page's. */
+export function groupTitle(kind: GroupKind) {
+  return async ({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> => {
+    const [{ t }, group] = await Promise.all([getI18n(), params.then(({ id }) => loadGroup(kind, id))]);
+    return { title: group ? group.name : t("errors.page.notFoundTitle") };
+  };
+}
+
 /**
  * The detail page of a Group (`/groups/[id]`) or a Club (`/clubs/[id]`): its members and details,
  * which are the Core's, and each Module's Group panel (ADR 0011), read through the registry.
@@ -48,13 +65,12 @@ export async function GroupDetailPage(props: Props) {
 
 async function Group({ kind, params }: Props) {
   const { path, ns, nav } = KIND[kind];
-  const publicId = parsePublicId((await params).id);
-  if (publicId === null) notFound();
+  const { id: param } = await params;
   const [{ supabase, staff }, i18n] = await Promise.all([requireStaff(), getI18n()]);
   const { t, f } = i18n;
   const isAdmin = isFacilityAdminRole(staff.role);
 
-  const group = await groups.detailByPublicId(supabase, kind, publicId);
+  const group = await loadGroup(kind, param);
   if (!group) notFound();
   const id = group.id;
 

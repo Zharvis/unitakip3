@@ -1,7 +1,6 @@
-import { pageTitle } from "@/lib/i18n/server";
-import { GroupDetailPage } from "../../groups/group-detail";
+import { GroupDetailPage, groupTitle } from "../../groups/group-detail";
 
-export const generateMetadata = pageTitle("clubs.pageTitle");
+export const generateMetadata = groupTitle("club");
 
 export default function Page({ params }: PageProps<"/[lang]/clubs/[id]">) {
   return <GroupDetailPage kind="club" params={params} />;
