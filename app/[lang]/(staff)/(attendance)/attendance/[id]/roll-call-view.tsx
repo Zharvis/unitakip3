@@ -54,7 +54,6 @@ import { NoteSheet } from "./note-sheet";
 import { ReadOnlyRow, type Mark, type Row } from "./roll-call-row";
 import { StudentFilterDialog, type GroupOption, type LocationOption } from "./student-filter-dialog";
 
-type TitleOption = PickerTitle;
 type Patch = { markId?: number | null; note?: string | null; removed?: true };
 
 /**
@@ -91,7 +90,7 @@ export function RollCallView({
 }: {
   rollCall: RollCall;
   /** Every Roll call title in list order, retired ones included (old Roll calls may have one). */
-  titles: readonly TitleOption[];
+  titles: readonly PickerTitle[];
   /** The other Roll calls dated today (roll-calls.ts, `usedToday`): their titles are tagged in the dropdown, still selectable. */
   usedToday?: readonly TodayRollCall[];
   /** Every mark in list order, retired ones included (old rows may have one). */
@@ -730,7 +729,7 @@ export function RollCallView({
 }
 
 /** Copy's title picker, warning of titles Used today (read as it opens). */
-function CopyTitlePicker({ rollCallId, titles, onClose }: { rollCallId: number; titles: readonly TitleOption[]; onClose: () => void }) {
+function CopyTitlePicker({ rollCallId, titles, onClose }: { rollCallId: number; titles: readonly PickerTitle[]; onClose: () => void }) {
   const { t } = useI18n();
   const usedToday = useUsedToday();
   return (

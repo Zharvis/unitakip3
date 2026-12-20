@@ -2,7 +2,7 @@
 // so a tick reads one Roll call instead of rendering the whole page and its shell again.
 //
 //   // app/api/(attendance)/attendance/roll-calls/[id]/route.ts
-//   export async function GET(_req, ctx) {
+//   export async function GET(req, ctx) {
 //     const editing = new URL(req.url).searchParams.has("editing");
 //     return rollCallPollResponse(await getSupabase(), (await ctx.params).id, { editing });
 //   }
