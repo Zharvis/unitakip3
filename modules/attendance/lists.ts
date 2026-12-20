@@ -61,18 +61,6 @@ export async function titles(supabase: Supabase): Promise<RollCallTitle[]> {
   }));
 }
 
-/**
- * The ids of the titles a Roll call started today (facility-local) is under, leaving out
- * `exceptRollCallId` (the one being taken) and untouched ones. Anyone who takes Roll calls gets
- * every such title, also a Roll call taker who can't read those Roll calls.
- */
-export async function usedToday(supabase: Supabase, exceptRollCallId?: number): Promise<number[]> {
-  const { data } = check(
-    await supabase.rpc("roll_call_titles_used_today", exceptRollCallId === undefined ? {} : { p_except: idArg(exceptRollCallId) }),
-  );
-  return data;
-}
-
 /** Every Roll call mark, retired ones included, in list order, without weights (`weightedMarks`). */
 export async function marks(supabase: Supabase): Promise<RollCallMark[]> {
   let query = supabase.from("roll_call_marks").select("id, key, name, code, color, position, retired_at");

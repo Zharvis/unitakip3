@@ -1,7 +1,6 @@
 import { describe, expect, test, vi } from "vitest";
 import {
   guardUnsavedLeave,
-  guardUntitledLeave,
   type BeforeUnloadEventLike,
   type ClickEventLike,
   type LeaveGuardDocument,
@@ -76,10 +75,10 @@ function fakeEnv(currentHref = "http://localhost:3000/en/attendance/42") {
   return { win, doc, fireBeforeUnload, fireClick, getClickCapture: () => clickCapture };
 }
 
-describe("guardUntitledLeave", () => {
+describe("guardUnsavedLeave", () => {
   test("prevents tab close/reload via beforeunload and removes listener on cleanup", () => {
     const env = fakeEnv();
-    const stop = guardUntitledLeave(env.win, env.doc, vi.fn());
+    const stop = guardUnsavedLeave(env.win, env.doc, vi.fn());
 
     const first = env.fireBeforeUnload();
     expect(first.preventDefault).toHaveBeenCalledTimes(1);
@@ -93,7 +92,7 @@ describe("guardUntitledLeave", () => {
   test("intercepts primary clicks on same-origin links to another route in capture phase", () => {
     const env = fakeEnv();
     const onLeave = vi.fn();
-    guardUntitledLeave(env.win, env.doc, onLeave);
+    guardUnsavedLeave(env.win, env.doc, onLeave);
 
     expect(env.getClickCapture()).toBe(true);
     const event = env.fireClick({ href: "/en/attendance?page=2" });
@@ -106,7 +105,7 @@ describe("guardUntitledLeave", () => {
   test("ignores modifier clicks, non-primary buttons, new-tab/download links, external links, and same-page hashes", () => {
     const env = fakeEnv("http://localhost:3000/en/attendance/42");
     const onLeave = vi.fn();
-    guardUntitledLeave(env.win, env.doc, onLeave);
+    guardUnsavedLeave(env.win, env.doc, onLeave);
 
     const cases = [
       env.fireClick(null),
@@ -132,16 +131,14 @@ describe("guardUntitledLeave", () => {
   test("stops intercepting clicks after cleanup", () => {
     const env = fakeEnv();
     const onLeave = vi.fn();
-    const stop = guardUntitledLeave(env.win, env.doc, onLeave);
+    const stop = guardUnsavedLeave(env.win, env.doc, onLeave);
     stop();
 
     const event = env.fireClick({ href: "/en/attendance" });
     expect(event.preventDefault).not.toHaveBeenCalled();
     expect(onLeave).not.toHaveBeenCalled();
   });
-});
 
-describe("guardUnsavedLeave", () => {
   test.each([
     {
       label: "sort query change",

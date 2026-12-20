@@ -1,5 +1,6 @@
-// Polling only while a page is in view (#106): a Roll call page fetches its Roll call again on an
-// interval, makes no requests while the tab is hidden, and catches up as soon as it is shown again.
+// Polling only while a page is in view (#106): a Roll call page fetches its Roll call as it loads
+// and again on an interval, makes no requests while the tab is hidden, and catches up as soon as it
+// is shown again.
 // A tick reads only the Roll call, as JSON (`rollCallPollUrl`, answered by ./poll-server.ts), not
 // the whole page and its shell; the page renders again (router.refresh) only when the answer says
 // it must (`gone`, or `needsFullRender`). See roll-call-view.tsx:
@@ -11,6 +12,7 @@
 //   const stop = pollWhileVisible(document, flight.run, ROLL_CALL_REFRESH_MS);
 //   return () => { stop(); flight.stop(); };
 import type { RollCall } from "./roll-calls";
+import type { WorkingOn } from "./working-on-names";
 
 /** How often an open Roll call page fetches its rows again. */
 export const ROLL_CALL_REFRESH_MS = 10_000;
@@ -18,8 +20,9 @@ export const ROLL_CALL_REFRESH_MS = 10_000;
 type VisibleDocument = Pick<Document, "visibilityState" | "addEventListener" | "removeEventListener">;
 
 /**
- * Calls `tick` every `ms` while `doc` is visible. Hiding stops the timer; showing again ticks at
- * once and restarts it. Returns a function that stops it all.
+ * Calls `tick` at once if `doc` is visible (so the page is current on load, and its viewer shows
+ * as Working on it straight away), then every `ms` while it stays visible. Hiding stops the timer;
+ * showing again ticks at once and restarts it. Returns a function that stops it all.
  */
 export function pollWhileVisible(doc: VisibleDocument, tick: () => void, ms: number): () => void {
   let timer: ReturnType<typeof setInterval> | null = null;
@@ -40,7 +43,7 @@ export function pollWhileVisible(doc: VisibleDocument, tick: () => void, ms: num
     }
   };
 
-  if (doc.visibilityState === "visible") startTimer();
+  if (doc.visibilityState === "visible") onChange();
   doc.addEventListener("visibilitychange", onChange);
   return () => {
     stopTimer();
@@ -48,26 +51,35 @@ export function pollWhileVisible(doc: VisibleDocument, tick: () => void, ms: num
   };
 }
 
-/** The poll endpoint's 200 body. */
-export type PolledRollCall = { rollCall: RollCall };
+/** The poll endpoint's 200 body: the Roll call, and the others Working on it (never the caller). */
+export type PolledRollCall = { rollCall: RollCall; workingOn: WorkingOn[] };
 
-/** Where a Roll call page polls its Roll call (app/api/(attendance)/attendance/roll-calls/[id]). */
-export const rollCallPollUrl = (publicId: string) => `/api/attendance/roll-calls/${encodeURIComponent(publicId)}`;
+/**
+ * Where a Roll call page polls its Roll call (app/api/(attendance)/attendance/roll-calls/[id]).
+ * `editing`: the page is correcting a saved Roll call under Edit, so the poll counts the caller as
+ * Working on it (an open one always counts; a saved one read without Edit doesn't).
+ */
+export const rollCallPollUrl = (publicId: string, { editing = false }: { editing?: boolean } = {}) =>
+  `/api/attendance/roll-calls/${encodeURIComponent(publicId)}${editing ? "?editing=1" : ""}`;
 
 /**
  * What a poll's answer means for the page: the Roll call as it is now; `gone` when the caller may
- * no longer read it (signed out, no longer a Roll call taker, deleted, or hidden by RLS, as a saved
- * one is from a taker after an hour), which a full render turns into the page's own redirect or
+ * no longer read it (signed out, no longer a Roll call taker, deleted, or hidden by RLS, as one moved
+ * to an earlier day is from a taker), which a full render turns into the page's own redirect or
  * not-found; `skip` for anything else (a server error, an answer that isn't the Roll call), to try
  * again on the next tick.
  */
-export type PollOutcome = { kind: "rollCall"; rollCall: RollCall } | { kind: "gone" } | { kind: "skip" };
+export type PollOutcome =
+  | { kind: "rollCall"; rollCall: RollCall; workingOn: WorkingOn[] }
+  | { kind: "gone" }
+  | { kind: "skip" };
 
 export async function readPollResponse(res: Response): Promise<PollOutcome> {
   if (res.status === 401 || res.status === 403 || res.status === 404) return { kind: "gone" };
   if (!res.ok || res.redirected || !res.headers.get("content-type")?.includes("application/json")) return { kind: "skip" };
   const body = (await res.json()) as Partial<PolledRollCall>;
-  return body.rollCall ? { kind: "rollCall", rollCall: body.rollCall } : { kind: "skip" };
+  // `workingOn` is missing from a server still on the release before Working on.
+  return body.rollCall ? { kind: "rollCall", rollCall: body.rollCall, workingOn: body.workingOn ?? [] } : { kind: "skip" };
 }
 
 /**

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { needsFullRender, pollWhileVisible, readPollResponse, singleFlight } from "./poll";
+import { needsFullRender, pollWhileVisible, readPollResponse, rollCallPollUrl, singleFlight } from "./poll";
 import type { RollCall } from "./roll-calls";
 
 /** A document whose visibility the test flips. */
@@ -23,23 +23,25 @@ describe("pollWhileVisible", () => {
   beforeEach(() => vi.useFakeTimers());
   afterEach(() => vi.useRealTimers());
 
-  test("ticks every interval while the page is visible", () => {
+  test("ticks at once on a visible page, then every interval while it stays visible", () => {
     const { doc } = page();
     const tick = vi.fn();
     pollWhileVisible(doc, tick, 10_000);
 
-    vi.advanceTimersByTime(9_999);
-    expect(tick).not.toHaveBeenCalled();
-    vi.advanceTimersByTime(1);
     expect(tick).toHaveBeenCalledTimes(1);
+    vi.advanceTimersByTime(9_999);
+    expect(tick).toHaveBeenCalledTimes(1);
+    vi.advanceTimersByTime(1);
+    expect(tick).toHaveBeenCalledTimes(2);
     vi.advanceTimersByTime(20_000);
-    expect(tick).toHaveBeenCalledTimes(3);
+    expect(tick).toHaveBeenCalledTimes(4);
   });
 
   test("never ticks while hidden, and catches up at once when shown again", () => {
     const { doc, show, hide } = page();
     const tick = vi.fn();
     pollWhileVisible(doc, tick, 10_000);
+    tick.mockClear();
 
     hide();
     vi.advanceTimersByTime(60_000);
@@ -77,6 +79,7 @@ describe("pollWhileVisible", () => {
     const { doc, show, hide } = page();
     const tick = vi.fn();
     const stop = pollWhileVisible(doc, tick, 10_000);
+    tick.mockClear();
 
     stop();
     vi.advanceTimersByTime(30_000);
@@ -88,10 +91,13 @@ describe("pollWhileVisible", () => {
 
 describe("readPollResponse", () => {
   const rollCall = { id: 7, publicId: "abc123", status: "open" } as RollCall;
+  const workingOn = [{ userId: "u1", name: "Ayşe" }];
 
   test("maps each answer to what the page does next", async () => {
     const answers = {
-      ok: Response.json({ rollCall }),
+      ok: Response.json({ rollCall, workingOn }),
+      // From a server still on the release before Working on.
+      okWithoutWorkingOn: Response.json({ rollCall }),
       unauthorized: new Response(null, { status: 401 }),
       forbidden: new Response(null, { status: 403 }),
       notFound: new Response(null, { status: 404 }),
@@ -104,7 +110,8 @@ describe("readPollResponse", () => {
     );
 
     expect(outcomes).toEqual({
-      ok: { kind: "rollCall", rollCall },
+      ok: { kind: "rollCall", rollCall, workingOn },
+      okWithoutWorkingOn: { kind: "rollCall", rollCall, workingOn: [] },
       unauthorized: { kind: "gone" },
       forbidden: { kind: "gone" },
       notFound: { kind: "gone" },
@@ -112,6 +119,15 @@ describe("readPollResponse", () => {
       notJson: { kind: "skip" },
       noRollCall: { kind: "skip" },
     });
+  });
+});
+
+describe("rollCallPollUrl", () => {
+  test("asks to count the caller as Working on a saved Roll call only under Edit", () => {
+    expect([rollCallPollUrl("a b"), rollCallPollUrl("a b", { editing: true })]).toEqual([
+      "/api/attendance/roll-calls/a%20b",
+      "/api/attendance/roll-calls/a%20b?editing=1",
+    ]);
   });
 });
 

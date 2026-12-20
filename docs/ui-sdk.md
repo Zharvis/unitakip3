@@ -36,7 +36,7 @@ is defined in one file. A design change is made there, not in pages.
 | `toolbar.tsx` | `Toolbar`, `ToolbarButton`, `ToolbarGroup`, `ToolbarSeparator`: buttons and toggles behind one tab stop |
 | `tabs.tsx` | `Tabs`, `TabsList`, `TabsTab`, `TabsPanel`: segments that switch a panel |
 | `toggle.tsx` | `Toggle`, `ToggleGroup`, `ToggleIcon`: a button that stays pressed (replaces `aria-pressed` buttons) |
-| `radio.tsx` | `Radio`, `RadioRow`, `RadioGroup`, `RadioIndicator`, `createRadioGroupController` |
+| `radio.tsx` | `Radio`, `RadioRow`, `RadioMark`, `RadioGroup`, `RadioIndicator`, `createRadioGroupController` |
 | `collapsible.tsx` | `Collapsible`, `CollapsibleTrigger`, `CollapsiblePanel` (replaces `<details>`) |
 | `calendar.tsx`, `slider.tsx`, `color-picker.tsx` | The `Calendar*`, `Slider*` and `ColorPicker*` parts |
 | `date-picker.tsx` | `DatePicker`, `DatePickerInput`, `DatePickerTrigger` (icon over the input's end), `DatePickerContent`, `DatePickerPreset`, `DatePickerClear`, `DatePickerHint`; the calendar inside is the `Calendar*` parts |

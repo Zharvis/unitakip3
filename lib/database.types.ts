@@ -1434,6 +1434,57 @@ export type Database = {
           },
         ]
       }
+      roll_call_working_on: {
+        Row: {
+          facility_id: number
+          last_seen_at: string
+          roll_call_id: number
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          facility_id: number
+          last_seen_at?: string
+          roll_call_id: number
+          user_id: string
+        }
+        Update: {
+          facility_id?: number
+          last_seen_at?: string
+          roll_call_id?: number
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "roll_call_working_on_facility_id_fkey"
+            columns: ["facility_id"]
+            isOneToOne: false
+            referencedRelation: "facilities"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "roll_call_working_on_roll_call_id_facility_id_fkey"
+            columns: ["roll_call_id", "facility_id"]
+            isOneToOne: false
+            referencedRelation: "roll_call_summaries"
+            referencedColumns: ["id", "facility_id"]
+          },
+          {
+            foreignKeyName: "roll_call_working_on_roll_call_id_facility_id_fkey"
+            columns: ["roll_call_id", "facility_id"]
+            isOneToOne: false
+            referencedRelation: "roll_calls"
+            referencedColumns: ["id", "facility_id"]
+          },
+          {
+            foreignKeyName: "roll_call_working_on_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       roll_calls: {
         Row: {
           created_at: string
@@ -1449,7 +1500,6 @@ export type Database = {
           started_by: string | null
           status: string
           title_id: number | null
-          title_suggested: boolean
           updated_at: string
           updated_by: string | null
         }
@@ -1468,7 +1518,6 @@ export type Database = {
           started_by?: string | null
           status?: string
           title_id?: number | null
-          title_suggested?: boolean
           updated_at?: string
           updated_by?: string | null
         }
@@ -1486,7 +1535,6 @@ export type Database = {
           started_by?: string | null
           status?: string
           title_id?: number | null
-          title_suggested?: boolean
           updated_at?: string
           updated_by?: string | null
         }
@@ -2168,7 +2216,7 @@ export type Database = {
         Returns: undefined
       }
       copy_roll_call: {
-        Args: { p_roll_call_id: number; p_students: Json }
+        Args: { p_roll_call_id: number; p_students: Json; p_title_id?: number }
         Returns: number
       }
       create_duty_plan_draft: {
@@ -2374,6 +2422,10 @@ export type Database = {
         Args: { p_assignments: Json; p_published_at: string; p_title: string }
         Returns: number
       }
+      record_roll_call_working_on: {
+        Args: { p_roll_call_id: number }
+        Returns: undefined
+      }
       regenerate_facility_code: {
         Args: Record<PropertyKey, never>
         Returns: string
@@ -2491,6 +2543,25 @@ export type Database = {
         Args: { p_except?: number }
         Returns: number[]
       }
+      roll_calls_used_today: {
+        Args: { p_except?: number }
+        Returns: {
+          can_open: boolean
+          public_id: string
+          started_at: string
+          started_by_name: string
+          status: string
+          title_id: number
+        }[]
+      }
+      roll_calls_working_on: {
+        Args: { p_roll_call_ids: number[] }
+        Returns: {
+          full_name: string
+          roll_call_id: number
+          user_id: string
+        }[]
+      }
       save_roll_call: { Args: { p_roll_call_id: number }; Returns: boolean }
       saved_mark_counts: {
         Args: { p_from: string; p_until: string }
@@ -2593,6 +2664,10 @@ export type Database = {
           p_student_id: number
         }
         Returns: undefined
+      }
+      set_roll_call_date: {
+        Args: { p_roll_call_id: number; p_started_at: string }
+        Returns: boolean
       }
       set_roll_call_mark_locations: {
         Args: { p_location_ids: number[]; p_mark_id: number }
@@ -2705,18 +2780,8 @@ export type Database = {
         Args: { p_promote: boolean; p_user_id: string }
         Returns: undefined
       }
-      taker_may_read_roll_call: {
-        Args: {
-          p_saved_at: string
-          p_saved_by: string
-          p_scope_kind: string
-          p_started_by: string
-          p_status: string
-        }
-        Returns: boolean
-      }
       taker_may_use_roll_call: {
-        Args: { p_scope_kind: string; p_status: string }
+        Args: { p_scope_kind: string; p_started_at: string }
         Returns: boolean
       }
       travel_windows: {

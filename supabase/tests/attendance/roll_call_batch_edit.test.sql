@@ -3,8 +3,8 @@
 -- conflict detection, preserving notes, clearing mark_prefilled on changed prefilled marks,
 -- updating marked_by/marked_at, skipping no-ops, allowing inactive Students' existing rows and
 -- overwriting retired marks, while rejecting missing/malformed expected_mark_id, retired mark
--- assignment, open Roll calls, missing rows, empty/duplicate payloads, and non-staff callers
--- (Roll call takers, Student accounts).
+-- assignment, open Roll calls, missing rows, empty/duplicate payloads, Student accounts, and Roll
+-- call takers on a Roll call of an earlier day (today's they may correct, like staff).
 
 select pg_temp.remember('present', pg_temp.mark('present'));
 select pg_temp.remember('absent', pg_temp.mark('absent'));
@@ -78,14 +78,22 @@ select pg_temp.assert_raises(
   'Student accounts cannot batch edit Roll call marks', '42501'
 );
 
+select pg_temp.act_as_staff();
+select pg_temp.remember('rc_old', pg_temp.start_roll_call(pg_temp.fx('title'), array[pg_temp.fx('ada')]));
+select public.save_roll_call(pg_temp.fx('rc_old'));
 select pg_temp.act_as_owner();
 update public.profiles set roll_call_taker = true where id = :'student_user';
+alter table public.roll_calls disable trigger roll_call_lifecycle;
+update public.roll_calls set started_at = now() - interval '1 day' where id = pg_temp.fx('rc_old');
+alter table public.roll_calls enable trigger roll_call_lifecycle;
 select pg_temp.act_as(:'student_user');
 select pg_temp.assert_raises(
   format($$ select * from public.batch_update_roll_call_marks(jsonb_build_array(jsonb_build_object('roll_call_id', %s, 'student_id', %s, 'expected_mark_id', null, 'mark_id', %s))) $$,
-    pg_temp.fx('rc2'), pg_temp.fx('ada'), pg_temp.fx('present')),
-  'Roll call takers cannot batch edit Roll call marks', '42501'
+    pg_temp.fx('rc_old'), pg_temp.fx('ada'), pg_temp.fx('present')),
+  'Roll call takers cannot batch edit a Roll call of an earlier day', '22023'
 );
+select pg_temp.act_as_owner();
+update public.profiles set roll_call_taker = false where id = :'student_user';
 
 -- Rejections roll back atomically.
 select pg_temp.act_as_staff() as editor \gset

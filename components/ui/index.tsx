@@ -108,8 +108,11 @@ export function Empty({ children }: { children: React.ReactNode }) {
 
 export type NoticeTone = "danger" | "warn" | "ok" | "info" | "red" | "amber";
 
-/** Inline notice for page-level feedback (errors, warnings, confirmations, or info). */
-export function Notice({ children, tone = "danger" }: { children: React.ReactNode; tone?: NoticeTone }) {
+/**
+ * Inline notice for page-level feedback (errors, warnings, confirmations, or info). A line of text
+ * by default; `block` for one holding paragraphs or a list (a div, its children stacked).
+ */
+export function Notice({ children, tone = "danger", block = false }: { children: React.ReactNode; tone?: NoticeTone; block?: boolean }) {
   const isError = tone === "danger" || tone === "red";
   const tones: Record<NoticeTone, string> = {
     danger: "bg-danger-soft text-danger",
@@ -119,9 +122,10 @@ export function Notice({ children, tone = "danger" }: { children: React.ReactNod
     ok: "bg-ok-soft text-ok",
     info: "bg-info-soft text-info",
   };
+  const Tag = block ? "div" : "p";
   return (
-    <p role={isError ? "alert" : "status"} className={`rounded-2xl px-4 py-3 text-sm font-semibold ${tones[tone]}`}>
+    <Tag role={isError ? "alert" : "status"} className={`rounded-2xl px-4 py-3 text-sm font-semibold ${block ? "flex flex-col gap-2" : ""} ${tones[tone]}`}>
       {children}
-    </p>
+    </Tag>
   );
 }

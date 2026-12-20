@@ -7,9 +7,9 @@ this page holds what the definition leaves out. Keep a new rule here, under its 
 
 ### Roll call
 
-Pressing **New roll call** immediately opens one for every active Student, under a suggested
-title or none. Staff pick or change the **Roll call title** from a dropdown inside the Roll call
-(leaving while untitled warns first; saving requires a title), can limit the students behind a filter button (every active
+Pressing **New roll call** first asks for the **Roll call title** (see below); confirming opens
+the Roll call for every active Student under it, and cancelling creates nothing. Staff can change
+the title from a dropdown inside the Roll call, can limit the students behind a filter button (every active
 Student, one Group, one Club, a selection, or those the board expects at one Location at that moment
 — keeping marks and notes for students who stay), go through the students giving each a **Roll call
 mark** (with an optional note), and save it. Saving with unmarked students asks first ("3
@@ -20,10 +20,13 @@ every changed student (mark and note, from what they were to what they will be) 
 are saved in one step, as on the Report matrix; a student someone else changed meanwhile stops the
 save, is named, and Reload shows the latest. Cancel with unsaved changes asks first. The title, the
 date and the student list still change at once there, as while open. Marks are stored as they
-are given, so staff can leave and come back while it is open; saving only finishes it. Starting a
-Roll call deletes the starter's own **untouched** ones first: open, untitled (or titled only by
-suggestion), and with no note and no mark anyone gave (a Prefilled mark doesn't count), so abandoned presses of New roll call don't pile
-up; nobody else's are touched. Students can
+are given, so staff can leave and come back while it is open; saving only finishes it. Several
+people can take the same Roll call at once: each sees the others' marks within seconds, the last
+mark given to a student wins, and each row says who marked it and when; the Roll call and its row
+in the list show who is **Working on** it. Nothing deletes a Roll call by itself: since none is
+created before its title is chosen, abandoned presses of New roll call leave nothing behind. Open
+Roll calls started untitled before titles came first can still be given one, and need one to be
+saved. Students can
 be added or removed while it is open, and corrected after it is saved (removing one asks nothing:
 Undo in the message that follows puts them back with the mark and note they had, except that a
 Prefilled mark is not restored as it was: it is worked out again from their Block as on any adding,
@@ -34,7 +37,7 @@ across saved Roll calls (never adding students who were not in a Roll call, pres
 notes, and applying active marks or clearing to unmarked), reviewing a summary of all net changes
 and confirming before they are saved atomically. A saved Roll call can
 be **copied**, for Roll calls taken back to back where little changes: the copy is a new open Roll
-call, untitled, for the same (still active) students chosen the same way, each with the mark they
+call, under a title chosen first as for New roll call, for the same (still active) students chosen the same way, each with the mark they
 had (unless that mark has been retired); notes don't carry over, and the marks count as given by
 whoever copied it. Next to each student it shows the Block the board gave them when they were added
 (at the start or later), kept as it was then, as information only. A mark is the staff member's own
@@ -45,12 +48,22 @@ which stays a projection of the schedules.
 ### Roll call title
 
 Admins may give each title an optional **usual time** (facility-local, e.g. 07:30 for the morning
-roll call) in Settings. New roll call preselects the active title whose usual time is nearest to
-now, within 90 minutes either way (across midnight; a tie goes to the title first in the list);
-with none that near it starts untitled. A suggested title is not a person's choice: until someone
-marks, notes or picks a title, the Roll call still counts as untouched. Staff can always change it.
-In the dropdown, a title another Roll call started today is under is marked **Used today** (still
-selectable); untouched Roll calls under a suggestion don't count. A copy is never given a suggestion.
+roll call) in Settings. The title picker that New roll call and copying open first preselects
+the active title whose usual time is nearest to now, within 90 minutes either way (across
+midnight; a tie goes to the title first in the list); with none that near nothing is preselected,
+and a title must be picked to start.
+
+A title is **Used today** when another Roll call (open or saved, marked or not) dated today,
+facility-local, is under it; the picker and the dropdown tag it, and it stays selectable. Picking
+it in the picker lists today's Roll calls under it (who started each, when, open or saved), each
+with **Open it**, and confirming then means starting a new one anyway. The picker reads today's
+Roll calls as it opens and confirming waits ("Checking…") until they are in, so the warning can't
+be skipped; if they can't be read, confirming goes ahead without it. A title is nearly always taken
+once a day, so the warning steers to the existing one. A Roll call taker sees one limited to
+a Location there too, without a link ("already started by Ayşe; you can't open it"), and learns
+nothing else of it. Switching an existing Roll call to a Used today title warns the same way, with
+**Open the other one** or **Keep this title**; either way the current Roll call stays as it is
+(nothing is merged).
 
 ### Roll call mark
 
@@ -128,14 +141,22 @@ upper; the unrounded rate decides the band. A Student account sees it on its own
 on a student's rate, on the average of each Group's rates and on the average of all shown students'
 rates (each student counts equally, students without a rate are skipped).
 
+### Working on
+
+A User is Working on a Roll call while its page is open and in view (a hidden tab doesn't count):
+an open one, or a saved one under **Edit**. The Roll call's header names the others Working on it,
+and its row in the Roll calls list and on Home says who is. It follows the page's regular refresh,
+so someone shows within about 10 seconds and drops off about 30 seconds after leaving. It never
+says which student someone is on. Staff and Roll call takers see each other alike.
+
 ### Roll call taker
 
 Only Facility admins grant or withdraw it; it lapses when the account stops being an active, linked Student
 account. A taker starts Roll calls, gives marks and notes (their own row included), adds or removes
-students and saves; they may edit any Roll call while it is open, and none once it is saved. Their
-list shows every open Roll call except those scoped to a Location, which they never see, and, for an
-hour after saving, the Roll calls they took (started or saved), read-only, which they can copy into
-a new one. They never delete Roll calls, see the Report or a student's attendance history, or see
+students and saves; they may edit any Roll call they see while it is open and, once saved, with
+**Edit** like staff, but only while it is dated today (facility-local). Their list shows every Roll
+call dated today, open or saved and whoever took it, except those scoped to a Location, which they
+never see; they can copy any saved one into a new one. Earlier days stay staff-only. They never delete Roll calls, see the Report or a student's attendance history, or see
 Blocks or the "expected at a Location" filter. Withdrawing the grant keeps their marks and leaves
 any open Roll call for staff to finish. Staff see who took each Roll call; every row of the Roll
 calls list says who started it, for staff and takers alike. Attendance shows up in
@@ -159,7 +180,7 @@ counts single cells (`rateMarkCounts` in `rate-cells.ts`). Which marks count, th
 facility-local day stay in the app. The part links to the Report for the 14 days, and
 each rate to the Report for its own range. Open Roll calls show as a chip in its
 needs-attention row, linking to Roll calls (the entry's `attention`, the same count as the Roll
-calls badge). A Roll call taker's open Roll calls stay a part of their Student Home.
+calls badge), followed by who else is Working on any of them. A Roll call taker's open Roll calls stay a part of their Student Home.
 
 ### Cycle
 
@@ -187,6 +208,8 @@ Report title, the period and the Group and title filters (e.g. `yoklama-raporu-2
 - Student accounts seeing Roll calls, unless they are a Roll call taker (a Student account sees only its own marks from saved Roll calls).
 - Roll call Notifications.
 - A "mark the rest" bulk action.
+- Merging two Roll calls, or moving marks from one into another.
+- Showing which student someone Working on a Roll call is on, or instant (push) updates between them.
 
 ## Navigation
 

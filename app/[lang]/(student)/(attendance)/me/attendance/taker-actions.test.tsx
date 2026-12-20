@@ -1,13 +1,14 @@
-import { act, render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, test, vi } from "vitest";
 import { FloatingActionButton, PageActionsProvider } from "@/components/page-actions";
 import type { ActionState } from "@/lib/action";
 import { TakerActions } from "./taker-actions-slot";
 
-const { requireStudent, createRollCall } = vi.hoisted(() => ({
+const { requireStudent, createRollCall, titles } = vi.hoisted(() => ({
   requireStudent: vi.fn(),
-  createRollCall: vi.fn<() => Promise<ActionState>>(),
+  createRollCall: vi.fn<(titleId: number) => Promise<ActionState>>(),
+  titles: vi.fn(),
 }));
 
 vi.mock("next/link", () => ({
@@ -18,7 +19,8 @@ vi.mock("@/lib/i18n/client", async () => {
   return { useI18n: () => testI18n(), useAppPath: () => "/me/attendance" };
 });
 vi.mock("@/lib/auth", () => ({ requireStudent }));
-vi.mock("@/app/[lang]/(staff)/(attendance)/attendance/actions", () => ({ createRollCall }));
+vi.mock("@/app/[lang]/(staff)/(attendance)/attendance/actions", () => ({ createRollCall, usedTodayRollCalls: async () => ({ rollCalls: [] }) }));
+vi.mock("@/modules/attendance/lists", () => ({ titles }));
 
 function studentViewer(rollCallTaker: boolean) {
   return {
@@ -53,6 +55,10 @@ async function renderTakerActions(rollCallTaker: boolean) {
 beforeEach(() => {
   requireStudent.mockReset();
   createRollCall.mockReset().mockResolvedValue(null);
+  titles.mockReset().mockResolvedValue([
+    { id: 10, name: "Morning", position: 0, usualTime: null, retiredAt: null },
+    { id: 11, name: "Evening", position: 1, usualTime: null, retiredAt: null },
+  ]);
 });
 
 test("a regular student account sees no floating action button", async () => {
@@ -70,34 +76,21 @@ test("a roll call taker sees the floating Actions button with New roll call as m
   expect(items[0].getAttribute("href")).toBe("/attendance");
 });
 
-test("pressing New roll call starts a roll call and ignores repeat presses while pending", async () => {
-  let finish!: (value: ActionState) => void;
-  createRollCall.mockReturnValue(new Promise<ActionState>((resolve) => {
-    finish = resolve;
-  }));
+test("New roll call opens the title picker: confirming starts under the picked title, Cancel starts nothing", async () => {
   const user = await renderTakerActions(true);
 
   await user.click(await screen.findByRole("button", { name: "Actions" }));
   await user.click(await screen.findByRole("menuitem", { name: "New roll call" }));
-  await waitFor(() => expect(createRollCall).toHaveBeenCalledOnce());
+  let picker = await screen.findByRole("dialog", { name: "New roll call" });
+  await user.click(within(picker).getByRole("button", { name: "Cancel" }));
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  expect(createRollCall).not.toHaveBeenCalled();
 
   await user.click(await screen.findByRole("button", { name: "Actions" }));
   await user.click(await screen.findByRole("menuitem", { name: "New roll call" }));
-  await waitFor(() => expect(screen.queryByRole("menuitem")).toBeNull());
-  await new Promise((r) => setTimeout(r, 10));
-  expect(createRollCall).toHaveBeenCalledOnce();
+  picker = await screen.findByRole("dialog", { name: "New roll call" });
+  await user.click(within(picker).getByRole("radio", { name: "Evening" }));
+  await user.click(within(picker).getByRole("button", { name: "Start roll call" }));
 
-  await act(async () => {
-    finish(null);
-  });
-});
-
-test("shows an error toast if starting a roll call fails", async () => {
-  createRollCall.mockResolvedValue({ error: { key: "errors.generic" } });
-  const user = await renderTakerActions(true);
-
-  await user.click(await screen.findByRole("button", { name: "Actions" }));
-  await user.click(await screen.findByRole("menuitem", { name: "New roll call" }));
-
-  expect(await screen.findByText("Something went wrong.")).toBeTruthy();
+  await waitFor(() => expect(createRollCall).toHaveBeenCalledExactlyOnceWith(11));
 });

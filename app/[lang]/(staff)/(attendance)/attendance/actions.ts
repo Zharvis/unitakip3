@@ -11,9 +11,7 @@ import { requireRollCallAccess, requireStaff } from "@/lib/auth";
 import { UserError, idField, runAction, str, type ActionState } from "@/lib/action";
 import type { Message } from "@/lib/i18n/core";
 import { getActionI18n } from "@/lib/i18n/server";
-import * as lists from "@/modules/attendance/lists";
 import * as rollCalls from "@/modules/attendance/roll-calls";
-import { suggestTitle } from "@/modules/attendance/title-suggestion";
 import { createAdminClient } from "@/utils/supabase/admin";
 
 /** The page's translator, for the board's own labels in a Block snapshot. */
@@ -60,36 +58,26 @@ function safeRedirectPath(href?: string): string {
 }
 
 /**
- * Immediately creates an open Roll call for every active student and opens it, under the title
- * whose usual time is nearest to now (within 90 minutes), or untitled when none is.
+ * Starts an open Roll call for every active student under the title picked in the title picker
+ * (`titleId`, required) and opens it.
  */
-export async function createRollCall(): Promise<ActionState> {
+export async function createRollCall(titleId: number): Promise<ActionState> {
   let publicId = "";
   const res = await runAction(async () => {
     const [{ supabase, snapshot }, t] = await Promise.all([taking(), translator()]);
-    const [studentIds, titles] = await Promise.all([
-      rollCalls.scopeStudents(supabase, { kind: "everyone" }),
-      lists.titles(supabase),
-    ]);
-    const titleId = suggestTitle(titles);
-    ({ publicId } = await rollCalls.start(supabase, t, {
-      titleId,
-      titleSuggested: titleId !== null,
-      scope: { kind: "everyone" },
-      studentIds,
-      ...snapshot,
-    }));
+    const studentIds = await rollCalls.scopeStudents(supabase, { kind: "everyone" });
+    ({ publicId } = await rollCalls.start(supabase, t, { titleId, scope: { kind: "everyone" }, studentIds, ...snapshot }));
   });
   if (res?.error) return res;
   redirect(`/attendance/${publicId}`);
 }
 
-/** Opens an untitled copy of a Roll call (same students, their marks) and goes to it. */
-export async function copyRollCall(rollCallId: number): Promise<ActionState> {
+/** Opens a copy of a Roll call (same students, their marks) under the picked title and goes to it. */
+export async function copyRollCall(rollCallId: number, titleId: number): Promise<ActionState> {
   let publicId = "";
   const res = await runAction(async () => {
     const [{ supabase, snapshot }, t] = await Promise.all([taking(), translator()]);
-    ({ publicId } = await rollCalls.copy(supabase, t, rollCallId, snapshot));
+    ({ publicId } = await rollCalls.copy(supabase, t, rollCallId, { titleId, ...snapshot }));
   });
   if (res?.error) return res;
   redirect(`/attendance/${publicId}`);
@@ -104,12 +92,23 @@ export async function setRollCallTitle(rollCallId: number, titleId: number | nul
 }
 
 /**
- * Changes a Roll call's facility-local date (keeping its time of day; Staff only, open and
- * saved Roll calls included). Revalidates the Report, Roll calls, and student attendance views.
+ * The Roll calls dated today under a title, but `exceptRollCallId` (the one whose title is being
+ * switched), for the Used today warning, read when a title picker opens or a title is switched.
+ * Empty when it can't be read: the warning steers and never blocks.
+ */
+export async function usedTodayRollCalls(exceptRollCallId?: number): Promise<{ rollCalls?: rollCalls.TodayRollCall[]; error?: Message }> {
+  const { supabase } = await requireRollCallAccess();
+  return { rollCalls: await rollCalls.usedToday(supabase, { except: exceptRollCallId }).catch(() => []) };
+}
+
+/**
+ * Changes a Roll call's facility-local date (keeping its time of day; open and saved Roll calls
+ * included; a Roll call taker today's only). Revalidates the Report, Roll calls, and student
+ * attendance views.
  */
 export async function setRollCallDate(rollCallId: number, day: string): Promise<ActionState> {
   return runAction(async () => {
-    const { supabase } = await requireStaff();
+    const { supabase } = await requireRollCallAccess();
     await rollCalls.setDate(supabase, rollCallId, day);
     revalidatePath("/[lang]/(staff)/(attendance)/attendance/report", "page");
     revalidatePath("/[lang]/(staff)/(attendance)/attendance/students/[id]", "page");
@@ -199,7 +198,7 @@ export async function deleteRollCall(rollCallId: number, redirectTo?: string): P
   redirect(safeRedirectPath(redirectTo));
 }
 
-/** Saves a Roll call and stays on it: a Roll call taker reads the ones they took for an hour (ADR 0008). */
+/** Saves a Roll call and stays on it: a Roll call taker still reads it, as it is dated today (ADR 0008). */
 export async function saveRollCall(rollCallId: number): Promise<ActionState> {
   return runAction(async () => {
     const { supabase } = await requireRollCallAccess();
@@ -214,13 +213,14 @@ export type SaveRollCallEditsResult =
   | { ok: false; error: Message };
 
 /**
- * Saves the reviewed corrections to a saved Roll call's marks and notes in one step (staff only).
+ * Saves the reviewed corrections to a saved Roll call's marks and notes in one step (staff, and a
+ * Roll call taker on today's).
  * A row someone else changed since it was loaded comes back as a conflict, and nothing is saved.
  */
 export async function saveRollCallEdits(edits: rollCalls.BatchMarkEdit[]): Promise<SaveRollCallEditsResult> {
   let result: rollCalls.BatchSetMarksResult = { ok: true };
   const res = await runAction(async () => {
-    const { supabase } = await requireStaff();
+    const { supabase } = await requireRollCallAccess();
     result = await rollCalls.batchSetMarks(supabase, edits);
     if (result.ok) refresh();
   });

@@ -5,6 +5,7 @@ import { requireRollCallAccess } from "@/lib/auth";
 import type { I18n } from "@/lib/i18n/core";
 import { getI18n, pageTitle } from "@/lib/i18n/server";
 import { MarkBadge } from "@/modules/attendance/components/mark-icon";
+import { WorkingOnLine } from "@/modules/attendance/components/working-on-line";
 import * as lists from "@/modules/attendance/lists";
 import { overviewFilter, overviewHref } from "@/modules/attendance/overview-filter";
 import * as rollCalls from "@/modules/attendance/roll-calls";
@@ -23,8 +24,9 @@ type Props = PageProps<"/[lang]/attendance">;
 /**
  * The Attendance overview: the Roll calls, filtered by title and start date (in the URL) and 50 per
  * page, open ones pinned on top, then saved ones newest first, each with its counts per mark and
- * its unmarked count. Staff see every Roll call; a Roll call taker (ADR 0008) the ones the database
- * lets them read (the open ones, and those they took for an hour after saving). Every row says who
+ * its unmarked count and who else is Working on it. Staff see every Roll call; a Roll call taker
+ * (ADR 0008) the ones the database lets them read (every one dated today, open or saved, but those
+ * scoped to a Location). Every row says who
  * started it. On a phone the open Roll calls come before the rates card and the saved ones after it;
  * from md up the card sits above the one list. The page checks access itself.
  */
@@ -50,10 +52,10 @@ export default async function AttendancePage({ searchParams }: Props) {
   );
 }
 
-/** New roll call, for staff and Roll call takers alike. */
+/** New roll call, for staff and Roll call takers alike: its title picker lists the titles. */
 async function StartAction() {
-  await requireRollCallAccess();
-  return <NewRollCallButton />;
+  const { supabase } = await requireRollCallAccess();
+  return <NewRollCallButton titles={await lists.titles(supabase)} />;
 }
 
 async function Overview({ searchParams }: Pick<Props, "searchParams">) {
@@ -121,7 +123,10 @@ async function Overview({ searchParams }: Pick<Props, "searchParams">) {
   );
 }
 
-/** One Roll call of the list: title and status, when and by whom it was started, its counts. */
+/**
+ * One Roll call of the list: title and status, when and by whom it was started, who else is
+ * Working on it, its counts.
+ */
 function RollCallRow({
   rc,
   marks,
@@ -146,6 +151,7 @@ function RollCallRow({
             {f.dateTime(rc.startedAt)}
             {rc.startedBy && ` · ${t("attendance.overview.startedBy", { name: rc.startedBy })}`}
           </span>
+          <WorkingOnLine people={rc.workingOn} i18n={{ t, f }} className="mt-0.5" />
         </span>
         <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-mute">
           {marks

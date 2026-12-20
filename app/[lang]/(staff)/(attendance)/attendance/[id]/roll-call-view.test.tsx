@@ -19,6 +19,7 @@ const actions = vi.hoisted(() => ({
   setRollCallDate: vi.fn(),
   setRollCallTitle: vi.fn(),
   updateRollCallStudents: vi.fn(),
+  usedTodayRollCalls: vi.fn(),
 }));
 const router = vi.hoisted(() => ({ push: vi.fn(), refresh: vi.fn() }));
 
@@ -37,9 +38,9 @@ const SICK = { id: 4, key: null, name: "Sick", code: "s", color: "#0000aa", reti
 const marks = [PRESENT, ABSENT, LATE, SICK];
 
 const titles = [
-  { id: 10, name: "Morning", retiredAt: null },
-  { id: 11, name: "Evening", retiredAt: null },
-  { id: 12, name: "Old", retiredAt: "2026-01-01T00:00:00Z" },
+  { id: 10, name: "Morning", usualTime: null, retiredAt: null },
+  { id: 11, name: "Evening", usualTime: null, retiredAt: null },
+  { id: 12, name: "Old", usualTime: null, retiredAt: "2026-01-01T00:00:00Z" },
 ];
 
 const student = (studentId: number, firstName: string, more: Partial<RollCallStudent> = {}): RollCallStudent => ({
@@ -105,7 +106,11 @@ function setup(more: Partial<Props> = {}) {
 /** The poll endpoint, stubbed: each test says what it answers. */
 const fetchMock = vi.fn<typeof fetch>();
 const answer = (rc: RollCall) => Response.json({ rollCall: rc });
-/** Showing the page polls at once (pollWhileVisible), without waiting for the interval. */
+/**
+ * The page polls once as it loads, then on the interval; showing it again polls at once
+ * (pollWhileVisible), without waiting for the interval. Unless a test says otherwise, the load's
+ * poll gets the server error `fetch` answers by default and changes nothing.
+ */
 const poll = () => act(() => document.dispatchEvent(new Event("visibilitychange")));
 
 const row = (name: string) => screen.getByRole("button", { name: new RegExp(`^${name} Kaya: `) }).closest("li")!;
@@ -116,6 +121,7 @@ const sent = (mock: ReturnType<typeof vi.fn>) => {
 
 beforeEach(() => {
   for (const action of Object.values(actions)) action.mockReset().mockResolvedValue(null);
+  actions.usedTodayRollCalls.mockResolvedValue({ rollCalls: [] });
   router.push.mockReset();
   router.refresh.mockReset();
   vi.stubGlobal("fetch", fetchMock.mockReset().mockResolvedValue(new Response(null, { status: 500 })));
@@ -135,9 +141,7 @@ async function tapName(user: ReturnType<typeof userEvent.setup>, name: string, t
   for (let i = 0; i < times; i++) await user.click(screen.getByRole("button", { name: new RegExp(`^${name} Kaya: `) }));
 }
 
-test("polling shows other takers' marks and students in place, without rendering the page again", async () => {
-  setup();
-  expect(screen.getByRole("checkbox", { name: "Deniz Kaya", hidden: true })).toBeTruthy();
+test("polling, from the moment the page loads, shows other takers' marks and students in place, without rendering the page again", async () => {
   fetchMock.mockResolvedValue(
     answer(
       rollCall({
@@ -151,7 +155,8 @@ test("polling shows other takers' marks and students in place, without rendering
     ),
   );
 
-  await poll();
+  setup();
+  expect(screen.getByRole("checkbox", { name: "Deniz Kaya", hidden: true })).toBeTruthy();
 
   await waitFor(() => expect(markOn("Ali")).toBe("Absent"));
   expect(fetchMock).toHaveBeenCalledExactlyOnceWith("/api/attendance/roll-calls/rc-7", expect.objectContaining({ cache: "no-store" }));
@@ -180,8 +185,8 @@ test("a poll never undoes a mark still being saved", async () => {
 test("an answer to a poll sent before the page was rendered again is dropped", async () => {
   let respond: (res: Response) => void = () => {};
   fetchMock.mockReturnValue(new Promise((resolve) => (respond = resolve)));
+  // The load's poll, still waiting for its answer.
   const view = render(<RollCallView {...props()} />);
-  await poll();
   const newer = rollCall({ students: [student(1, "Ali", { markId: PRESENT.id }), student(2, "Bora"), student(3, "Cem")] });
   view.rerender(<RollCallView {...props({ rollCall: newer })} />);
 
@@ -196,10 +201,8 @@ test.each([
   { when: "someone saved it", res: () => answer(rollCall({ status: "saved", savedAt: "2026-03-02T09:00:00Z" })), refreshed: 1 },
   { when: "the server fails", res: () => new Response(null, { status: 500 }), refreshed: 0 },
 ])("the page renders again only when it must: $when", async ({ res, refreshed }) => {
-  setup();
   fetchMock.mockImplementation(async () => res());
-
-  await poll();
+  setup();
 
   await waitFor(() => expect(fetchMock).toHaveBeenCalledOnce());
   await act(async () => {});
@@ -207,12 +210,59 @@ test.each([
   expect(row("Ali")).toBeTruthy();
 });
 
+test("the header names the others Working on it as each poll answers, from the load on, and nobody once they leave", async () => {
+  fetchMock.mockResolvedValue(
+    Response.json({
+      rollCall: rollCall(),
+      workingOn: [
+        { userId: "u2", name: "Zeynep Ak" },
+        { userId: "u1", name: "Ali Er" },
+      ],
+    }),
+  );
+  setup();
+
+  await waitFor(() => expect(screen.getByText("Also working on it: Ali Er and Zeynep Ak")).toBeTruthy());
+  fetchMock.mockResolvedValue(Response.json({ rollCall: rollCall(), workingOn: [] }));
+  await poll();
+  await waitFor(() => expect(screen.queryByText(/Also working on it/)).toBeNull());
+});
+
+test("a saved Roll call's poll counts the viewer as Working on it only under Edit", async () => {
+  const user = setup({ rollCall: rollCall({ titleId: 10, status: "saved", savedAt: "2026-03-02T09:00:00Z" }) });
+  fetchMock.mockImplementation(async () => new Response(null, { status: 500 }));
+
+  // The load's poll.
+  await waitFor(() => expect(fetchMock).toHaveBeenCalledOnce());
+  await act(async () => {});
+  await user.click(screen.getByRole("button", { name: "Edit" }));
+  await poll();
+
+  await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(3));
+  expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
+    "/api/attendance/roll-calls/rc-7",
+    "/api/attendance/roll-calls/rc-7?editing=1",
+    "/api/attendance/roll-calls/rc-7?editing=1",
+  ]);
+});
+
+test("turning on Edit polls at once, so the others see the viewer Working on it without waiting for the interval", async () => {
+  const user = setup({ rollCall: rollCall({ titleId: 10, status: "saved", savedAt: "2026-03-02T09:00:00Z" }) });
+  fetchMock.mockImplementation(async () => new Response(null, { status: 500 }));
+  await waitFor(() => expect(fetchMock).toHaveBeenCalledOnce());
+  await act(async () => {});
+
+  await user.click(screen.getByRole("button", { name: "Edit" }));
+
+  await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+  expect(fetchMock.mock.calls[1][0]).toBe("/api/attendance/roll-calls/rc-7?editing=1");
+});
+
 // A mismatch renders the page again on load, and a mark tapped meanwhile is lost.
 test.each([
   { who: "staff on an open Roll call (the date is a button with a hint)", more: {} },
   { who: "a Roll call taker", more: { staff: false } },
   { who: "staff on a saved Roll call", more: { rollCall: rollCall({ titleId: 10, status: "saved", savedAt: "2026-03-02T09:00:00Z" }) } },
-  { who: "a read-only reader", more: { readOnly: true } },
 ])("the server's markup hydrates without a mismatch for $who", async ({ more }) => {
   expect(await hydrationErrors(<RollCallView {...props(more)} />)).toEqual([]);
 });
@@ -238,8 +288,10 @@ test("a retired title still on the Roll call is shown, and stays selectable", as
   expect((await screen.findAllByRole("option")).map((o) => o.textContent)).toEqual(["Morning", "Evening", "Old (retired)"]);
 });
 
+const eveningToday = { titleId: 11, canOpen: true, publicId: "rc-9", status: "open", startedBy: "Ayşe", startedAt: "2026-03-02T17:00:00Z" } as const;
+
 test("titles another Roll call used today are marked as such, stay selectable, and can replace a preselected one", async () => {
-  const user = setup({ rollCall: rollCall({ titleId: 10 }), titlesUsedToday: [11] });
+  const user = setup({ rollCall: rollCall({ titleId: 10 }), usedToday: [eveningToday] });
   const title = screen.getByRole("combobox", { name: "Title" });
   expect(title.textContent).toBe("Morning");
 
@@ -248,6 +300,33 @@ test("titles another Roll call used today are marked as such, stay selectable, a
   await user.click(screen.getByRole("option", { name: /Evening/ }));
 
   expect(actions.setRollCallTitle).toHaveBeenCalledExactlyOnceWith(7, 11);
+});
+
+test("switching to a title used today warns with Open the other one or Keep this title, and keeps this Roll call as it is", async () => {
+  actions.usedTodayRollCalls.mockResolvedValue({ rollCalls: [eveningToday] });
+  const user = setup({ rollCall: rollCall({ titleId: 10 }) });
+
+  await user.click(screen.getByRole("combobox", { name: "Title" }));
+  await user.click(await screen.findByRole("option", { name: /Evening/ }));
+
+  const warning = await screen.findByRole("dialog", { name: "This title was already used today" });
+  expect(actions.usedTodayRollCalls).toHaveBeenCalledWith(7);
+  expect(within(warning).getByRole("link", { name: "Open the other one" }).getAttribute("href")).toBe("/attendance/rc-9");
+  await user.click(within(warning).getByRole("button", { name: "Keep this title" }));
+
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  expect(actions.setRollCallTitle).toHaveBeenCalledExactlyOnceWith(7, 11);
+});
+
+test("switching to a title no other Roll call used today doesn't warn", async () => {
+  actions.usedTodayRollCalls.mockResolvedValue({ rollCalls: [eveningToday] });
+  const user = setup({ rollCall: rollCall({ titleId: 11 }) });
+
+  await user.click(screen.getByRole("combobox", { name: "Title" }));
+  await user.click(await screen.findByRole("option", { name: "Morning" }));
+
+  await waitFor(() => expect(actions.setRollCallTitle).toHaveBeenCalledExactlyOnceWith(7, 10));
+  expect(screen.queryByRole("dialog")).toBeNull();
 });
 
 test("Save without a title marks the select invalid, says why and focuses it instead of saving", async () => {
@@ -420,11 +499,15 @@ test("a save someone else got to first names their students and offers to reload
   expect(screen.getByRole("button", { name: "Edit" })).toBeTruthy();
 });
 
-test("a Roll call taker reading a saved Roll call gets no Edit", () => {
-  setup({ rollCall: savedRollCall(), staff: false, readOnly: true });
-
-  expect(screen.queryByRole("button", { name: "Edit" })).toBeNull();
+test("a Roll call taker corrects a saved Roll call with Edit too, without deleting it", async () => {
+  const user = setup({ rollCall: savedRollCall(), staff: false });
   expect(markButtons()).toEqual([]);
+
+  await user.click(screen.getByRole("button", { name: "Edit" }));
+
+  expect(markButtons()).toHaveLength(3);
+  expect(screen.getByRole("combobox", { name: "Title" })).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Delete roll call" })).toBeNull();
 });
 
 test("each row has one button besides the name, which shows the row's mark", () => {
@@ -496,26 +579,31 @@ test.each([
   if (!deleted) expect(document.activeElement).toBe(opener);
 });
 
-test("a Roll call taker gets no delete and no date change", () => {
+test("a Roll call taker gets no delete, but may change the date", () => {
   setup({ staff: false });
 
   expect(screen.queryByRole("button", { name: "Delete roll call" })).toBeNull();
-  expect(screen.queryByRole("button", { name: /02\/03\/2026/ })).toBeNull();
+  expect(screen.getByRole("button", { name: /02\/03\/2026/ })).toBeTruthy();
 });
 
-test("a read-only Roll call has no controls", () => {
-  setup({ readOnly: true });
-
-  expect(screen.queryAllByRole("button")).toEqual([]);
-  expect(screen.queryByRole("combobox")).toBeNull();
-});
-
-test("a saved Roll call can be copied", async () => {
+test("Copy asks for the copy's title first: Cancel copies nothing, confirming copies under the picked one", async () => {
+  actions.usedTodayRollCalls.mockResolvedValue({ rollCalls: [eveningToday] });
   const user = setup({ rollCall: rollCall({ titleId: 10, status: "saved", savedAt: "2026-03-02T09:00:00Z" }) });
 
   await user.click(screen.getByRole("button", { name: "Copy" }));
+  let picker = await screen.findByRole("dialog", { name: "Copy roll call" });
+  await waitFor(() => expect(within(picker).getAllByRole("radio").map((r) => r.textContent)).toEqual(["Morning", "EveningUsed today"]));
+  await user.click(within(picker).getByRole("button", { name: "Cancel" }));
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  expect(actions.copyRollCall).not.toHaveBeenCalled();
 
-  expect(actions.copyRollCall).toHaveBeenCalledExactlyOnceWith(7);
+  await user.click(screen.getByRole("button", { name: "Copy" }));
+  picker = await screen.findByRole("dialog", { name: "Copy roll call" });
+  await user.click(await within(picker).findByRole("radio", { name: /Evening.*Used today/ }));
+  expect(within(picker).getByRole("link", { name: "Open it" }).getAttribute("href")).toBe("/attendance/rc-9");
+  await user.click(within(picker).getByRole("button", { name: "Start a new one anyway" }));
+
+  await waitFor(() => expect(actions.copyRollCall).toHaveBeenCalledExactlyOnceWith(7, 11));
 });
 
 async function openSheet(user: ReturnType<typeof userEvent.setup>, name: string) {
@@ -700,32 +788,14 @@ test("Add students opens a section whose ticked students are submitted, and keep
   expect(sent(actions.addStudents)).toEqual(["students=4"]);
 });
 
-test.each([
-  { answer: "Pick a title", pushed: [], focus: "title" },
-  { answer: "Leave anyway", pushed: [["/students"]], focus: null },
-])("leaving an untitled Roll call asks first: $answer", async ({ answer, pushed, focus }) => {
+test("leaving an open Roll call still without a title (started before titles came first) asks nothing", async () => {
   const user = setup();
-  const link = document.body.appendChild(Object.assign(document.createElement("a"), { href: "/students", textContent: "Students" }));
+  const link = document.body.appendChild(Object.assign(document.createElement("a"), { href: "#elsewhere", textContent: "Elsewhere" }));
 
   await user.click(link);
-  const dialog = await screen.findByRole("dialog", { name: "No title selected" });
-  await user.click(within(dialog).getByRole("button", { name: answer }));
 
-  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-  expect(router.push.mock.calls).toEqual(pushed);
-  if (focus) await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("combobox", { name: "Title" })));
-  link.remove();
-});
-
-test("discarding from the leave question deletes the Roll call and goes where the link led", async () => {
-  const user = setup();
-  const link = document.body.appendChild(Object.assign(document.createElement("a"), { href: "/students", textContent: "Students" }));
-
-  await user.click(link);
-  const dialog = await screen.findByRole("dialog", { name: "No title selected" });
-  await user.click(within(dialog).getByRole("button", { name: "Discard roll call" }));
-
-  await waitFor(() => expect(actions.deleteRollCall).toHaveBeenCalledExactlyOnceWith(7, "/students"));
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(window.location.hash).toBe("#elsewhere");
   link.remove();
 });
 
@@ -789,10 +859,5 @@ test("Next unmarked focuses each unmarked student in turn, and is gone once none
   expect(document.activeElement).toBe(name("Cem"));
   await user.click(name("Cem"));
 
-  expect(screen.queryByRole("button", { name: "Next unmarked" })).toBeNull();
-});
-
-test("a read-only Roll call has no Next unmarked", () => {
-  setup({ readOnly: true });
   expect(screen.queryByRole("button", { name: "Next unmarked" })).toBeNull();
 });

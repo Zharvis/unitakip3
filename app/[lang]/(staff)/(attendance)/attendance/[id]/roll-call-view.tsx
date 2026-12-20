@@ -16,8 +16,9 @@ import { Dialog } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger } from "@/components/ui/select";
 import { BlockLine } from "@/modules/attendance/components/block-line";
 import { MarkIcon } from "@/modules/attendance/components/mark-icon";
+import type { PickerTitle } from "@/modules/attendance/components/title-picker";
+import { UsedTodayWarning, usedUnder } from "@/modules/attendance/components/used-today";
 import type { ChecklistGroup, ChecklistStudent } from "@/modules/attendance/components/student-checklist";
-import { guardUntitledLeave } from "@/modules/attendance/leave-guard";
 import { nameTapMark, nextUnmarked, progress } from "@/modules/attendance/marking";
 import {
   ROLL_CALL_REFRESH_MS,
@@ -28,8 +29,10 @@ import {
   singleFlight,
   type PollOutcome,
 } from "@/modules/attendance/poll";
+import type { WorkingOn } from "@/modules/attendance/working-on-names";
+import { WorkingOnLine } from "@/modules/attendance/components/working-on-line";
 import { batchEdits, changes, drop, edit, NO_EDITS, type PendingEdits, type RowEdit } from "@/modules/attendance/roll-call-edit";
-import type { RollCall } from "@/modules/attendance/roll-calls";
+import type { RollCall, TodayRollCall } from "@/modules/attendance/roll-calls";
 import {
   copyRollCall,
   deleteRollCall,
@@ -40,7 +43,9 @@ import {
   setMark,
   setNote,
   setRollCallTitle,
+  usedTodayRollCalls,
 } from "../actions";
+import { TitlePickerDialog } from "../title-picker-dialog";
 import { Tip } from "@/components/ui/tooltip";
 import { AddStudents } from "./add-students";
 import { ChangeDateDialog } from "./change-date-dialog";
@@ -49,7 +54,6 @@ import { NoteSheet } from "./note-sheet";
 import { ReadOnlyRow, type Mark, type Row } from "./roll-call-row";
 import { StudentFilterDialog, type GroupOption, type LocationOption } from "./student-filter-dialog";
 
-type TitleOption = { id: number; name: string; retiredAt: string | null };
 type Patch = { markId?: number | null; note?: string | null; removed?: true };
 
 /**
@@ -57,33 +61,38 @@ type Patch = { markId?: number | null; note?: string | null; removed?: true };
  * students, progress and Save, then one row per student under a heading per Group (Groups A–Z,
  * then "No group", each section's students A–Z). Leaving an open Roll call with no title warns
  * before navigating away, and saving with unmarked students asks first; once saved, a message links
- * back to the list. `readOnly` shows the same Roll call without any control: its title, progress and
- * each student's mark and note. A saved one opens that way for staff too, until they turn on Edit to
- * correct it: there marks and notes stay on the page until staff review and confirm them, saved in
- * one step as on the Report matrix (the title, date and students still change at once). A saved one can be copied into a new open one with the same students and marks (no
+ * back to the list. A saved one opens without any control (its title, progress and each student's
+ * mark and note) until the viewer turns on Edit to correct it: there marks and notes stay on the page
+ * until they review and confirm them, saved in one step as on the Report matrix (the title, date and
+ * students still change at once). Staff and Roll call takers alike: a taker only ever gets the Roll
+ * calls dated today, which they may change (ADR 0008). A saved one can be copied into a new open one with the same students and marks (no
  * title), for Roll calls taken back to back.
  *
  * While shown it polls the Roll call alone (./poll.ts) and renders the latest answer in place of
  * `rollCall`, until the server renders the page again (after the viewer's own action), which wins.
+ * Each poll of an open one, or of a saved one under Edit, counts the viewer as Working on it; the
+ * header names the others the latest answer says are Working on it.
+ *
+ * Titles other Roll calls dated today are under are tagged Used today; switching to one warns, with
+ * Open the other one or Keep this title, and leaves this Roll call as it is either way.
  */
 export function RollCallView({
   rollCall: served,
   titles,
-  titlesUsedToday = [],
+  usedToday = [],
   marks,
   groups,
   allGroups,
   locations,
   candidates,
   viewerId,
-  readOnly = false,
   staff = true,
 }: {
   rollCall: RollCall;
   /** Every Roll call title in list order, retired ones included (old Roll calls may have one). */
-  titles: readonly TitleOption[];
-  /** The titles other Roll calls started today are under: marked in the dropdown, still selectable. */
-  titlesUsedToday?: readonly number[];
+  titles: readonly PickerTitle[];
+  /** The other Roll calls dated today (roll-calls.ts, `usedToday`): their titles are tagged in the dropdown, still selectable. */
+  usedToday?: readonly TodayRollCall[];
   /** Every mark in list order, retired ones included (old rows may have one). */
   marks: readonly Mark[];
   /** Every Group (Clubs excluded), for subdividing the student list and checklist. */
@@ -95,8 +104,6 @@ export function RollCallView({
   /** Every active Student, for the student filter dialog and adding students. */
   candidates: readonly ChecklistStudent[];
   viewerId: string;
-  /** Shows the Roll call without changing anything (a Roll call taker reading one). */
-  readOnly?: boolean;
   /**
    * Whether the viewer is staff. A Roll call taker (ADR 0008) gets no delete, no Location scope
    * and no link to a student's attendance history.
@@ -110,15 +117,13 @@ export function RollCallView({
   const [filtering, setFiltering] = useState(false);
   const [editingDate, setEditingDate] = useState(false);
   const [titleError, setTitleError] = useState(false);
-  const [pendingLeaveHref, setPendingLeaveHref] = useState<string | null>(null);
-  const [bypassGuard, setBypassGuard] = useState(false);
-  const [discarding, startDiscard] = useTransition();
-  const [copying, startCopy] = useTransition();
+  const [copying, setCopying] = useState(false);
+  // The other Roll calls dated today under the title just switched to, while warning of them.
+  const [switchedInto, setSwitchedInto] = useState<readonly TodayRollCall[] | null>(null);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [confirmingSave, setConfirmingSave] = useState(false);
   const [justSaved, setJustSaved] = useState(false);
-  // A saved Roll call shows read-only until staff turn on Edit (a Roll call taker never may). Its
-  // mark and note changes are pending against the rows as they were when Edit was turned on.
+  // A saved Roll call shows read-only until the viewer turns on Edit. Its mark and note changes are pending against the rows as they were when Edit was turned on.
   const [correcting, setCorrecting] = useState<{ base: readonly Row[]; pending: PendingEdits } | null>(null);
   const editing = correcting !== null;
   const [review, setReview] = useState<{ saving: boolean; error: string | null; conflicts: ReadonlySet<number> | null } | null>(null);
@@ -137,9 +142,12 @@ export function RollCallView({
   // sent before that is dropped (its `base` is no longer what is served), so it never undoes a newer
   // render. Optimistic changes still pending apply over either, so a poll never clobbers them.
   const [polled, setPolled] = useState<{ base: RollCall; rollCall: RollCall } | null>(null);
+  const [workingOn, setWorkingOn] = useState<readonly WorkingOn[]>([]);
   const rollCall = polled !== null && polled.base === served ? polled.rollCall : served;
   const servedNow = useEffectEvent(() => served);
+  const editingNow = useEffectEvent(() => editing);
   const onPolled = useEffectEvent((base: RollCall, outcome: PollOutcome) => {
+    if (outcome.kind === "rollCall") setWorkingOn(outcome.workingOn);
     if (base !== served || outcome.kind === "skip") return;
     if (outcome.kind === "gone") {
       router.refresh();
@@ -150,18 +158,26 @@ export function RollCallView({
     else if (JSON.stringify(outcome.rollCall) !== JSON.stringify(rollCall)) setPolled({ base, rollCall: outcome.rollCall });
   });
   const publicId = served.publicId;
+  const pollNow = useRef<(() => void) | null>(null);
   useEffect(() => {
     const flight = singleFlight(async (signal) => {
       const base = servedNow();
-      const outcome = await readPollResponse(await fetch(rollCallPollUrl(publicId), { signal, cache: "no-store" }));
+      const url = rollCallPollUrl(publicId, { editing: editingNow() });
+      const outcome = await readPollResponse(await fetch(url, { signal, cache: "no-store" }));
       if (!signal.aborted) onPolled(base, outcome);
     });
     const stop = pollWhileVisible(document, flight.run, ROLL_CALL_REFRESH_MS);
+    pollNow.current = flight.run;
     return () => {
+      pollNow.current = null;
       stop();
       flight.stop();
     };
   }, [publicId]);
+  // Turning on Edit polls at once, so the others see the viewer Working on it straight away.
+  useEffect(() => {
+    if (editing && document.visibilityState === "visible") pollNow.current?.();
+  }, [editing]);
   const addable = useMemo(() => {
     const inIt = new Set(rollCall.students.map((s) => s.studentId));
     return candidates.filter((s) => !inIt.has(s.id));
@@ -209,14 +225,14 @@ export function RollCallView({
   const titleItems = selectableTitles.map((tt) => ({
     value: String(tt.id),
     label: tt.retiredAt === null ? tt.name : t("attendance.overview.retiredTitle", { name: tt.name }),
-    usedToday: titlesUsedToday.includes(tt.id),
+    usedToday: usedUnder(usedToday, tt.id).length > 0,
   }));
   const activeMarks = marks.filter((m) => m.retiredAt === null);
   const markOf = (id: number | null) => marks.find((m) => m.id === id) ?? null;
   const stats = progress(shown, marks);
   const done = stats.total > 0 && stats.unmarked === 0;
   const listed = sections.flatMap((s) => s.students);
-  const editable = !readOnly && (rollCall.status === "open" || editing);
+  const editable = rollCall.status === "open" || editing;
 
   // Next unmarked: scroll to the next unmarked student after the row last in focus and focus their name.
   const toNextUnmarked = () => {
@@ -228,13 +244,6 @@ export function RollCallView({
     target.focus({ preventScroll: true });
     target.scrollIntoView?.({ block: "center", behavior: smooth ? "smooth" : "auto" });
   };
-
-  // Warn before leaving when an open Roll call still has no title selected.
-  const shouldGuardLeave = !readOnly && rollCall.status === "open" && optimisticTitleId === null && !bypassGuard;
-  useEffect(() => {
-    if (!shouldGuardLeave) return;
-    return guardUntitledLeave(window, document, (href) => setPendingLeaveHref(href));
-  }, [shouldGuardLeave]);
 
   const say = (tone: ToastState["tone"], text: string, onUndo?: () => void) =>
     setToast((prev) => ({ id: (prev?.id ?? 0) + 1, tone, text, onUndo }));
@@ -321,7 +330,12 @@ export function RollCallView({
     if (nextId !== null) setTitleError(false);
     startTransition(async () => {
       setOptimisticTitleId(nextId);
-      failed(await callAction(() => setRollCallTitle(rollCall.id, nextId)));
+      const res = await callAction(() => setRollCallTitle(rollCall.id, nextId));
+      failed(res);
+      if (res?.error || nextId === null) return;
+      // Read afresh: another Roll call may have taken the title since the page was rendered.
+      const others = usedUnder((await callAction(() => usedTodayRollCalls(rollCall.id)))?.rollCalls ?? [], nextId);
+      if (others.length > 0) setSwitchedInto(others);
     });
   };
 
@@ -341,32 +355,6 @@ export function RollCallView({
       failed(res);
       if (!res?.error) setJustSaved(true);
     });
-
-  const onStayFromLeaveDialog = () => {
-    setPendingLeaveHref(null);
-    // Focus after dialog closes so the user can pick a title right away.
-    setTimeout(() => titleSelectRef.current?.focus(), 0);
-  };
-
-  const onLeaveAnyway = () => {
-    const href = pendingLeaveHref;
-    setBypassGuard(true);
-    setPendingLeaveHref(null);
-    if (href) router.push(href);
-  };
-
-  const onDiscardAndLeave = () => {
-    const href = pendingLeaveHref ?? "/attendance";
-    setBypassGuard(true);
-    startDiscard(async () => {
-      const res = await callAction(() => deleteRollCall(rollCall.id, href));
-      if (res?.error) {
-        setBypassGuard(false);
-        setPendingLeaveHref(null);
-        failed(res);
-      }
-    });
-  };
 
   const sheetRow = shown.find((r) => r.studentId === sheet) ?? null;
   const scopeLine = t(`attendance.take.scope.${rollCall.scope.kind}`, { name: rollCall.scope.label ?? "" });
@@ -417,7 +405,7 @@ export function RollCallView({
               </p>
             )}
             <div className="mt-1 flex flex-wrap items-center gap-x-1 text-xs text-mute">
-              {editable && staff ? (
+              {editable ? (
                 <Tip label={t("attendance.take.changeDate")} describe>
                   <Button
                     onClick={() => setEditingDate(true)}
@@ -440,6 +428,7 @@ export function RollCallView({
                 </>
               )}
             </div>
+            <WorkingOnLine people={workingOn} label="attendance.take.workingOn" i18n={{ t, f }} className="mt-1" />
           </div>
           <div className="flex shrink-0 items-center gap-2">
             {editable && (
@@ -458,7 +447,7 @@ export function RollCallView({
             {rollCall.status !== "open" ? (
               <>
                 <Badge>{t("attendance.take.savedAt", { time: f.dateTime(rollCall.savedAt!) })}</Badge>
-                {!readOnly && !editing && (
+                {!editing && (
                   <Tip label={t("attendance.take.editHint")} describe>
                     <Button variant="secondary" onClick={startCorrecting}>
                       <Pencil aria-hidden />
@@ -482,18 +471,12 @@ export function RollCallView({
                   </>
                 )}
                 <Tip label={t("attendance.take.copyHint")} describe>
-                  <Button
-                    variant="secondary"
-                    disabled={copying}
-                    onClick={() => startCopy(async () => failed(await callAction(() => copyRollCall(rollCall.id))))}
-                  >
+                  <Button variant="secondary" aria-haspopup="dialog" onClick={() => setCopying(true)}>
                     <Copy aria-hidden />
                     {t("attendance.take.copy")}
                   </Button>
                 </Tip>
               </>
-            ) : readOnly ? (
-              <Badge tone="amber">{t("attendance.status.open")}</Badge>
             ) : (
               <Button variant="primary" onClick={onSave}>
                 <Check aria-hidden />
@@ -649,16 +632,7 @@ export function RollCallView({
           title={t("attendance.take.deleteConfirm")}
           confirmLabel={t("attendance.take.delete")}
           variant="danger"
-          onConfirm={() => {
-            setBypassGuard(true);
-            startTransition(async () => {
-              const res = await callAction(() => deleteRollCall(rollCall.id));
-              if (res?.error) {
-                setBypassGuard(false);
-                failed(res);
-              }
-            });
-          }}
+          onConfirm={() => startTransition(async () => failed(await callAction(() => deleteRollCall(rollCall.id))))}
           onClose={() => setConfirmingDelete(false)}
         />
       )}
@@ -677,7 +651,7 @@ export function RollCallView({
         />
       )}
 
-      {editingDate && editable && staff && (
+      {editingDate && editable && (
         <ChangeDateDialog
           rollCallId={rollCall.id}
           startedAt={optimisticStartedAt}
@@ -696,21 +670,21 @@ export function RollCallView({
         />
       )}
 
-      {pendingLeaveHref !== null && (
-        <Dialog title={t("attendance.take.untitledLeaveTitle")} onClose={() => setPendingLeaveHref(null)}>
-          <p className="text-sm text-mute">{t("attendance.take.untitledLeaveBody")}</p>
-          <div className="flex flex-wrap justify-end gap-2">
-            {staff && (
-              <Button variant="danger" disabled={discarding} onClick={onDiscardAndLeave}>
-                <Trash2 aria-hidden />
-                {t("attendance.take.discardRollCall")}
-              </Button>
-            )}
-            <Button variant="secondary" disabled={discarding} onClick={onLeaveAnyway}>
-              {t("attendance.take.leaveAnyway")}
-            </Button>
-            <Button variant="primary" data-autofocus disabled={discarding} onClick={onStayFromLeaveDialog}>
-              {t("attendance.take.stay")}
+      {copying && (
+        <TitlePickerDialog
+          heading={t("attendance.take.copyTitle")}
+          titles={titles}
+          onConfirm={(titleId) => callAction(() => copyRollCall(rollCall.id, titleId))}
+          onClose={() => setCopying(false)}
+        />
+      )}
+
+      {switchedInto && (
+        <Dialog title={t("attendance.used.heading")} onClose={() => setSwitchedInto(null)}>
+          <UsedTodayWarning rollCalls={switchedInto} openLabel={t("attendance.used.openOther")} heading={false} />
+          <div className="flex justify-end">
+            <Button variant="primary" data-autofocus onClick={() => setSwitchedInto(null)}>
+              {t("attendance.used.keep")}
             </Button>
           </div>
         </Dialog>

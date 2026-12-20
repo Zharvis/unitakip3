@@ -9,6 +9,7 @@ import { localeSettings } from "@/lib/i18n/config";
 import { createI18n } from "@/lib/i18n/core";
 import { registry } from "@/modules/registry";
 import * as rollCalls from "@/modules/attendance/roll-calls";
+import * as workingOn from "@/modules/attendance/working-on";
 import en from "@/locales/en/messages.json";
 
 const fx = setupFixtures();
@@ -48,11 +49,26 @@ describe("for staff", () => {
     const n = before + 1;
 
     expect(await attendance.attention!(staff, i18n)).toEqual([
-      { id: "openRollCalls", label: n === 1 ? "1 roll call open" : `${n} roll calls open`, href: "/attendance", count: n },
+      // Followed by who is Working on them, when someone else in the shared database is.
+      { id: "openRollCalls", label: expect.stringMatching(n === 1 ? /^1 roll call open( · |$)/ : new RegExp(`^${n} roll calls open( · |$)`)), href: "/attendance", count: n },
     ]);
 
     await rollCalls.save(staff, id);
     expect(await openCount(staff)).toBe(before);
+  });
+
+  test("names who else is Working on an open Roll call, never the viewer", async () => {
+    const { id } = await startRollCall("Attention working on", 1);
+    const colleagueUser = await fx.staff();
+    await fx.db.from("profiles").update({ full_name: "Cem Colleague" }).eq("id", colleagueUser.id).throwOnError();
+    const colleague = await signIn(colleagueUser);
+    await Promise.all([workingOn.record(colleague, id), workingOn.record(staff, id)]);
+
+    const [item] = await attendance.attention!(staff, i18n);
+    expect(item.label).toMatch(/ · Working on it: .*Cem Colleague/);
+    expect((await attendance.attention!(colleague, i18n))[0].label).not.toContain("Cem Colleague");
+
+    await rollCalls.save(staff, id);
   });
 });
 
