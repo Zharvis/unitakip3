@@ -983,6 +983,7 @@
       "empty": "Noch keine Anwesenheitskontrollen.",
       "new": "Neue Anwesenheitskontrolle",
       "startedBy": "von {name}",
+      "workingOn": "Arbeitet gerade daran: {names}",
       "unmarked": "{count} ohne Markierung",
       "filters": "Anwesenheitskontrollen filtern",
       "titleFilter": "Titel",

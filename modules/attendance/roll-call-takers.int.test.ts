@@ -14,6 +14,7 @@ import { localDayKey } from "@/lib/time";
 import * as lists from "@/modules/attendance/lists";
 import * as report from "@/modules/attendance/report";
 import * as rollCalls from "@/modules/attendance/roll-calls";
+import * as workingOn from "@/modules/attendance/working-on";
 import en from "@/locales/en/messages.json";
 
 const fx = setupFixtures();
@@ -88,6 +89,23 @@ describe("a Roll call taker", () => {
     // The Roll call's own header reads it too.
     expect((await rollCalls.read(taker, byStaff.id))?.startedBy).toBe(await name(staffId));
     expect((await rollCalls.readByPublicId(taker, byStaff.publicId))?.startedBy).toBe(await name(staffId));
+  });
+
+  test("sees who is Working on the Roll calls they list, and nothing of a Location's", async () => {
+    const [ada, location] = await Promise.all([fx.student({ firstName: "Ada" }), fx.location("Taker working on place")]);
+    const listedOne = await staffRollCall([ada.id]);
+    const title = await fx.rollCallTitle("Taker working on hidden");
+    const { id: located } = await rollCalls.start(staff, t, { titleId: title.id, scope: { kind: "location", id: location.id }, studentIds: [ada.id] });
+    await Promise.all([workingOn.record(staff, listedOne.id), workingOn.record(staff, located)]);
+    const staffId = (await staff.auth.getUser()).data.user!.id;
+    const staffName = (await fx.db.from("profiles").select("full_name").eq("id", staffId).single()).data!.full_name;
+
+    const list = await rollCalls.open(taker);
+
+    expect(list.find((rc) => rc.id === listedOne.id)?.workingOn).toEqual([{ userId: staffId, name: staffName }]);
+    expect(list.map((rc) => rc.id)).not.toContain(located);
+    expect(await workingOn.read(taker, [located])).toEqual(new Map());
+    await Promise.all([rollCalls.save(staff, listedOne.id), rollCalls.save(staff, located)]);
   });
 
   test("reads an open Roll call's students, marks, notes and Groups, but never a Block", async () => {

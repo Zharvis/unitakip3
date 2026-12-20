@@ -105,7 +105,11 @@ function setup(more: Partial<Props> = {}) {
 /** The poll endpoint, stubbed: each test says what it answers. */
 const fetchMock = vi.fn<typeof fetch>();
 const answer = (rc: RollCall) => Response.json({ rollCall: rc });
-/** Showing the page polls at once (pollWhileVisible), without waiting for the interval. */
+/**
+ * The page polls once as it loads, then on the interval; showing it again polls at once
+ * (pollWhileVisible), without waiting for the interval. Unless a test says otherwise, the load's
+ * poll gets the server error `fetch` answers by default and changes nothing.
+ */
 const poll = () => act(() => document.dispatchEvent(new Event("visibilitychange")));
 
 const row = (name: string) => screen.getByRole("button", { name: new RegExp(`^${name} Kaya: `) }).closest("li")!;
@@ -135,9 +139,7 @@ async function tapName(user: ReturnType<typeof userEvent.setup>, name: string, t
   for (let i = 0; i < times; i++) await user.click(screen.getByRole("button", { name: new RegExp(`^${name} Kaya: `) }));
 }
 
-test("polling shows other takers' marks and students in place, without rendering the page again", async () => {
-  setup();
-  expect(screen.getByRole("checkbox", { name: "Deniz Kaya", hidden: true })).toBeTruthy();
+test("polling, from the moment the page loads, shows other takers' marks and students in place, without rendering the page again", async () => {
   fetchMock.mockResolvedValue(
     answer(
       rollCall({
@@ -151,7 +153,8 @@ test("polling shows other takers' marks and students in place, without rendering
     ),
   );
 
-  await poll();
+  setup();
+  expect(screen.getByRole("checkbox", { name: "Deniz Kaya", hidden: true })).toBeTruthy();
 
   await waitFor(() => expect(markOn("Ali")).toBe("Absent"));
   expect(fetchMock).toHaveBeenCalledExactlyOnceWith("/api/attendance/roll-calls/rc-7", expect.objectContaining({ cache: "no-store" }));
@@ -180,8 +183,8 @@ test("a poll never undoes a mark still being saved", async () => {
 test("an answer to a poll sent before the page was rendered again is dropped", async () => {
   let respond: (res: Response) => void = () => {};
   fetchMock.mockReturnValue(new Promise((resolve) => (respond = resolve)));
+  // The load's poll, still waiting for its answer.
   const view = render(<RollCallView {...props()} />);
-  await poll();
   const newer = rollCall({ students: [student(1, "Ali", { markId: PRESENT.id }), student(2, "Bora"), student(3, "Cem")] });
   view.rerender(<RollCallView {...props({ rollCall: newer })} />);
 
@@ -196,10 +199,8 @@ test.each([
   { when: "someone saved it", res: () => answer(rollCall({ status: "saved", savedAt: "2026-03-02T09:00:00Z" })), refreshed: 1 },
   { when: "the server fails", res: () => new Response(null, { status: 500 }), refreshed: 0 },
 ])("the page renders again only when it must: $when", async ({ res, refreshed }) => {
-  setup();
   fetchMock.mockImplementation(async () => res());
-
-  await poll();
+  setup();
 
   await waitFor(() => expect(fetchMock).toHaveBeenCalledOnce());
   await act(async () => {});
@@ -207,8 +208,7 @@ test.each([
   expect(row("Ali")).toBeTruthy();
 });
 
-test("the header names the others Working on it as each poll answers, and nobody once they leave", async () => {
-  setup();
+test("the header names the others Working on it as each poll answers, from the load on, and nobody once they leave", async () => {
   fetchMock.mockResolvedValue(
     Response.json({
       rollCall: rollCall(),
@@ -218,8 +218,7 @@ test("the header names the others Working on it as each poll answers, and nobody
       ],
     }),
   );
-
-  await poll();
+  setup();
 
   await waitFor(() => expect(screen.getByText("Also working on it: Ali Er and Zeynep Ak")).toBeTruthy());
   fetchMock.mockResolvedValue(Response.json({ rollCall: rollCall(), workingOn: [] }));
@@ -231,7 +230,7 @@ test("a saved Roll call's poll counts the viewer as Working on it only under Edi
   const user = setup({ rollCall: rollCall({ titleId: 10, status: "saved", savedAt: "2026-03-02T09:00:00Z" }) });
   fetchMock.mockImplementation(async () => new Response(null, { status: 500 }));
 
-  await poll();
+  // The load's poll.
   await waitFor(() => expect(fetchMock).toHaveBeenCalledOnce());
   await act(async () => {});
   await user.click(screen.getByRole("button", { name: "Edit" }));
