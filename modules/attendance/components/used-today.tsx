@@ -5,8 +5,13 @@
 // can't open (a Roll call taker's view of one scoped to a Location) is named without a link.
 import Link from "next/link";
 import { useI18n } from "@/lib/i18n/client";
-import { Badge, btn } from "@/components/ui";
+import { Badge, Notice, btn } from "@/components/ui";
 import type { TodayRollCall } from "../roll-calls";
+
+/** The Roll calls of `usedToday` under title `titleId` (none for no title). */
+export function usedUnder(usedToday: readonly TodayRollCall[], titleId: number | null): TodayRollCall[] {
+  return titleId === null ? [] : usedToday.filter((rc) => rc.titleId === titleId);
+}
 
 /**
  * `openLabel`: the link's text ("Open it" in the title picker, "Open the other one" inside a Roll
@@ -25,12 +30,13 @@ export function UsedTodayWarning({
   const name = (rc: TodayRollCall) => rc.startedBy?.trim() || t("attendance.used.someone");
   const names = [...new Set(rollCalls.map(name))];
   return (
-    <div role="status" className="flex flex-col gap-2 rounded-2xl bg-warn-soft px-4 py-3 text-sm text-warn">
+    <Notice tone="warn" block>
       {heading && <p className="font-bold">{t("attendance.used.heading")}</p>}
-      <p className="font-semibold">{t("attendance.used.summary", { names: f.list(names) })}</p>
+      <p>{t("attendance.used.summary", { names: f.list(names) })}</p>
       <ul className="flex flex-col gap-2">
-        {rollCalls.map((rc, i) => (
-          <li key={rc.canOpen ? rc.publicId : `hidden-${i}`} className="flex flex-wrap items-center gap-2 text-ink">
+        {rollCalls.map((rc) => (
+          // One the viewer can't open has no public id here: its title and start tell it apart.
+          <li key={rc.canOpen ? rc.publicId : `${rc.titleId}@${rc.startedAt}`} className="flex flex-wrap items-center gap-2 font-normal text-ink">
             {rc.canOpen ? (
               <>
                 <span className="min-w-0 flex-1">
@@ -49,6 +55,6 @@ export function UsedTodayWarning({
           </li>
         ))}
       </ul>
-    </div>
+    </Notice>
   );
 }

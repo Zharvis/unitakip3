@@ -17,7 +17,7 @@ import { Dialog } from "@/components/ui/dialog";
 import { RadioGroup, RadioIndicator, RadioRow } from "@/components/ui/radio";
 import type { TodayRollCall } from "../roll-calls";
 import { suggestTitle } from "../title-suggestion";
-import { UsedTodayWarning } from "./used-today";
+import { UsedTodayWarning, usedUnder } from "./used-today";
 
 export type PickerTitle = { id: number; name: string; usualTime: string | null; retiredAt: string | null };
 
@@ -47,8 +47,7 @@ export function TitlePicker({
   const [picked, setPicked] = useState<number | null>(() => suggestTitle(active, now));
   const [error, setError] = useState<Message | null>(null);
   const [pending, start] = useTransition();
-  const usedUnder = (titleId: number | null) => usedToday.filter((rc) => rc.titleId === titleId);
-  const warning = usedUnder(picked);
+  const warning = usedUnder(usedToday, picked);
 
   const confirm = () => {
     if (pending) return;
@@ -90,7 +89,7 @@ export function TitlePicker({
                 <RadioIndicator className="size-1.5 rounded-full bg-on-pine" />
               </span>
               <span className="min-w-0 flex-1 truncate">{title.name}</span>
-              {usedUnder(title.id).length > 0 && <Badge>{t("attendance.take.usedToday")}</Badge>}
+              {usedUnder(usedToday, title.id).length > 0 && <Badge>{t("attendance.take.usedToday")}</Badge>}
             </RadioRow>
           ))}
         </RadioGroup>

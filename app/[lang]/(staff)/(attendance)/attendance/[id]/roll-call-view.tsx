@@ -17,7 +17,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger } from "@/components/u
 import { BlockLine } from "@/modules/attendance/components/block-line";
 import { MarkIcon } from "@/modules/attendance/components/mark-icon";
 import { TitlePicker, type PickerTitle } from "@/modules/attendance/components/title-picker";
-import { UsedTodayWarning } from "@/modules/attendance/components/used-today";
+import { UsedTodayWarning, usedUnder } from "@/modules/attendance/components/used-today";
 import type { ChecklistGroup, ChecklistStudent } from "@/modules/attendance/components/student-checklist";
 import { nameTapMark, nextUnmarked, progress } from "@/modules/attendance/marking";
 import {
@@ -218,7 +218,7 @@ export function RollCallView({
   const titleItems = selectableTitles.map((tt) => ({
     value: String(tt.id),
     label: tt.retiredAt === null ? tt.name : t("attendance.overview.retiredTitle", { name: tt.name }),
-    usedToday: usedToday.some((rc) => rc.titleId === tt.id),
+    usedToday: usedUnder(usedToday, tt.id).length > 0,
   }));
   const activeMarks = marks.filter((m) => m.retiredAt === null);
   const markOf = (id: number | null) => marks.find((m) => m.id === id) ?? null;
@@ -327,7 +327,7 @@ export function RollCallView({
       failed(res);
       if (res?.error || nextId === null) return;
       // Read afresh: another Roll call may have taken the title since the page was rendered.
-      const others = ((await callAction(() => usedTodayRollCalls(rollCall.id)))?.rollCalls ?? []).filter((rc) => rc.titleId === nextId);
+      const others = usedUnder((await callAction(() => usedTodayRollCalls(rollCall.id)))?.rollCalls ?? [], nextId);
       if (others.length > 0) setSwitchedInto(others);
     });
   };
