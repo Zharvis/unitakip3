@@ -80,10 +80,16 @@ select pg_temp.act_as_facility_admin();
 select pg_temp.assert_eq((select sum(cells) from public.saved_mark_counts('2091-01-01 00:00:00+00', '2091-01-08 00:00:00+00')), 7::bigint,
   'admin: the same counts');
 
+-- A taker reads only today's Roll calls: back to today with it.
+select pg_temp.act_as_owner();
+set local session_replication_role = replica;
+update public.roll_calls set started_at = now() where id = pg_temp.fx('taken');
+set local session_replication_role = origin;
+
 select pg_temp.act_as(:'taker');
 select pg_temp.assert_eq((select count(*) from public.roll_call_students where roll_call_id = pg_temp.fx('taken')), 1::bigint,
   'taker: reads the rows of the Roll call they just saved through RLS');
-select pg_temp.assert_eq((select count(*) from public.saved_mark_counts('2091-01-01 00:00:00+00', '2091-01-08 00:00:00+00')), 0::bigint,
+select pg_temp.assert_eq((select count(*) from public.saved_mark_counts(now() - interval '1 day', now() + interval '1 day')), 0::bigint,
   'taker: still no counts');
 
 select pg_temp.act_as_pending();

@@ -11,9 +11,10 @@
 //
 // Every function takes the caller's Supabase client and does no role checks: the database decides.
 // Staff read and write every Roll call; a Roll call taker (ADR 0008) starts Roll calls, and reads
-// and works in the open ones not scoped to a Location, reads the ones they took for an hour after
-// saving, but never deletes one, scopes one by Location, or reads or writes a Block (see the
-// attendance_roll_call_takers_read, _write, _limits and _recent migrations). The students a Roll call can hold,
+// and works in every one dated today (facility-local) not scoped to a Location, open or saved
+// (correcting a saved one like staff), but never touches an earlier day, deletes one, scopes one by
+// Location, or reads or writes a Block (see the attendance_roll_call_takers_read, _write, _limits
+// and attendance_takers_see_today migrations). The students a Roll call can hold,
 // and the Groups and Clubs with their members, come from reads both may use (takers can't read the
 // students tables). A taker can't read the board either: the server reads the Blocks a new row
 // stores with a client of its own (`blocksFrom`). The database sets who
@@ -408,8 +409,9 @@ export async function setTitle(supabase: Supabase, rollCallId: number, titleId: 
 
 /**
  * Changes a Roll call's facility-local calendar day (`YYYY-MM-DD` in `Europe/Berlin`) while
- * keeping its existing wall-clock time of day. Staff only; open and saved Roll calls included.
- * Rejects future dates and malformed date strings.
+ * keeping its existing wall-clock time of day; open and saved Roll calls included. Staff move any,
+ * a Roll call taker today's (moved to an earlier day, it leaves their reach). Rejects future dates
+ * and malformed date strings.
  */
 export async function setDate(
   supabase: Supabase,
@@ -426,13 +428,9 @@ export async function setDate(
     throw new UserError(next.error === "future" ? "attendance.errors.futureDate" : "errors.invalidSelection");
   }
 
-  const { data, error } = await supabase
-    .from("roll_calls")
-    .update({ started_at: next.startedAt })
-    .eq("id", id)
-    .select("id");
+  const { data, error } = await supabase.rpc("set_roll_call_date", { p_roll_call_id: id, p_started_at: next.startedAt });
   throwFor(error, { "22023": "attendance.errors.futureDate", "42501": "errors.forbidden" });
-  if (!data?.length) throw new UserError("errors.invalidSelection");
+  if (!data) throw new UserError("errors.invalidSelection");
 }
 
 /**
@@ -492,7 +490,8 @@ export type BatchMarkConflict = { rollCallId: number; studentId: number };
 export type BatchSetMarksResult = { ok: true } | { ok: false; conflicts: BatchMarkConflict[] };
 
 /**
- * Atomically updates marks on existing rows across one or more saved Roll calls (staff only).
+ * Atomically updates marks on existing rows across one or more saved Roll calls (staff, and a Roll
+ * call taker on the ones dated today; any other Roll call fails as unknown).
  * Verifies every row's current mark matches `expectedMarkId` before writing; on any mismatch,
  * aborts without updating any rows or logging History and returns all conflicting cells.
  * Preserves existing notes unless an edit carries one (checked like the mark), clears `mark_prefilled` on changed Prefilled marks, updates
@@ -629,7 +628,7 @@ export async function remove(supabase: Supabase, rollCallId: number): Promise<vo
 
 /**
  * Saves an open Roll call (requires a title), whatever is still unmarked. A Roll call taker may
- * save any open one; saving another User's doesn't make it theirs.
+ * save any open one dated today; saving another User's doesn't make it theirs.
  */
 export async function save(supabase: Supabase, rollCallId: number): Promise<void> {
   const { data, error } = await supabase.rpc("save_roll_call", { p_roll_call_id: idArg(rollCallId) });

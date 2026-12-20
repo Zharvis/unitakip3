@@ -2,6 +2,7 @@
 // page's access rule without its redirects, and RLS deciding which Roll call a caller reads.
 import { createClient } from "@supabase/supabase-js";
 import { beforeAll, describe, expect, inject, test } from "vitest";
+import { backdateRollCalls } from "@/integration/backdate";
 import { setupFixtures, signIn, type UserClient } from "@/integration/fixtures";
 import type { Database } from "@/lib/database.types";
 import { localeSettings } from "@/lib/i18n/config";
@@ -19,6 +20,7 @@ let taker: UserClient;
 let staffId: string;
 let takerId: string;
 let open: { id: number; publicId: string };
+/** Saved yesterday: staff read it, a Roll call taker doesn't (only today's). */
 let saved: { id: number; publicId: string };
 
 beforeAll(async () => {
@@ -31,6 +33,7 @@ beforeAll(async () => {
   const start = () => rollCalls.start(staff, t, { titleId: title.id, scope: { kind: "selection" }, studentIds: [ada.id] });
   [open, saved] = await Promise.all([start(), start()]);
   await rollCalls.save(staff, saved.id);
+  backdateRollCalls({ [saved.id]: new Date(Date.now() - 24 * 3600_000).toISOString() });
 });
 
 const named = async (userId: string, fullName: string) =>

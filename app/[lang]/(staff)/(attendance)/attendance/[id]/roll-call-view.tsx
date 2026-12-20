@@ -59,10 +59,11 @@ type Patch = { markId?: number | null; note?: string | null; removed?: true };
  * students, progress and Save, then one row per student under a heading per Group (Groups A–Z,
  * then "No group", each section's students A–Z). Leaving an open Roll call with no title warns
  * before navigating away, and saving with unmarked students asks first; once saved, a message links
- * back to the list. `readOnly` shows the same Roll call without any control: its title, progress and
- * each student's mark and note. A saved one opens that way for staff too, until they turn on Edit to
- * correct it: there marks and notes stay on the page until staff review and confirm them, saved in
- * one step as on the Report matrix (the title, date and students still change at once). A saved one can be copied into a new open one with the same students and marks (no
+ * back to the list. A saved one opens without any control (its title, progress and each student's
+ * mark and note) until the viewer turns on Edit to correct it: there marks and notes stay on the page
+ * until they review and confirm them, saved in one step as on the Report matrix (the title, date and
+ * students still change at once). Staff and Roll call takers alike: a taker only ever gets the Roll
+ * calls dated today, which they may change (ADR 0008). A saved one can be copied into a new open one with the same students and marks (no
  * title), for Roll calls taken back to back.
  *
  * While shown it polls the Roll call alone (./poll.ts) and renders the latest answer in place of
@@ -80,7 +81,6 @@ export function RollCallView({
   locations,
   candidates,
   viewerId,
-  readOnly = false,
   staff = true,
 }: {
   rollCall: RollCall;
@@ -99,8 +99,6 @@ export function RollCallView({
   /** Every active Student, for the student filter dialog and adding students. */
   candidates: readonly ChecklistStudent[];
   viewerId: string;
-  /** Shows the Roll call without changing anything (a Roll call taker reading one). */
-  readOnly?: boolean;
   /**
    * Whether the viewer is staff. A Roll call taker (ADR 0008) gets no delete, no Location scope
    * and no link to a student's attendance history.
@@ -118,8 +116,7 @@ export function RollCallView({
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [confirmingSave, setConfirmingSave] = useState(false);
   const [justSaved, setJustSaved] = useState(false);
-  // A saved Roll call shows read-only until staff turn on Edit (a Roll call taker never may). Its
-  // mark and note changes are pending against the rows as they were when Edit was turned on.
+  // A saved Roll call shows read-only until the viewer turns on Edit. Its mark and note changes are pending against the rows as they were when Edit was turned on.
   const [correcting, setCorrecting] = useState<{ base: readonly Row[]; pending: PendingEdits } | null>(null);
   const editing = correcting !== null;
   const [review, setReview] = useState<{ saving: boolean; error: string | null; conflicts: ReadonlySet<number> | null } | null>(null);
@@ -221,7 +218,7 @@ export function RollCallView({
   const stats = progress(shown, marks);
   const done = stats.total > 0 && stats.unmarked === 0;
   const listed = sections.flatMap((s) => s.students);
-  const editable = !readOnly && (rollCall.status === "open" || editing);
+  const editable = rollCall.status === "open" || editing;
 
   // Next unmarked: scroll to the next unmarked student after the row last in focus and focus their name.
   const toNextUnmarked = () => {
@@ -390,7 +387,7 @@ export function RollCallView({
               </p>
             )}
             <div className="mt-1 flex flex-wrap items-center gap-x-1 text-xs text-mute">
-              {editable && staff ? (
+              {editable ? (
                 <Tip label={t("attendance.take.changeDate")} describe>
                   <Button
                     onClick={() => setEditingDate(true)}
@@ -437,7 +434,7 @@ export function RollCallView({
             {rollCall.status !== "open" ? (
               <>
                 <Badge>{t("attendance.take.savedAt", { time: f.dateTime(rollCall.savedAt!) })}</Badge>
-                {!readOnly && !editing && (
+                {!editing && (
                   <Tip label={t("attendance.take.editHint")} describe>
                     <Button variant="secondary" onClick={startCorrecting}>
                       <Pencil aria-hidden />
@@ -467,8 +464,6 @@ export function RollCallView({
                   </Button>
                 </Tip>
               </>
-            ) : readOnly ? (
-              <Badge tone="amber">{t("attendance.status.open")}</Badge>
             ) : (
               <Button variant="primary" onClick={onSave}>
                 <Check aria-hidden />
@@ -643,7 +638,7 @@ export function RollCallView({
         />
       )}
 
-      {editingDate && editable && staff && (
+      {editingDate && editable && (
         <ChangeDateDialog
           rollCallId={rollCall.id}
           startedAt={optimisticStartedAt}

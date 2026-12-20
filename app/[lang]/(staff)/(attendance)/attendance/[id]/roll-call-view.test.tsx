@@ -249,7 +249,6 @@ test.each([
   { who: "staff on an open Roll call (the date is a button with a hint)", more: {} },
   { who: "a Roll call taker", more: { staff: false } },
   { who: "staff on a saved Roll call", more: { rollCall: rollCall({ titleId: 10, status: "saved", savedAt: "2026-03-02T09:00:00Z" }) } },
-  { who: "a read-only reader", more: { readOnly: true } },
 ])("the server's markup hydrates without a mismatch for $who", async ({ more }) => {
   expect(await hydrationErrors(<RollCallView {...props(more)} />)).toEqual([]);
 });
@@ -457,11 +456,15 @@ test("a save someone else got to first names their students and offers to reload
   expect(screen.getByRole("button", { name: "Edit" })).toBeTruthy();
 });
 
-test("a Roll call taker reading a saved Roll call gets no Edit", () => {
-  setup({ rollCall: savedRollCall(), staff: false, readOnly: true });
-
-  expect(screen.queryByRole("button", { name: "Edit" })).toBeNull();
+test("a Roll call taker corrects a saved Roll call with Edit too, without deleting it", async () => {
+  const user = setup({ rollCall: savedRollCall(), staff: false });
   expect(markButtons()).toEqual([]);
+
+  await user.click(screen.getByRole("button", { name: "Edit" }));
+
+  expect(markButtons()).toHaveLength(3);
+  expect(screen.getByRole("combobox", { name: "Title" })).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Delete roll call" })).toBeNull();
 });
 
 test("each row has one button besides the name, which shows the row's mark", () => {
@@ -533,18 +536,11 @@ test.each([
   if (!deleted) expect(document.activeElement).toBe(opener);
 });
 
-test("a Roll call taker gets no delete and no date change", () => {
+test("a Roll call taker gets no delete, but may change the date", () => {
   setup({ staff: false });
 
   expect(screen.queryByRole("button", { name: "Delete roll call" })).toBeNull();
-  expect(screen.queryByRole("button", { name: /02\/03\/2026/ })).toBeNull();
-});
-
-test("a read-only Roll call has no controls", () => {
-  setup({ readOnly: true });
-
-  expect(screen.queryAllByRole("button")).toEqual([]);
-  expect(screen.queryByRole("combobox")).toBeNull();
+  expect(screen.getByRole("button", { name: /02\/03\/2026/ })).toBeTruthy();
 });
 
 test("Copy asks for the copy's title first: Cancel copies nothing, confirming copies under the picked one", async () => {
@@ -818,10 +814,5 @@ test("Next unmarked focuses each unmarked student in turn, and is gone once none
   expect(document.activeElement).toBe(name("Cem"));
   await user.click(name("Cem"));
 
-  expect(screen.queryByRole("button", { name: "Next unmarked" })).toBeNull();
-});
-
-test("a read-only Roll call has no Next unmarked", () => {
-  setup({ readOnly: true });
   expect(screen.queryByRole("button", { name: "Next unmarked" })).toBeNull();
 });

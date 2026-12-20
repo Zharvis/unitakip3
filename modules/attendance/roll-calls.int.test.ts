@@ -3,6 +3,7 @@
 // overview. The stack is shared, so tests look at their own Roll calls and students only.
 import { beforeAll, describe, expect, test } from "vitest";
 import { randomUUID } from "node:crypto";
+import { backdateRollCalls } from "@/integration/backdate";
 import { setupFixtures, signIn, type UserClient } from "@/integration/fixtures";
 import { UserError } from "@/lib/action";
 import { localeSettings } from "@/lib/i18n/config";
@@ -686,11 +687,12 @@ describe("batchSetMarks", () => {
     expect(after.find((s) => s.studentId === ben.id)).toMatchObject({ markId: marks.absent.id, note: null });
   });
 
-  test("denies Roll call takers and Student accounts under RLS", async () => {
+  test("denies Student accounts, and Roll call takers a Roll call of an earlier day, under RLS", async () => {
     const [ada] = await students(1);
     const own = await fx.rollCallTitle("Batch RLS");
     const { id: savedId } = await rollCalls.start(staff, t, { titleId: own.id, scope: { kind: "selection" }, studentIds: [ada.id] });
     await rollCalls.save(staff, savedId);
+    backdateRollCalls({ [savedId]: new Date(Date.now() - 24 * 3600_000).toISOString() });
 
     const account = await fx.studentAccount(ada.id);
     const studentClient = await signIn(account);
@@ -702,11 +704,13 @@ describe("batchSetMarks", () => {
 
     await fx.db.from("profiles").update({ roll_call_taker: true }).eq("id", account.id).throwOnError();
     const takerClient = await signIn(account);
+    // Today's they may correct (modules/attendance/roll-call-takers.int.test.ts); an earlier day's is unknown to them.
     expect(
       await failure(rollCalls.batchSetMarks(takerClient, [{ rollCallId: savedId, studentId: ada.id, expectedMarkId: null, markId: marks.present.id }])),
     ).toBe(
-      "errors.forbidden",
+      "errors.invalidSelection",
     );
+    expect((await rollCalls.read(staff, savedId))!.students[0].markId).toBeNull();
 
     const today = localDayKey(new Date());
     expect((await report.read(takerClient, i18n, { from: today, to: today, title: own.id })).rows).toEqual([]);
@@ -750,7 +754,7 @@ describe("changing a Roll call date", () => {
     expect(repAfter.matrix.rollCalls.map((rc) => rc.day)).toEqual([sevenDaysAgo]);
   });
 
-  test("rejects future dates, invalid dates, Roll call takers, and Student accounts without changing startedAt", async () => {
+  test("rejects future dates, invalid dates, Roll call takers on an earlier day, and Student accounts without changing startedAt", async () => {
     const [ada] = await students(1);
     const own = await fx.rollCallTitle("Date rejections");
     const { id: openId } = await rollCalls.start(staff, t, { titleId: own.id, scope: { kind: "selection" }, studentIds: [ada.id] });
@@ -766,12 +770,18 @@ describe("changing a Roll call date", () => {
       "errors.invalidSelection",
     );
 
+    expect((await rollCalls.read(staff, openId))!.startedAt).toBe(before);
+
+    // A Roll call taker moves today's ones (modules/attendance/roll-call-takers.int.test.ts), never an earlier day's.
+    const lastWeek = shiftDayKey(localDayKey(new Date()), -7);
+    await rollCalls.setDate(staff, openId, lastWeek);
+    const moved = (await rollCalls.read(staff, openId))!.startedAt;
     await fx.db.from("profiles").update({ roll_call_taker: true }).eq("id", account.id).throwOnError();
     const takerClient = await signIn(account);
     expect(await failure(rollCalls.setDate(takerClient, openId, shiftDayKey(localDayKey(new Date()), -1)))).toBe(
-      "errors.forbidden",
+      "errors.invalidSelection",
     );
 
-    expect((await rollCalls.read(staff, openId))!.startedAt).toBe(before);
+    expect((await rollCalls.read(staff, openId))!.startedAt).toBe(moved);
   });
 });
