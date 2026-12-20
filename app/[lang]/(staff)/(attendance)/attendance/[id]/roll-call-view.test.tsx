@@ -37,9 +37,9 @@ const SICK = { id: 4, key: null, name: "Sick", code: "s", color: "#0000aa", reti
 const marks = [PRESENT, ABSENT, LATE, SICK];
 
 const titles = [
-  { id: 10, name: "Morning", retiredAt: null },
-  { id: 11, name: "Evening", retiredAt: null },
-  { id: 12, name: "Old", retiredAt: "2026-01-01T00:00:00Z" },
+  { id: 10, name: "Morning", usualTime: null, retiredAt: null },
+  { id: 11, name: "Evening", usualTime: null, retiredAt: null },
+  { id: 12, name: "Old", usualTime: null, retiredAt: "2026-01-01T00:00:00Z" },
 ];
 
 const student = (studentId: number, firstName: string, more: Partial<RollCallStudent> = {}): RollCallStudent => ({
@@ -248,7 +248,6 @@ test.each([
   { who: "staff on an open Roll call (the date is a button with a hint)", more: {} },
   { who: "a Roll call taker", more: { staff: false } },
   { who: "staff on a saved Roll call", more: { rollCall: rollCall({ titleId: 10, status: "saved", savedAt: "2026-03-02T09:00:00Z" }) } },
-  { who: "a read-only reader", more: { readOnly: true } },
 ])("the server's markup hydrates without a mismatch for $who", async ({ more }) => {
   expect(await hydrationErrors(<RollCallView {...props(more)} />)).toEqual([]);
 });
@@ -456,11 +455,15 @@ test("a save someone else got to first names their students and offers to reload
   expect(screen.getByRole("button", { name: "Edit" })).toBeTruthy();
 });
 
-test("a Roll call taker reading a saved Roll call gets no Edit", () => {
-  setup({ rollCall: savedRollCall(), staff: false, readOnly: true });
-
-  expect(screen.queryByRole("button", { name: "Edit" })).toBeNull();
+test("a Roll call taker corrects a saved Roll call with Edit too, without deleting it", async () => {
+  const user = setup({ rollCall: savedRollCall(), staff: false });
   expect(markButtons()).toEqual([]);
+
+  await user.click(screen.getByRole("button", { name: "Edit" }));
+
+  expect(markButtons()).toHaveLength(3);
+  expect(screen.getByRole("combobox", { name: "Title" })).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Delete roll call" })).toBeNull();
 });
 
 test("each row has one button besides the name, which shows the row's mark", () => {
@@ -532,26 +535,29 @@ test.each([
   if (!deleted) expect(document.activeElement).toBe(opener);
 });
 
-test("a Roll call taker gets no delete and no date change", () => {
+test("a Roll call taker gets no delete, but may change the date", () => {
   setup({ staff: false });
 
   expect(screen.queryByRole("button", { name: "Delete roll call" })).toBeNull();
-  expect(screen.queryByRole("button", { name: /02\/03\/2026/ })).toBeNull();
+  expect(screen.getByRole("button", { name: /02\/03\/2026/ })).toBeTruthy();
 });
 
-test("a read-only Roll call has no controls", () => {
-  setup({ readOnly: true });
-
-  expect(screen.queryAllByRole("button")).toEqual([]);
-  expect(screen.queryByRole("combobox")).toBeNull();
-});
-
-test("a saved Roll call can be copied", async () => {
+test("Copy asks for the copy's title first: Cancel copies nothing, confirming copies under the picked one", async () => {
   const user = setup({ rollCall: rollCall({ titleId: 10, status: "saved", savedAt: "2026-03-02T09:00:00Z" }) });
 
   await user.click(screen.getByRole("button", { name: "Copy" }));
+  let picker = await screen.findByRole("dialog", { name: "Copy roll call" });
+  expect(within(picker).getAllByRole("radio").map((r) => r.textContent)).toEqual(["Morning", "Evening"]);
+  await user.click(within(picker).getByRole("button", { name: "Cancel" }));
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  expect(actions.copyRollCall).not.toHaveBeenCalled();
 
-  expect(actions.copyRollCall).toHaveBeenCalledExactlyOnceWith(7);
+  await user.click(screen.getByRole("button", { name: "Copy" }));
+  picker = await screen.findByRole("dialog", { name: "Copy roll call" });
+  await user.click(within(picker).getByRole("radio", { name: "Evening" }));
+  await user.click(within(picker).getByRole("button", { name: "Start roll call" }));
+
+  await waitFor(() => expect(actions.copyRollCall).toHaveBeenCalledExactlyOnceWith(7, 11));
 });
 
 async function openSheet(user: ReturnType<typeof userEvent.setup>, name: string) {
@@ -736,32 +742,14 @@ test("Add students opens a section whose ticked students are submitted, and keep
   expect(sent(actions.addStudents)).toEqual(["students=4"]);
 });
 
-test.each([
-  { answer: "Pick a title", pushed: [], focus: "title" },
-  { answer: "Leave anyway", pushed: [["/students"]], focus: null },
-])("leaving an untitled Roll call asks first: $answer", async ({ answer, pushed, focus }) => {
+test("leaving an open Roll call still without a title (started before titles came first) asks nothing", async () => {
   const user = setup();
-  const link = document.body.appendChild(Object.assign(document.createElement("a"), { href: "/students", textContent: "Students" }));
+  const link = document.body.appendChild(Object.assign(document.createElement("a"), { href: "#elsewhere", textContent: "Elsewhere" }));
 
   await user.click(link);
-  const dialog = await screen.findByRole("dialog", { name: "No title selected" });
-  await user.click(within(dialog).getByRole("button", { name: answer }));
 
-  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-  expect(router.push.mock.calls).toEqual(pushed);
-  if (focus) await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("combobox", { name: "Title" })));
-  link.remove();
-});
-
-test("discarding from the leave question deletes the Roll call and goes where the link led", async () => {
-  const user = setup();
-  const link = document.body.appendChild(Object.assign(document.createElement("a"), { href: "/students", textContent: "Students" }));
-
-  await user.click(link);
-  const dialog = await screen.findByRole("dialog", { name: "No title selected" });
-  await user.click(within(dialog).getByRole("button", { name: "Discard roll call" }));
-
-  await waitFor(() => expect(actions.deleteRollCall).toHaveBeenCalledExactlyOnceWith(7, "/students"));
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(window.location.hash).toBe("#elsewhere");
   link.remove();
 });
 
@@ -825,10 +813,5 @@ test("Next unmarked focuses each unmarked student in turn, and is gone once none
   expect(document.activeElement).toBe(name("Cem"));
   await user.click(name("Cem"));
 
-  expect(screen.queryByRole("button", { name: "Next unmarked" })).toBeNull();
-});
-
-test("a read-only Roll call has no Next unmarked", () => {
-  setup({ readOnly: true });
   expect(screen.queryByRole("button", { name: "Next unmarked" })).toBeNull();
 });

@@ -113,9 +113,9 @@ select pg_temp.assert_raises(
 
 
 -- ─────────────────────────────────────────────────────────────
--- Slice 3: starting a Roll call drops the starter's own untouched ones (open, untitled, and no
--- note or mark anyone gave), so abandoned presses of New roll call don't pile up. Prefilled marks
--- are the schedule's, so they don't count as touched. Nothing else is dropped.
+-- Slice 3: starting a Roll call deletes nothing (#355): since titles come first, no abandoned
+-- press leaves a Roll call behind, so the starter's untouched ones (open, untitled, no note or mark
+-- anyone gave, a Prefilled mark at most) stay like every other.
 -- ─────────────────────────────────────────────────────────────
 select pg_temp.act_as_owner();
 select pg_temp.remember('clinic', pg_temp.create_location('Clinic instant'));
@@ -147,7 +147,8 @@ select pg_temp.assert_rows(
   format($$ select id from public.roll_calls where id in (%s, %s, %s, %s, %s, %s, %s) order by id $$,
     pg_temp.fx('blank'), pg_temp.fx('prefilled'), pg_temp.fx('marked'), pg_temp.fx('noted'),
     pg_temp.fx('titled'), pg_temp.fx('others'), pg_temp.fx('fresh')),
-  format($$ values (%s::bigint), (%s::bigint), (%s::bigint), (%s::bigint), (%s::bigint) $$,
-    pg_temp.fx('marked'), pg_temp.fx('noted'), pg_temp.fx('titled'), pg_temp.fx('others'), pg_temp.fx('fresh')),
-  'starting drops only the starter''s own untouched Roll calls: marked, noted, titled and others'' ones stay'
+  format($$ values (%s::bigint), (%s::bigint), (%s::bigint), (%s::bigint), (%s::bigint), (%s::bigint), (%s::bigint) $$,
+    pg_temp.fx('blank'), pg_temp.fx('prefilled'), pg_temp.fx('marked'), pg_temp.fx('noted'),
+    pg_temp.fx('titled'), pg_temp.fx('others'), pg_temp.fx('fresh')),
+  'starting a Roll call deletes none: the starter''s untouched ones stay too'
 );

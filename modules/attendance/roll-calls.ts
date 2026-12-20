@@ -6,14 +6,15 @@
 //   const { id, publicId } = await rollCalls.start(supabase, t, { titleId, scope: { kind: "group", id }, studentIds });
 //   await rollCalls.setMark(supabase, id, studentId, markId); // null clears it to unmarked
 //   await rollCalls.save(supabase, id);
-//   const next = await rollCalls.copy(supabase, t, id); // open, untitled, same students and marks
+//   const next = await rollCalls.copy(supabase, t, id, { titleId }); // open, same students and marks
 //   await rollCalls.remove(supabase, id); // open or saved, rows and all
 //
 // Every function takes the caller's Supabase client and does no role checks: the database decides.
 // Staff read and write every Roll call; a Roll call taker (ADR 0008) starts Roll calls, and reads
-// and works in the open ones not scoped to a Location, reads the ones they took for an hour after
-// saving, but never deletes one, scopes one by Location, or reads or writes a Block (see the
-// attendance_roll_call_takers_read, _write, _limits and _recent migrations). The students a Roll call can hold,
+// and works in every one dated today (facility-local) not scoped to a Location, open or saved
+// (correcting a saved one like staff), but never touches an earlier day, deletes one, scopes one by
+// Location, or reads or writes a Block (see the attendance_roll_call_takers_read, _write, _limits
+// and attendance_takers_see_today migrations). The students a Roll call can hold,
 // and the Groups and Clubs with their members, come from reads both may use (takers can't read the
 // students tables). A taker can't read the board either: the server reads the Blocks a new row
 // stores with a client of its own (`blocksFrom`). The database sets who
@@ -330,36 +331,39 @@ async function readRollCallInfo(supabase: Supabase, id: number): Promise<{ publi
   return { publicId: data.public_id, facilityId: data.facility_id };
 }
 
+/** A Roll call starts under a title (docs/modules/attendance.md, "Roll call title"): its id, checked. */
+function requiredTitle(titleId: unknown): number {
+  if (titleId == null || titleId === "") throw new UserError("attendance.errors.pickTitle");
+  return idArg(titleId);
+}
+
 /**
- * Starts a Roll call under an active title (or none yet) for `studentIds` (as chosen by `scope`,
- * then adjusted), and returns its id and publicId. `titleSuggested`: the title is the app's
- * suggestion (./title-suggestion.ts), not a person's choice, so the Roll call still counts as
- * untouched until someone marks, notes or picks a title. Inactive Students are left out and repeated ids
- * count once; with none left it isn't started. The Roll call and its rows are created in one
- * transaction. Each row stores the student's Block (see Snapshot).
+ * Starts a Roll call under an active title for `studentIds` (as chosen by `scope`, then adjusted),
+ * and returns its id and publicId. Without a title it isn't started. Inactive Students are left out
+ * and repeated ids count once; with none left it isn't started. The Roll call and its rows are
+ * created in one transaction; nothing else is changed. Each row stores the student's Block (see
+ * Snapshot).
  */
 export async function start(
   supabase: Supabase,
   t: Translate,
   {
-    titleId = null,
-    titleSuggested = false,
+    titleId,
     scope,
     studentIds,
     at = new Date(),
     blocksFrom = supabase,
-  }: { titleId?: number | null; titleSuggested?: boolean; scope: Scope; studentIds: readonly unknown[] } & Snapshot,
+  }: { titleId: number; scope: Scope; studentIds: readonly unknown[] } & Snapshot,
 ): Promise<CreatedRollCall> {
+  const title = requiredTitle(titleId);
   const ids = [...new Set(studentIds.map(idArg))];
   if (ids.length === 0) throw new UserError("errors.pickStudents");
   const [label, rows] = await Promise.all([scopeLabel(supabase, scope), newRows(supabase, t, ids, at, blocksFrom)]);
   const { data, error } = await supabase.rpc("start_roll_call", {
-    // Generated RPC types mark SQL arguments non-nullable even though start_roll_call accepts null p_title_id.
-    p_title_id: titleId == null ? (null as unknown as number) : idArg(titleId),
+    p_title_id: title,
     p_scope_kind: scope.kind,
     p_scope_label: label ?? "",
     p_students: rows,
-    p_title_suggested: titleSuggested && titleId != null,
   });
   throwFor(error, ROSTER_ERRORS);
   const id = data!;
@@ -369,23 +373,24 @@ export async function start(
 }
 
 /**
- * Opens a copy of a Roll call the caller may read, and returns its id and publicId: a new open
- * Roll call, untitled, chosen the same way for the same students (the active ones), each with the
- * mark they had (unless that mark is retired). Notes don't carry over. Each row stores the
- * student's Block now (see Snapshot).
+ * Opens a copy of a Roll call the caller may read under an active title, and returns its id and
+ * publicId: a new open Roll call, chosen the same way for the same students (the active ones),
+ * each with the mark they had (unless that mark is retired). Notes don't carry over. Without a
+ * title it isn't copied. Each row stores the student's Block now (see Snapshot).
  */
 export async function copy(
   supabase: Supabase,
   t: Translate,
   rollCallId: number,
-  { at = new Date(), blocksFrom = supabase }: Snapshot = {},
+  { titleId, at = new Date(), blocksFrom = supabase }: { titleId: number } & Snapshot,
 ): Promise<CreatedRollCall> {
+  const title = requiredTitle(titleId);
   const id = idArg(rollCallId);
   const { data: source } = check(await supabase.from("roll_call_students").select("student_id").eq("roll_call_id", id));
   if (source.length === 0) throw new UserError("errors.invalidSelection");
   const ids = source.map((s) => s.student_id);
   const rows = await newRows(supabase, t, ids, at, blocksFrom);
-  const { data, error } = await supabase.rpc("copy_roll_call", { p_roll_call_id: id, p_students: rows });
+  const { data, error } = await supabase.rpc("copy_roll_call", { p_roll_call_id: id, p_students: rows, p_title_id: title });
   throwFor(error, ROSTER_ERRORS);
   const copyId = data!;
   const { publicId, facilityId } = await readRollCallInfo(supabase, copyId);
@@ -410,8 +415,9 @@ export async function setTitle(supabase: Supabase, rollCallId: number, titleId: 
 
 /**
  * Changes a Roll call's facility-local calendar day (`YYYY-MM-DD` in `Europe/Berlin`) while
- * keeping its existing wall-clock time of day. Staff only; open and saved Roll calls included.
- * Rejects future dates and malformed date strings.
+ * keeping its existing wall-clock time of day; open and saved Roll calls included. Staff move any,
+ * a Roll call taker today's (moved to an earlier day, it leaves their reach). Rejects future dates
+ * and malformed date strings.
  */
 export async function setDate(
   supabase: Supabase,
@@ -428,13 +434,9 @@ export async function setDate(
     throw new UserError(next.error === "future" ? "attendance.errors.futureDate" : "errors.invalidSelection");
   }
 
-  const { data, error } = await supabase
-    .from("roll_calls")
-    .update({ started_at: next.startedAt })
-    .eq("id", id)
-    .select("id");
+  const { data, error } = await supabase.rpc("set_roll_call_date", { p_roll_call_id: id, p_started_at: next.startedAt });
   throwFor(error, { "22023": "attendance.errors.futureDate", "42501": "errors.forbidden" });
-  if (!data?.length) throw new UserError("errors.invalidSelection");
+  if (!data) throw new UserError("errors.invalidSelection");
 }
 
 /**
@@ -494,7 +496,8 @@ export type BatchMarkConflict = { rollCallId: number; studentId: number };
 export type BatchSetMarksResult = { ok: true } | { ok: false; conflicts: BatchMarkConflict[] };
 
 /**
- * Atomically updates marks on existing rows across one or more saved Roll calls (staff only).
+ * Atomically updates marks on existing rows across one or more saved Roll calls (staff, and a Roll
+ * call taker on the ones dated today; any other Roll call fails as unknown).
  * Verifies every row's current mark matches `expectedMarkId` before writing; on any mismatch,
  * aborts without updating any rows or logging History and returns all conflicting cells.
  * Preserves existing notes unless an edit carries one (checked like the mark), clears `mark_prefilled` on changed Prefilled marks, updates
@@ -631,7 +634,7 @@ export async function remove(supabase: Supabase, rollCallId: number): Promise<vo
 
 /**
  * Saves an open Roll call (requires a title), whatever is still unmarked. A Roll call taker may
- * save any open one; saving another User's doesn't make it theirs.
+ * save any open one dated today; saving another User's doesn't make it theirs.
  */
 export async function save(supabase: Supabase, rollCallId: number): Promise<void> {
   const { data, error } = await supabase.rpc("save_roll_call", { p_roll_call_id: idArg(rollCallId) });

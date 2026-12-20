@@ -113,6 +113,7 @@ describe("best-effort Block snapshots for Roll call takers", () => {
     const getAdmin = vi.fn(() => admin.client);
 
     const created = await rollCalls.start(taker.client, t, {
+      titleId: 1,
       scope: { kind: "selection" },
       studentIds: [1],
       blocksFrom: getAdmin,
@@ -159,6 +160,7 @@ describe("best-effort Block snapshots for Roll call takers", () => {
     delete process.env.SUPABASE_SECRET_KEY;
     try {
       const { id } = await rollCalls.start(taker.client, t, {
+        titleId: 1,
         scope: { kind: "selection" },
         studentIds: [1],
         blocksFrom: createAdminClient,
@@ -190,6 +192,7 @@ describe("best-effort Block snapshots for Roll call takers", () => {
     const failingAdmin = fakeAdminClient({ storeError: { code: "08006", message: "connection lost" } });
 
     const { id } = await rollCalls.start(taker.client, t, {
+      titleId: 1,
       scope: { kind: "selection" },
       studentIds: [1],
       blocksFrom: failingAdmin.client,
@@ -222,6 +225,7 @@ describe("best-effort Block snapshots for Roll call takers", () => {
     const forbidden = fakeTakerClient({ rpcError: { code: "42501", message: "forbidden" } });
     await expect(
       rollCalls.start(forbidden.client, t, {
+        titleId: 1,
         scope: { kind: "selection" },
         studentIds: [1],
         blocksFrom: getAdmin,
@@ -231,6 +235,7 @@ describe("best-effort Block snapshots for Roll call takers", () => {
     const unsnapshotted = fakeTakerClient({ startId: 91 });
     expect(
       await rollCalls.start(unsnapshotted.client, t, {
+        titleId: 1,
         scope: { kind: "selection" },
         studentIds: [1],
         blocksFrom: null,

@@ -25,8 +25,9 @@ type Props = PageProps<"/[lang]/attendance">;
 /**
  * The Attendance overview: the Roll calls, filtered by title and start date (in the URL) and 50 per
  * page, open ones pinned on top, then saved ones newest first, each with its counts per mark and
- * its unmarked count and who else is Working on it. Staff see every Roll call; a Roll call taker (ADR 0008) the ones the database
- * lets them read (the open ones, and those they took for an hour after saving). Every row says who
+ * its unmarked count and who else is Working on it. Staff see every Roll call; a Roll call taker
+ * (ADR 0008) the ones the database lets them read (every one dated today, open or saved, but those
+ * scoped to a Location). Every row says who
  * started it. On a phone the open Roll calls come before the rates card and the saved ones after it;
  * from md up the card sits above the one list. The page checks access itself.
  */
@@ -52,10 +53,10 @@ export default async function AttendancePage({ searchParams }: Props) {
   );
 }
 
-/** New roll call, for staff and Roll call takers alike. */
+/** New roll call, for staff and Roll call takers alike: its title picker lists the titles. */
 async function StartAction() {
-  await requireRollCallAccess();
-  return <NewRollCallButton />;
+  const { supabase } = await requireRollCallAccess();
+  return <NewRollCallButton titles={await lists.titles(supabase)} />;
 }
 
 async function Overview({ searchParams }: Pick<Props, "searchParams">) {

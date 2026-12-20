@@ -1,42 +1,29 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
 import { Plus } from "lucide-react";
-import { callAction } from "@/lib/call-action";
 import { usePageAction } from "@/components/page-actions";
 import { useI18n } from "@/lib/i18n/client";
-import { Toast, type ToastState } from "@/components/toast";
 import { Button } from "@/components/ui/button";
-import { createRollCall } from "./actions";
+import type { PickerTitle } from "@/modules/attendance/components/title-picker";
+import { NewRollCallDialog } from "./new-roll-call-dialog";
 
-/** One-click button that immediately creates an open Roll call for all active students and opens it. */
-export function NewRollCallButton() {
+/** New roll call: opens the title picker, which starts a Roll call for all active students once a title is confirmed. */
+export function NewRollCallButton({ titles }: { titles: readonly PickerTitle[] }) {
   const { t } = useI18n();
-  const [pending, start] = useTransition();
-  const [toast, setToast] = useState<ToastState | null>(null);
-
-  const onCreate = () => {
-    // The floating button stays pressable while this runs: one Roll call per press.
-    if (pending) return;
-    start(async () => {
-      const res = await callAction(createRollCall);
-      if (res?.error) {
-        const text = t.message(res.error);
-        setToast((prev) => ({ id: (prev?.id ?? 0) + 1, tone: "error", text }));
-      }
-    });
-  };
+  const [picking, setPicking] = useState(false);
+  const pick = () => setPicking(true);
 
   // On a phone the floating button starts it (second, after "Continue roll call" when one is open).
-  usePageAction({ key: "new", label: t("attendance.overview.new"), icon: <Plus />, order: 1, run: onCreate });
+  usePageAction({ key: "new", label: t("attendance.overview.new"), icon: <Plus />, order: 1, run: pick });
 
   return (
     <>
-      <Button variant="primary" onClick={onCreate} disabled={pending} className="max-md:hidden">
+      <Button variant="primary" onClick={pick} aria-haspopup="dialog" className="max-md:hidden">
         <Plus aria-hidden />
         {t("attendance.overview.new")}
       </Button>
-      <Toast toast={toast} onClose={() => setToast(null)} />
+      {picking && <NewRollCallDialog titles={titles} onClose={() => setPicking(false)} />}
     </>
   );
 }

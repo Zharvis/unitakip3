@@ -21,10 +21,9 @@ const fail = (status: 401 | 403 | 404, error: string) => NextResponse.json({ err
 /**
  * The Roll call `publicId` for the caller, checked like the page checks it: 401 signed out, 403
  * for a User who can't take Roll calls (requireRollCallAccess's rule), 404 for one the caller may
- * not read (RLS: a taker reads the open ones and, for an hour, the ones they took) or that doesn't
- * exist; otherwise 200 with `{ rollCall, workingOn }`: the others Working on it. The poll records
- * the caller as Working on an open Roll call, and on a saved one only while `editing` (the page
- * under Edit). Never cached.
+ * not read (RLS: a taker reads only the ones dated today) or that doesn't exist; otherwise 200
+ * with `{ rollCall, workingOn }`: the others Working on it. The poll records the caller as Working
+ * on an open Roll call, and on a saved one only while `editing` (the page under Edit). Never cached.
  */
 export async function rollCallPollResponse(
   supabase: Supabase,
