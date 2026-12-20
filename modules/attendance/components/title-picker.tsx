@@ -14,7 +14,7 @@ import { useI18n } from "@/lib/i18n/client";
 import { Badge, Notice } from "@/components/ui";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
-import { RadioGroup, RadioIndicator, RadioRow } from "@/components/ui/radio";
+import { RadioGroup, RadioMark, RadioRow } from "@/components/ui/radio";
 import type { TodayRollCall } from "../roll-calls";
 import { suggestTitle } from "../title-suggestion";
 import { UsedTodayWarning, usedUnder } from "./used-today";
@@ -82,12 +82,7 @@ export function TitlePicker({
               {...(title.id === picked && { "data-autofocus": "" })}
               className="group flex min-h-11 items-center gap-3 rounded-lg px-3 py-2 text-sm font-semibold text-ink hover:bg-sunken data-checked:bg-pine/10 data-checked:text-pine"
             >
-              <span
-                aria-hidden
-                className="inline-flex size-4 shrink-0 items-center justify-center rounded-full shadow-[inset_0_0_0_1.5px_var(--line-strong)] group-data-checked:bg-pine group-data-checked:shadow-none"
-              >
-                <RadioIndicator className="size-1.5 rounded-full bg-on-pine" />
-              </span>
+              <RadioMark />
               <span className="min-w-0 flex-1 truncate">{title.name}</span>
               {usedUnder(usedToday, title.id).length > 0 && <Badge>{t("attendance.take.usedToday")}</Badge>}
             </RadioRow>
