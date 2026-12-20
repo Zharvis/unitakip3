@@ -62,14 +62,13 @@ ones still carrying those names and skipped any whose new name was already taken
 Each mark has a required short **code** (1–2 lowercase letters or digits, e.g. `e`, `u`, `kr`;
 unique, retired marks included; suggested from the name on creation, changeable), shown wherever the
 mark appears; only present and absent show an icon (✓ and ✗) instead. In a Roll call each student's
-row is one line: the name, then three mark buttons (present, absent and the **other-marks button**)
-and the note button. Under the name is at most one short line, the note or else the Block; the
-note button's sheet shows both and who marked the row when. Tapping the name cycles present → absent → unmarked → present and never gives
-any other mark; a name holding another mark goes to present. The other-marks button shows the code
-of the other mark the row holds (a retired one included) and opens a **picker**: every active mark
-other than present and absent as large tiles, in list order, and Clear mark; one tap sets the mark
-(or clears it) and closes the picker. Present and absent always come first in the list; excused
-can't be deleted or retired, so the picker always has at least one mark.
+row is one line: the name, then the **mark button**. The mark button shows the row's mark (its icon
+or code in its color, a retired one included; an empty circle while unmarked) and opens the row's
+sheet: every active mark as large tiles, in list order, and Clear mark, the note, and who marked the
+row when. Under the name is at most one short line, the note or else the Block. Tapping the name
+cycles present → absent → unmarked → present and never gives any other mark; a name holding another
+mark goes to present. Present and absent always come first in the list; excused can't be deleted or
+retired, so the sheet always offers a mark beyond present and absent.
 While a row's mark or note is on its way to the server the row shows a small saving indicator. The
 header's progress line counts the marked students and turns to a done state (Ok tone with a check,
 "All 12 marked") once every student is marked; while any are unmarked, **Next unmarked** beside it

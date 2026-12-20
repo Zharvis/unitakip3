@@ -3,7 +3,7 @@
 import { useEffect, useEffectEvent, useId, useMemo, useOptimistic, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowDown, Calendar, Check, CircleCheck, Copy, Ellipsis, Filter, LoaderCircle, MessageSquareText, Pencil, Trash2 } from "lucide-react";
+import { ArrowDown, Calendar, Check, CircleCheck, Copy, Filter, LoaderCircle, Pencil, Trash2 } from "lucide-react";
 import type { ActionState } from "@/lib/action";
 import { callAction } from "@/lib/call-action";
 import { groupSections } from "@/lib/group-sections";
@@ -14,12 +14,11 @@ import { ConfirmDialog } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger } from "@/components/ui/select";
-import { Toggle } from "@/components/ui/toggle";
 import { BlockLine } from "@/modules/attendance/components/block-line";
 import { MarkIcon } from "@/modules/attendance/components/mark-icon";
 import type { ChecklistGroup, ChecklistStudent } from "@/modules/attendance/components/student-checklist";
 import { guardUntitledLeave } from "@/modules/attendance/leave-guard";
-import { heldOtherMark, isPinnedMark, nameTapMark, nextUnmarked, progress } from "@/modules/attendance/marking";
+import { nameTapMark, nextUnmarked, progress } from "@/modules/attendance/marking";
 import {
   ROLL_CALL_REFRESH_MS,
   needsFullRender,
@@ -46,7 +45,6 @@ import { Tip } from "@/components/ui/tooltip";
 import { AddStudents } from "./add-students";
 import { ChangeDateDialog } from "./change-date-dialog";
 import { EditReviewDialog } from "./edit-review-dialog";
-import { OtherMarksPicker } from "./mark-tiles";
 import { NoteSheet } from "./note-sheet";
 import { ReadOnlyRow, type Mark, type Row } from "./roll-call-row";
 import { StudentFilterDialog, type GroupOption, type LocationOption } from "./student-filter-dialog";
@@ -109,7 +107,6 @@ export function RollCallView({
   const [, startTransition] = useTransition();
   const [toast, setToast] = useState<ToastState | null>(null);
   const [sheet, setSheet] = useState<number | null>(null);
-  const [picking, setPicking] = useState<number | null>(null);
   const [filtering, setFiltering] = useState(false);
   const [editingDate, setEditingDate] = useState(false);
   const [titleError, setTitleError] = useState(false);
@@ -216,8 +213,6 @@ export function RollCallView({
   }));
   const activeMarks = marks.filter((m) => m.retiredAt === null);
   const markOf = (id: number | null) => marks.find((m) => m.id === id) ?? null;
-  const pinnedMarks = activeMarks.filter(isPinnedMark);
-  const otherMarks = activeMarks.filter((m) => !isPinnedMark(m));
   const stats = progress(shown, marks);
   const done = stats.total > 0 && stats.unmarked === 0;
   const listed = sections.flatMap((s) => s.students);
@@ -374,7 +369,6 @@ export function RollCallView({
   };
 
   const sheetRow = shown.find((r) => r.studentId === sheet) ?? null;
-  const pickingRow = shown.find((r) => r.studentId === picking) ?? null;
   const scopeLine = t(`attendance.take.scope.${rollCall.scope.kind}`, { name: rollCall.scope.label ?? "" });
   const isFiltered = rollCall.scope.kind !== "everyone";
 
@@ -571,10 +565,8 @@ export function RollCallView({
                     {students.map((r) => {
                       const current = markOf(r.markId);
                       if (!editable) return <ReadOnlyRow key={r.studentId} row={r} mark={current} staff={staff} />;
-                      // One line per row: the name cycles present, absent and unmarked; ✓ and ✗
-                      // toggle; the other-marks button opens the picker of every other mark (a
-                      // retired one still on the row shows on it).
-                      const held = heldOtherMark(r.markId, marks);
+                      // One line per row: the name cycles present, absent and unmarked; the mark
+                      // button shows the row's mark (a retired one included) and opens the sheet.
                       const busy = saving.has(r.studentId);
                       return (
                         <li
@@ -613,51 +605,26 @@ export function RollCallView({
                               )
                             )}
                           </Button>
-                          <div className="flex shrink-0 items-center gap-2">
-                            {pinnedMarks.map((m) => {
-                              const on = r.markId === m.id;
-                              return (
-                                <Tip key={m.id} label={m.name}>
-                                  <Toggle
-                                    pressed={on}
-                                    onPressedChange={(pressed) => mark(r.studentId, pressed ? m.id : null)}
-                                    aria-label={m.name}
-                                    className={`inline-flex size-11 items-center justify-center rounded-full transition-colors ${
-                                      on ? "mark-pill-on" : "mark-pill"
-                                    }`}
-                                    style={{ "--c": m.color } as React.CSSProperties}
-                                  >
-                                    <MarkIcon mark={m} />
-                                  </Toggle>
-                                </Tip>
-                              );
-                            })}
-                            <Tip label={held?.name ?? t("attendance.take.otherMarks")} describe>
-                              <Button
-                                onClick={() => setPicking(r.studentId)}
-                                aria-haspopup="dialog"
-                                aria-label={
-                                  held ? t("attendance.take.otherHeld", { mark: held.name }) : t("attendance.take.otherPick")
-                                }
-                                className={`inline-flex size-11 items-center justify-center rounded-full transition-colors ${
-                                  held ? "mark-pill-on" : "mark-pill-off"
-                                }`}
-                                style={held ? ({ "--c": held.color } as React.CSSProperties) : undefined}
-                              >
-                                {held ? <MarkIcon mark={held} /> : <Ellipsis aria-hidden className="size-5" />}
-                              </Button>
-                            </Tip>
-                            <Tip label={t("attendance.take.note")} describe>
-                              <Button
-                                variant="ghostIcon"
-                                onClick={() => setSheet(r.studentId)}
-                                aria-label={`${t("attendance.take.note")}: ${r.name}`}
-                                className={`size-11 ${r.note ? "!text-pine" : ""}`}
-                              >
-                                <MessageSquareText aria-hidden />
-                              </Button>
-                            </Tip>
-                          </div>
+                          <Tip label={current?.name ?? t("attendance.take.unmarked")} describe>
+                            <Button
+                              onClick={() => setSheet(r.studentId)}
+                              aria-haspopup="dialog"
+                              aria-label={t("attendance.take.markButton", {
+                                name: r.name,
+                                mark: current?.name ?? t("attendance.take.unmarked"),
+                              })}
+                              className={`inline-flex size-11 shrink-0 items-center justify-center rounded-full transition-colors ${
+                                current ? "mark-pill-on" : "mark-pill-off"
+                              }`}
+                              style={current ? ({ "--c": current.color } as React.CSSProperties) : undefined}
+                            >
+                              {current ? (
+                                <MarkIcon mark={current} />
+                              ) : (
+                                <span aria-hidden className="size-5 rounded-full border-2 border-dashed border-current" />
+                              )}
+                            </Button>
+                          </Tip>
                         </li>
                       );
                     })}
@@ -747,16 +714,6 @@ export function RollCallView({
             </Button>
           </div>
         </Dialog>
-      )}
-
-      {pickingRow && (
-        <OtherMarksPicker
-          name={pickingRow.name}
-          marks={otherMarks}
-          markId={pickingRow.markId}
-          onMark={(markId) => mark(pickingRow.studentId, markId)}
-          onClose={() => setPicking(null)}
-        />
       )}
 
       {sheetRow && (

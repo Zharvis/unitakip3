@@ -123,10 +123,17 @@ beforeEach(() => {
 
 afterEach(() => vi.unstubAllGlobals());
 
-const pressedOn = (name: string) =>
+/** The mark a row's mark button shows. */
+const markOn = (name: string) =>
   within(row(name))
-    .queryAllByRole("button", { pressed: true })
-    .map((b) => b.getAttribute("aria-label"));
+    .getByRole("button", { name: new RegExp(`^Mark and note for ${name} Kaya: `) })
+    .getAttribute("aria-label")!
+    .replace(/^.*: /, "");
+const markButtons = () => screen.queryAllByRole("button", { name: /^Mark and note for / });
+/** Taps a student's name `times` times: unmarked → present → absent → unmarked. */
+async function tapName(user: ReturnType<typeof userEvent.setup>, name: string, times = 1) {
+  for (let i = 0; i < times; i++) await user.click(screen.getByRole("button", { name: new RegExp(`^${name} Kaya: `) }));
+}
 
 test("polling shows other takers' marks and students in place, without rendering the page again", async () => {
   setup();
@@ -146,7 +153,7 @@ test("polling shows other takers' marks and students in place, without rendering
 
   await poll();
 
-  await waitFor(() => expect(pressedOn("Ali")).toEqual(["Absent"]));
+  await waitFor(() => expect(markOn("Ali")).toBe("Absent"));
   expect(fetchMock).toHaveBeenCalledExactlyOnceWith("/api/attendance/roll-calls/rc-7", expect.objectContaining({ cache: "no-store" }));
   expect(row("Deniz")).toBeTruthy();
   expect(screen.queryByRole("checkbox", { name: "Deniz Kaya", hidden: true })).toBeNull();
@@ -157,15 +164,15 @@ test("a poll never undoes a mark still being saved", async () => {
   let saved: (res: null) => void = () => {};
   actions.setMark.mockReturnValue(new Promise((resolve) => (saved = resolve)));
   const user = setup();
-  await user.click(within(row("Ali")).getByRole("button", { name: "Present" }));
+  await tapName(user, "Ali");
   fetchMock.mockResolvedValue(
     answer(rollCall({ students: [student(1, "Ali"), student(2, "Bora", { markId: ABSENT.id }), student(3, "Cem", { markId: SICK.id })] })),
   );
 
   await poll();
 
-  await waitFor(() => expect(pressedOn("Bora")).toEqual(["Absent"]));
-  expect(pressedOn("Ali")).toEqual(["Present"]);
+  await waitFor(() => expect(markOn("Bora")).toBe("Absent"));
+  expect(markOn("Ali")).toBe("Present");
   // React entangles later transitions with a pending one: let it finish.
   await act(async () => saved(null));
 });
@@ -180,7 +187,7 @@ test("an answer to a poll sent before the page was rendered again is dropped", a
 
   await act(async () => respond(answer(rollCall({ students: [student(1, "Ali", { markId: ABSENT.id })] }))));
 
-  expect(pressedOn("Ali")).toEqual(["Present"]);
+  expect(markOn("Ali")).toBe("Present");
   expect(router.refresh).not.toHaveBeenCalled();
 });
 
@@ -311,19 +318,19 @@ const savedRollCall = () => rollCall({ titleId: 10, status: "saved", savedAt: "2
 test("a saved Roll call opens read-only for staff; Edit turns on corrections and Cancel turns them off", async () => {
   const user = setup({ rollCall: savedRollCall() });
   expect(screen.queryByRole("combobox")).toBeNull();
-  expect(screen.queryByRole("button", { name: "Present" })).toBeNull();
+  expect(markButtons()).toEqual([]);
   expect(screen.queryByRole("button", { name: "Delete roll call" })).toBeNull();
   expect(screen.queryByRole("button", { name: "Filter students" })).toBeNull();
   expect(screen.getByRole("button", { name: "Copy" })).toBeTruthy();
 
   await user.click(screen.getByRole("button", { name: "Edit" }));
-  expect(screen.getAllByRole("button", { name: "Present" })).toHaveLength(3);
+  expect(markButtons()).toHaveLength(3);
   expect(screen.getByRole("combobox", { name: "Title" })).toBeTruthy();
   expect(screen.getByRole("button", { name: "Delete roll call" })).toBeTruthy();
   expect(screen.queryByRole("button", { name: "Edit" })).toBeNull();
 
   await user.click(screen.getByRole("button", { name: "Cancel" }));
-  expect(screen.queryByRole("button", { name: "Present" })).toBeNull();
+  expect(markButtons()).toEqual([]);
   expect(screen.getByRole("button", { name: "Edit" })).toBeTruthy();
 });
 
@@ -332,10 +339,10 @@ test("correcting a saved Roll call keeps the changes until they are reviewed and
   const user = setup({ rollCall: savedRollCall() });
   await user.click(screen.getByRole("button", { name: "Edit" }));
 
-  await user.click(within(row("Ali")).getByRole("button", { name: "Absent" }));
-  await user.click(within(row("Bora")).getByRole("button", { name: "Absent" }));
+  await tapName(user, "Ali", 2);
+  await tapName(user, "Bora");
   expect(actions.setMark).not.toHaveBeenCalled();
-  expect(pressedOn("Ali")).toEqual(["Absent"]);
+  expect(markOn("Ali")).toBe("Absent");
 
   await user.click(screen.getByRole("button", { name: "Save changes (2)" }));
   const review = screen.getByRole("dialog", { name: "Save roll call changes" });
@@ -379,26 +386,26 @@ test("a corrected note waits for the review too, which shows it from the old not
 test("Cancel with unsaved corrections asks first: Keep editing keeps them, Discard changes drops them", async () => {
   const user = setup({ rollCall: savedRollCall() });
   await user.click(screen.getByRole("button", { name: "Edit" }));
-  await user.click(within(row("Ali")).getByRole("button", { name: "Absent" }));
+  await tapName(user, "Ali", 2);
 
   await user.click(screen.getByRole("button", { name: "Cancel" }));
   await user.click(within(screen.getByRole("dialog", { name: "Discard unsaved changes?" })).getByRole("button", { name: "Keep editing" }));
-  expect(pressedOn("Ali")).toEqual(["Absent"]);
+  expect(markOn("Ali")).toBe("Absent");
 
   await user.click(screen.getByRole("button", { name: "Cancel" }));
   await user.click(screen.getByRole("button", { name: "Discard changes" }));
-  expect(screen.queryByRole("button", { name: "Present" })).toBeNull();
+  expect(markButtons()).toEqual([]);
   expect(actions.saveRollCallEdits).not.toHaveBeenCalled();
   await user.click(screen.getByRole("button", { name: "Edit" }));
-  expect(pressedOn("Ali")).toEqual([]);
+  expect(markOn("Ali")).toBe("Unmarked");
 });
 
 test("a save someone else got to first names their students and offers to reload instead", async () => {
   actions.saveRollCallEdits.mockResolvedValue({ ok: false, conflicts: [{ rollCallId: 7, studentId: 2 }] });
   const user = setup({ rollCall: savedRollCall() });
   await user.click(screen.getByRole("button", { name: "Edit" }));
-  await user.click(within(row("Ali")).getByRole("button", { name: "Absent" }));
-  await user.click(within(row("Bora")).getByRole("button", { name: "Absent" }));
+  await tapName(user, "Ali", 2);
+  await tapName(user, "Bora");
   await user.click(screen.getByRole("button", { name: "Save changes (2)" }));
   await user.click(screen.getByRole("button", { name: "Confirm & save" }));
 
@@ -417,22 +424,19 @@ test("a Roll call taker reading a saved Roll call gets no Edit", () => {
   setup({ rollCall: savedRollCall(), staff: false, readOnly: true });
 
   expect(screen.queryByRole("button", { name: "Edit" })).toBeNull();
-  expect(screen.queryByRole("button", { name: "Present" })).toBeNull();
+  expect(markButtons()).toEqual([]);
 });
 
-test("each row's pinned marks are toggles that show the row's mark", () => {
-  setup();
-  const pressed = (name: string) =>
-    within(row(name))
-      .queryAllByRole("button", { pressed: true })
-      .map((b) => b.getAttribute("aria-label"));
+test("each row has one button besides the name, which shows the row's mark", () => {
+  const OLD = { id: 5, key: null, name: "Old mark", code: "o", color: "#555555", retiredAt: "2026-01-01T00:00:00Z" } as const;
+  setup({ marks: [...marks, OLD], rollCall: rollCall({ students: [student(1, "Ali"), student(2, "Bora", { markId: ABSENT.id }), student(3, "Cem", { markId: OLD.id })] }) });
 
-  expect(pressed("Ali")).toEqual([]);
-  expect(pressed("Bora")).toEqual(["Present"]);
-  expect(pressed("Cem")).toEqual([]);
-  // The other-marks button opens the picker; it names the other mark the row holds.
-  expect(within(row("Cem")).getByRole("button", { name: "Other marks: Sick. Tap to pick another." })).toBeTruthy();
-  expect(within(row("Ali")).getByRole("button", { name: "Other marks: tap to pick one." })).toBeTruthy();
+  expect(within(row("Ali")).getAllByRole("button").map((b) => b.getAttribute("aria-label"))).toEqual([
+    "Ali Kaya: Unmarked. Tap for the next mark.",
+    "Mark and note for Ali Kaya: Unmarked",
+  ]);
+  expect(within(row("Bora")).getByRole("button", { name: "Mark and note for Bora Kaya: Absent" })).toBeTruthy();
+  expect(within(row("Cem")).getByRole("button", { name: "Mark and note for Cem Kaya: Old mark" })).toBeTruthy();
 });
 
 test.each([
@@ -450,20 +454,6 @@ test.each([
 });
 
 test.each([
-  { on: "Ali", press: "Present", markId: PRESENT.id },
-  { on: "Ali", press: "Absent", markId: ABSENT.id },
-  { on: "Bora", press: "Present", markId: null },
-  { on: "Bora", press: "Absent", markId: ABSENT.id },
-])("pressing $press on $on's row sets mark $markId", async ({ on, press, markId }) => {
-  const user = setup();
-  const studentId = { Ali: 1, Bora: 2, Cem: 3 }[on]!;
-
-  await user.click(within(row(on)).getByRole("button", { name: press }));
-
-  expect(actions.setMark).toHaveBeenCalledExactlyOnceWith(7, studentId, markId);
-});
-
-test.each([
   { from: null, to: PRESENT.id },
   { from: PRESENT.id, to: ABSENT.id },
   { from: ABSENT.id, to: null },
@@ -476,45 +466,16 @@ test.each([
   expect(actions.setMark).toHaveBeenCalledExactlyOnceWith(7, 1, to);
 });
 
-test("the other-marks button opens a picker of every active other mark; one tap sets it and closes", async () => {
-  const OLD = { id: 5, key: null, name: "Old mark", code: "o", color: "#555555", retiredAt: "2026-01-01T00:00:00Z" } as const;
-  const user = setup({ marks: [...marks, OLD] });
-
-  await user.click(within(row("Ali")).getByRole("button", { name: "Other marks: tap to pick one." }));
-  const picker = await screen.findByRole("dialog", { name: "Other marks for Ali Kaya" });
-  const tiles = within(picker).getAllByRole("button", { pressed: false });
-  expect(tiles).toEqual([within(picker).getByRole("button", { name: "Late" }), within(picker).getByRole("button", { name: "Sick" })]);
-  expect(within(picker).getByRole<HTMLButtonElement>("button", { name: "Clear mark" }).disabled).toBe(true);
-
-  await user.click(within(picker).getByRole("button", { name: "Sick" }));
-
-  expect(actions.setMark).toHaveBeenCalledExactlyOnceWith(7, 1, SICK.id);
-  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-});
-
-test("the picker shows the row's other mark pressed and can clear it", async () => {
-  const user = setup();
-
-  await user.click(within(row("Cem")).getByRole("button", { name: "Other marks: Sick. Tap to pick another." }));
-  const picker = await screen.findByRole("dialog", { name: "Other marks for Cem Kaya" });
-  expect(within(picker).getByRole("button", { name: "Sick" }).getAttribute("aria-pressed")).toBe("true");
-
-  await user.click(within(picker).getByRole("button", { name: "Clear mark" }));
-
-  expect(actions.setMark).toHaveBeenCalledExactlyOnceWith(7, 3, null);
-  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-});
-
 test("a mark that can't reach the server says so and keeps the Roll call on screen", async () => {
   const user = setup();
   actions.setMark.mockRejectedValueOnce(new TypeError("Failed to fetch"));
 
-  await user.click(within(row("Ali")).getByRole("button", { name: "Present" }));
+  await tapName(user, "Ali");
 
   expect(await screen.findByText("Not saved. Check your connection and try again.")).toBeTruthy();
   // The mark wasn't saved, so it isn't shown as given; the other rows stay as they were.
-  await waitFor(() => expect(pressedOn("Ali")).toEqual([]));
-  expect(pressedOn("Bora")).toEqual(["Present"]);
+  await waitFor(() => expect(markOn("Ali")).toBe("Unmarked"));
+  expect(markOn("Bora")).toBe("Present");
 });
 
 test.each([
@@ -558,7 +519,7 @@ test("a saved Roll call can be copied", async () => {
 });
 
 async function openSheet(user: ReturnType<typeof userEvent.setup>, name: string) {
-  const opener = within(row(name)).getByRole("button", { name: `Note and details: ${name} Kaya` });
+  const opener = within(row(name)).getByRole("button", { name: new RegExp(`^Mark and note for ${name} Kaya: `) });
   await user.click(opener);
   return { opener, sheet: await screen.findByRole("dialog", { name: `${name} Kaya` }) };
 }
@@ -567,6 +528,7 @@ test.each([
   { press: "Absent", markId: ABSENT.id },
   { press: "Present", markId: null },
   { press: "Clear mark", markId: null },
+  { press: "Sick", markId: SICK.id },
 ])("in a student's sheet, $press sets mark $markId", async ({ press, markId }) => {
   const user = setup();
   const { sheet } = await openSheet(user, "Bora");
@@ -623,7 +585,7 @@ test("a removal that fails says so, with no Undo", async () => {
   expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
 });
 
-test("closing the sheet returns focus to the row's note button", async () => {
+test("closing the sheet returns focus to the row's mark button", async () => {
   const user = setup();
   const { opener } = await openSheet(user, "Ali");
 
@@ -800,7 +762,7 @@ test("the progress line switches to a done state once every student is marked", 
   expect(progressLine().textContent).toBe("2 of 3 marked");
   expect(progressLine().dataset.done).toBeUndefined();
 
-  await user.click(within(row("Ali")).getByRole("button", { name: "Present" }));
+  await tapName(user, "Ali");
 
   expect(progressLine().textContent).toBe("All 3 marked");
   expect(progressLine().dataset.done).toBe("");
