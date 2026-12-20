@@ -2,9 +2,9 @@
 
 import { callAction } from "@/lib/call-action";
 import { useI18n } from "@/lib/i18n/client";
-import { TitlePicker, type PickerTitle } from "@/modules/attendance/components/title-picker";
+import type { PickerTitle } from "@/modules/attendance/components/title-picker";
 import { createRollCall } from "./actions";
-import { useUsedToday } from "./use-used-today";
+import { TitlePickerDialog } from "./title-picker-dialog";
 
 /**
  * New roll call's title picker: confirming starts a Roll call for every active Student under the
@@ -14,12 +14,10 @@ import { useUsedToday } from "./use-used-today";
  */
 export function NewRollCallDialog({ titles, onClose }: { titles: readonly PickerTitle[]; onClose: () => void }) {
   const { t } = useI18n();
-  const usedToday = useUsedToday();
   return (
-    <TitlePicker
+    <TitlePickerDialog
       heading={t("attendance.start.title")}
       titles={titles}
-      usedToday={usedToday}
       onConfirm={(titleId) => callAction(() => createRollCall(titleId))}
       onClose={onClose}
     />

@@ -16,7 +16,7 @@ import { Dialog } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger } from "@/components/ui/select";
 import { BlockLine } from "@/modules/attendance/components/block-line";
 import { MarkIcon } from "@/modules/attendance/components/mark-icon";
-import { TitlePicker, type PickerTitle } from "@/modules/attendance/components/title-picker";
+import type { PickerTitle } from "@/modules/attendance/components/title-picker";
 import { UsedTodayWarning, usedUnder } from "@/modules/attendance/components/used-today";
 import type { ChecklistGroup, ChecklistStudent } from "@/modules/attendance/components/student-checklist";
 import { nameTapMark, nextUnmarked, progress } from "@/modules/attendance/marking";
@@ -45,7 +45,7 @@ import {
   setRollCallTitle,
   usedTodayRollCalls,
 } from "../actions";
-import { useUsedToday } from "../use-used-today";
+import { TitlePickerDialog } from "../title-picker-dialog";
 import { Tip } from "@/components/ui/tooltip";
 import { AddStudents } from "./add-students";
 import { ChangeDateDialog } from "./change-date-dialog";
@@ -663,7 +663,14 @@ export function RollCallView({
         />
       )}
 
-      {copying && <CopyTitlePicker rollCallId={rollCall.id} titles={titles} onClose={() => setCopying(false)} />}
+      {copying && (
+        <TitlePickerDialog
+          heading={t("attendance.take.copyTitle")}
+          titles={titles}
+          onConfirm={(titleId) => callAction(() => copyRollCall(rollCall.id, titleId))}
+          onClose={() => setCopying(false)}
+        />
+      )}
 
       {switchedInto && (
         <Dialog title={t("attendance.used.heading")} onClose={() => setSwitchedInto(null)}>
@@ -719,20 +726,5 @@ export function RollCallView({
       )}
       <Toast toast={toast} onClose={() => setToast(null)} />
     </div>
-  );
-}
-
-/** Copy's title picker, warning of titles Used today (read as it opens). */
-function CopyTitlePicker({ rollCallId, titles, onClose }: { rollCallId: number; titles: readonly PickerTitle[]; onClose: () => void }) {
-  const { t } = useI18n();
-  const usedToday = useUsedToday();
-  return (
-    <TitlePicker
-      heading={t("attendance.take.copyTitle")}
-      titles={titles}
-      usedToday={usedToday}
-      onConfirm={(titleId) => callAction(() => copyRollCall(rollCallId, titleId))}
-      onClose={onClose}
-    />
   );
 }
