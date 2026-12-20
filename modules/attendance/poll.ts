@@ -1,5 +1,6 @@
-// Polling only while a page is in view (#106): a Roll call page fetches its Roll call again on an
-// interval, makes no requests while the tab is hidden, and catches up as soon as it is shown again.
+// Polling only while a page is in view (#106): a Roll call page fetches its Roll call as it loads
+// and again on an interval, makes no requests while the tab is hidden, and catches up as soon as it
+// is shown again.
 // A tick reads only the Roll call, as JSON (`rollCallPollUrl`, answered by ./poll-server.ts), not
 // the whole page and its shell; the page renders again (router.refresh) only when the answer says
 // it must (`gone`, or `needsFullRender`). See roll-call-view.tsx:
@@ -18,8 +19,9 @@ export const ROLL_CALL_REFRESH_MS = 10_000;
 type VisibleDocument = Pick<Document, "visibilityState" | "addEventListener" | "removeEventListener">;
 
 /**
- * Calls `tick` every `ms` while `doc` is visible. Hiding stops the timer; showing again ticks at
- * once and restarts it. Returns a function that stops it all.
+ * Calls `tick` at once if `doc` is visible (so the page is current on load, and its viewer shows
+ * as Working on it straight away), then every `ms` while it stays visible. Hiding stops the timer;
+ * showing again ticks at once and restarts it. Returns a function that stops it all.
  */
 export function pollWhileVisible(doc: VisibleDocument, tick: () => void, ms: number): () => void {
   let timer: ReturnType<typeof setInterval> | null = null;
@@ -40,7 +42,7 @@ export function pollWhileVisible(doc: VisibleDocument, tick: () => void, ms: num
     }
   };
 
-  if (doc.visibilityState === "visible") startTimer();
+  if (doc.visibilityState === "visible") onChange();
   doc.addEventListener("visibilitychange", onChange);
   return () => {
     stopTimer();

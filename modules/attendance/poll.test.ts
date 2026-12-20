@@ -23,23 +23,25 @@ describe("pollWhileVisible", () => {
   beforeEach(() => vi.useFakeTimers());
   afterEach(() => vi.useRealTimers());
 
-  test("ticks every interval while the page is visible", () => {
+  test("ticks at once on a visible page, then every interval while it stays visible", () => {
     const { doc } = page();
     const tick = vi.fn();
     pollWhileVisible(doc, tick, 10_000);
 
-    vi.advanceTimersByTime(9_999);
-    expect(tick).not.toHaveBeenCalled();
-    vi.advanceTimersByTime(1);
     expect(tick).toHaveBeenCalledTimes(1);
+    vi.advanceTimersByTime(9_999);
+    expect(tick).toHaveBeenCalledTimes(1);
+    vi.advanceTimersByTime(1);
+    expect(tick).toHaveBeenCalledTimes(2);
     vi.advanceTimersByTime(20_000);
-    expect(tick).toHaveBeenCalledTimes(3);
+    expect(tick).toHaveBeenCalledTimes(4);
   });
 
   test("never ticks while hidden, and catches up at once when shown again", () => {
     const { doc, show, hide } = page();
     const tick = vi.fn();
     pollWhileVisible(doc, tick, 10_000);
+    tick.mockClear();
 
     hide();
     vi.advanceTimersByTime(60_000);
@@ -77,6 +79,7 @@ describe("pollWhileVisible", () => {
     const { doc, show, hide } = page();
     const tick = vi.fn();
     const stop = pollWhileVisible(doc, tick, 10_000);
+    tick.mockClear();
 
     stop();
     vi.advanceTimersByTime(30_000);
