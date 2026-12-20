@@ -1,10 +1,14 @@
-// Two staff members taking the same open Roll call at once (#106), against the local stack: the
-// last write wins per student, never blocked, and each row tells both who marked it and when.
+// Two people in the same Roll call at once, against the local stack. Taking an open one (#106), two
+// staff members: the last write wins per student, never blocked, and each row tells both who marked
+// it and when. Correcting today's saved one under Edit, staff and a Roll call taker (#352): each
+// is Working on it for the other, and a save checks each student against what its sender loaded,
+// so the first save of a student wins and the later one is stopped until reloaded.
 import { beforeAll, describe, expect, test } from "vitest";
 import { setupFixtures, signIn, type UserClient } from "@/integration/fixtures";
 import { localeSettings } from "@/lib/i18n/config";
 import { createI18n } from "@/lib/i18n/core";
 import * as rollCalls from "@/modules/attendance/roll-calls";
+import * as workingOn from "@/modules/attendance/working-on";
 import en from "@/locales/en/messages.json";
 
 const fx = setupFixtures();
@@ -12,16 +16,19 @@ const { t } = createI18n(localeSettings("en"), en);
 
 let a: UserClient;
 let b: UserClient;
+let taker: UserClient;
 let aUser: { id: string; name: string };
 let bUser: { id: string; name: string };
+let takerUser: { id: string; name: string };
 let title: number;
 let marks: Awaited<ReturnType<typeof fx.seededMarks>>;
 
 beforeAll(async () => {
-  const users = await Promise.all([fx.staff(), fx.staff()]);
-  [a, b] = await Promise.all(users.map(signIn));
+  const takerStudent = await fx.student({ firstName: "Tuna" });
+  const users = await Promise.all([fx.staff(), fx.staff(), fx.rollCallTaker(takerStudent.id)]);
+  [a, b, taker] = await Promise.all(users.map(signIn));
   const name = async (id: string) => (await fx.db.from("profiles").select("full_name").eq("id", id).single()).data!.full_name;
-  [aUser, bUser] = await Promise.all(users.map(async (u) => ({ id: u.id, name: await name(u.id) })));
+  [aUser, bUser, takerUser] = await Promise.all(users.map(async (u) => ({ id: u.id, name: await name(u.id) })));
   title = (await fx.rollCallTitle("Shared roll call")).id;
   marks = await fx.seededMarks();
 });
@@ -78,5 +85,59 @@ describe("marking a Roll call together", () => {
     const seen = (await rollCalls.read(a, id))!;
     expect(seen.students.map((s) => s.studentId).sort((x, y) => x - y)).toEqual([ada, cem.id].sort((x, y) => x - y));
     expect(seen.students.find((s) => s.studentId === ada)).toMatchObject({ note: "at the gym", markedById: bUser.id });
+  });
+});
+
+describe("correcting today's saved Roll call together: staff and a Roll call taker under Edit", () => {
+  /** Today's Roll call, started and saved by staff, with Ada present and Ben unmarked. */
+  async function saved() {
+    const rc = await started();
+    await rollCalls.setMark(a, rc.id, rc.ada, marks.present.id);
+    await rollCalls.save(a, rc.id);
+    return rc;
+  }
+
+  test("each is Working on it for the other while both correct it", async () => {
+    const { id } = await saved();
+
+    // What each one's poll does under Edit.
+    await Promise.all([workingOn.record(a, id), workingOn.record(taker, id)]);
+
+    expect((await workingOn.read(a, [id])).get(id)).toEqual([{ userId: takerUser.id, name: takerUser.name }]);
+    expect((await workingOn.read(taker, [id])).get(id)).toEqual([{ userId: aUser.id, name: aUser.name }]);
+  });
+
+  test("corrections to different students both save, each with its marker", async () => {
+    const { id, ada, ben } = await saved();
+
+    expect(await rollCalls.batchSetMarks(a, [{ rollCallId: id, studentId: ada, expectedMarkId: marks.present.id, markId: marks.absent.id }])).toEqual({ ok: true });
+    expect(await rollCalls.batchSetMarks(taker, [{ rollCallId: id, studentId: ben, expectedMarkId: null, markId: marks.present.id }])).toEqual({ ok: true });
+
+    for (const client of [a, taker]) {
+      expect(await row(client, id, ada)).toMatchObject({ markId: marks.absent.id, markedById: aUser.id });
+      expect(await row(client, id, ben)).toMatchObject({ markId: marks.present.id, markedById: takerUser.id });
+    }
+  });
+
+  test("the first to save a student wins; the other's save stops whole, and goes through once reloaded", async () => {
+    const { id, ada, ben } = await saved();
+    // Both turned on Edit with Ada present and Ben unmarked; staff save first.
+    expect(await rollCalls.batchSetMarks(a, [{ rollCallId: id, studentId: ada, expectedMarkId: marks.present.id, markId: marks.absent.id }])).toEqual({ ok: true });
+
+    const theirs = [
+      { rollCallId: id, studentId: ada, expectedMarkId: marks.present.id, markId: marks.excused.id },
+      { rollCallId: id, studentId: ben, expectedMarkId: null, markId: marks.present.id },
+    ];
+    expect(await rollCalls.batchSetMarks(taker, theirs)).toEqual({ ok: false, conflicts: [{ rollCallId: id, studentId: ada }] });
+    expect(await row(taker, id, ada)).toMatchObject({ markId: marks.absent.id, markedById: aUser.id });
+    expect(await row(taker, id, ben)).toMatchObject({ markId: null });
+
+    // Reloaded, the taker corrects Ada again from staff's mark: the later mark wins.
+    const reloaded = (await row(taker, id, ada))!;
+    expect(await rollCalls.batchSetMarks(taker, [{ ...theirs[0], expectedMarkId: reloaded.markId }, theirs[1]])).toEqual({ ok: true });
+    for (const client of [a, taker]) {
+      expect(await row(client, id, ada)).toMatchObject({ markId: marks.excused.id, markedById: takerUser.id });
+      expect(await row(client, id, ben)).toMatchObject({ markId: marks.present.id, markedById: takerUser.id });
+    }
   });
 });
