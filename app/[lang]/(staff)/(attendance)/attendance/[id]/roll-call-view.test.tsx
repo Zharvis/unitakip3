@@ -207,6 +207,43 @@ test.each([
   expect(row("Ali")).toBeTruthy();
 });
 
+test("the header names the others Working on it as each poll answers, and nobody once they leave", async () => {
+  setup();
+  fetchMock.mockResolvedValue(
+    Response.json({
+      rollCall: rollCall(),
+      workingOn: [
+        { userId: "u2", name: "Zeynep Ak" },
+        { userId: "u1", name: "Ali Er" },
+      ],
+    }),
+  );
+
+  await poll();
+
+  await waitFor(() => expect(screen.getByText("Also working on it: Ali Er and Zeynep Ak")).toBeTruthy());
+  fetchMock.mockResolvedValue(Response.json({ rollCall: rollCall(), workingOn: [] }));
+  await poll();
+  await waitFor(() => expect(screen.queryByText(/Also working on it/)).toBeNull());
+});
+
+test("a saved Roll call's poll counts the viewer as Working on it only under Edit", async () => {
+  const user = setup({ rollCall: rollCall({ titleId: 10, status: "saved", savedAt: "2026-03-02T09:00:00Z" }) });
+  fetchMock.mockImplementation(async () => new Response(null, { status: 500 }));
+
+  await poll();
+  await waitFor(() => expect(fetchMock).toHaveBeenCalledOnce());
+  await act(async () => {});
+  await user.click(screen.getByRole("button", { name: "Edit" }));
+  await poll();
+
+  await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+  expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
+    "/api/attendance/roll-calls/rc-7",
+    "/api/attendance/roll-calls/rc-7?editing=1",
+  ]);
+});
+
 // A mismatch renders the page again on load, and a mark tapped meanwhile is lost.
 test.each([
   { who: "staff on an open Roll call (the date is a button with a hint)", more: {} },

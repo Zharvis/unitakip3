@@ -1212,6 +1212,7 @@
       "prefilledFromException": "From one-off entry, {time}",
       "prefilledAutomatically": "Set automatically, {time}",
       "usedToday": "Used today",
+      "workingOn": "Also working on it: {names}",
       "reviewTitle": "Save roll call changes",
       "reviewSummary": "{count, plural, one {# change} other {# changes}}.",
       "reviewNote": "Note",
