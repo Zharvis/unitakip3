@@ -17,6 +17,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger } from "@/components/u
 import { BlockLine } from "@/modules/attendance/components/block-line";
 import { MarkIcon } from "@/modules/attendance/components/mark-icon";
 import { TitlePicker, type PickerTitle } from "@/modules/attendance/components/title-picker";
+import { UsedTodayWarning } from "@/modules/attendance/components/used-today";
 import type { ChecklistGroup, ChecklistStudent } from "@/modules/attendance/components/student-checklist";
 import { nameTapMark, nextUnmarked, progress } from "@/modules/attendance/marking";
 import {
@@ -31,7 +32,7 @@ import {
   type WorkingOn,
 } from "@/modules/attendance/poll";
 import { batchEdits, changes, drop, edit, NO_EDITS, type PendingEdits, type RowEdit } from "@/modules/attendance/roll-call-edit";
-import type { RollCall } from "@/modules/attendance/roll-calls";
+import type { RollCall, TodayRollCall } from "@/modules/attendance/roll-calls";
 import {
   copyRollCall,
   deleteRollCall,
@@ -42,7 +43,9 @@ import {
   setMark,
   setNote,
   setRollCallTitle,
+  usedTodayRollCalls,
 } from "../actions";
+import { useUsedToday } from "../use-used-today";
 import { Tip } from "@/components/ui/tooltip";
 import { AddStudents } from "./add-students";
 import { ChangeDateDialog } from "./change-date-dialog";
@@ -70,11 +73,14 @@ type Patch = { markId?: number | null; note?: string | null; removed?: true };
  * `rollCall`, until the server renders the page again (after the viewer's own action), which wins.
  * Each poll of an open one, or of a saved one under Edit, counts the viewer as Working on it; the
  * header names the others the latest answer says are Working on it.
+ *
+ * Titles other Roll calls dated today are under are tagged Used today; switching to one warns, with
+ * Open the other one or Keep this title, and leaves this Roll call as it is either way.
  */
 export function RollCallView({
   rollCall: served,
   titles,
-  titlesUsedToday = [],
+  usedToday = [],
   marks,
   groups,
   allGroups,
@@ -86,8 +92,8 @@ export function RollCallView({
   rollCall: RollCall;
   /** Every Roll call title in list order, retired ones included (old Roll calls may have one). */
   titles: readonly TitleOption[];
-  /** The titles other Roll calls started today are under: marked in the dropdown, still selectable. */
-  titlesUsedToday?: readonly number[];
+  /** The other Roll calls dated today (roll-calls.ts, `usedToday`): their titles are tagged in the dropdown, still selectable. */
+  usedToday?: readonly TodayRollCall[];
   /** Every mark in list order, retired ones included (old rows may have one). */
   marks: readonly Mark[];
   /** Every Group (Clubs excluded), for subdividing the student list and checklist. */
@@ -113,6 +119,8 @@ export function RollCallView({
   const [editingDate, setEditingDate] = useState(false);
   const [titleError, setTitleError] = useState(false);
   const [copying, setCopying] = useState(false);
+  // The other Roll calls dated today under the title just switched to, while warning of them.
+  const [switchedInto, setSwitchedInto] = useState<readonly TodayRollCall[] | null>(null);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [confirmingSave, setConfirmingSave] = useState(false);
   const [justSaved, setJustSaved] = useState(false);
@@ -211,7 +219,7 @@ export function RollCallView({
   const titleItems = selectableTitles.map((tt) => ({
     value: String(tt.id),
     label: tt.retiredAt === null ? tt.name : t("attendance.overview.retiredTitle", { name: tt.name }),
-    usedToday: titlesUsedToday.includes(tt.id),
+    usedToday: usedToday.some((rc) => rc.titleId === tt.id),
   }));
   const activeMarks = marks.filter((m) => m.retiredAt === null);
   const markOf = (id: number | null) => marks.find((m) => m.id === id) ?? null;
@@ -316,7 +324,12 @@ export function RollCallView({
     if (nextId !== null) setTitleError(false);
     startTransition(async () => {
       setOptimisticTitleId(nextId);
-      failed(await callAction(() => setRollCallTitle(rollCall.id, nextId)));
+      const res = await callAction(() => setRollCallTitle(rollCall.id, nextId));
+      failed(res);
+      if (res?.error || nextId === null) return;
+      // Read afresh: another Roll call may have taken the title since the page was rendered.
+      const others = ((await callAction(() => usedTodayRollCalls(rollCall.id)))?.rollCalls ?? []).filter((rc) => rc.titleId === nextId);
+      if (others.length > 0) setSwitchedInto(others);
     });
   };
 
@@ -657,13 +670,17 @@ export function RollCallView({
         />
       )}
 
-      {copying && (
-        <TitlePicker
-          heading={t("attendance.take.copyTitle")}
-          titles={titles}
-          onConfirm={(titleId) => callAction(() => copyRollCall(rollCall.id, titleId))}
-          onClose={() => setCopying(false)}
-        />
+      {copying && <CopyTitlePicker rollCallId={rollCall.id} titles={titles} onClose={() => setCopying(false)} />}
+
+      {switchedInto && (
+        <Dialog title={t("attendance.used.heading")} onClose={() => setSwitchedInto(null)}>
+          <UsedTodayWarning rollCalls={switchedInto} openLabel={t("attendance.used.openOther")} heading={false} />
+          <div className="flex justify-end">
+            <Button variant="primary" data-autofocus onClick={() => setSwitchedInto(null)}>
+              {t("attendance.used.keep")}
+            </Button>
+          </div>
+        </Dialog>
       )}
 
       {sheetRow && (
@@ -709,5 +726,20 @@ export function RollCallView({
       )}
       <Toast toast={toast} onClose={() => setToast(null)} />
     </div>
+  );
+}
+
+/** Copy's title picker, warning of titles Used today (read as it opens). */
+function CopyTitlePicker({ rollCallId, titles, onClose }: { rollCallId: number; titles: readonly TitleOption[]; onClose: () => void }) {
+  const { t } = useI18n();
+  const usedToday = useUsedToday();
+  return (
+    <TitlePicker
+      heading={t("attendance.take.copyTitle")}
+      titles={titles}
+      usedToday={usedToday}
+      onConfirm={(titleId) => callAction(() => copyRollCall(rollCallId, titleId))}
+      onClose={onClose}
+    />
   );
 }

@@ -1259,6 +1259,19 @@
       "totals": "Nach Markierung",
       "unmarked": "Ohne Markierung {count}",
       "more": "Ältere Anwesenheitskontrollen"
+    },
+    "used": {
+      "heading": "Dieser Titel wurde heute schon verwendet",
+      "summary": "Heute schon begonnen von {names}.",
+      "started": "{name}, {time}",
+      "statusOpen": "Offen",
+      "statusSaved": "Gespeichert",
+      "openIt": "Öffnen",
+      "hidden": "Bereits von {name} um {time} begonnen; Sie können sie nicht öffnen.",
+      "someone": "jemandem",
+      "startAnyway": "Trotzdem neu beginnen",
+      "openOther": "Die andere öffnen",
+      "keep": "Diesen Titel behalten"
     }
   },
   "inbox": {

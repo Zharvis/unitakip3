@@ -1259,6 +1259,19 @@
       "totals": "İşaretlere göre",
       "unmarked": "İşaretsiz {count}",
       "more": "Daha eski yoklamalar"
+    },
+    "used": {
+      "heading": "Bu başlık bugün kullanıldı",
+      "summary": "Bugün {names} bu başlıkla yoklama başlattı.",
+      "started": "{name}, {time}",
+      "statusOpen": "Açık",
+      "statusSaved": "Kaydedildi",
+      "openIt": "Yoklamayı aç",
+      "hidden": "Bu yoklamayı {name} başlattı ({time}); açamazsınız.",
+      "someone": "biri",
+      "startAnyway": "Yine de yeni başlat",
+      "openOther": "Diğerini aç",
+      "keep": "Bu başlığı koru"
     }
   },
   "inbox": {

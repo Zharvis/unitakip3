@@ -19,6 +19,7 @@ const actions = vi.hoisted(() => ({
   setRollCallDate: vi.fn(),
   setRollCallTitle: vi.fn(),
   updateRollCallStudents: vi.fn(),
+  usedTodayRollCalls: vi.fn(),
 }));
 const router = vi.hoisted(() => ({ push: vi.fn(), refresh: vi.fn() }));
 
@@ -116,6 +117,7 @@ const sent = (mock: ReturnType<typeof vi.fn>) => {
 
 beforeEach(() => {
   for (const action of Object.values(actions)) action.mockReset().mockResolvedValue(null);
+  actions.usedTodayRollCalls.mockResolvedValue({ rollCalls: [] });
   router.push.mockReset();
   router.refresh.mockReset();
   vi.stubGlobal("fetch", fetchMock.mockReset().mockResolvedValue(new Response(null, { status: 500 })));
@@ -274,8 +276,10 @@ test("a retired title still on the Roll call is shown, and stays selectable", as
   expect((await screen.findAllByRole("option")).map((o) => o.textContent)).toEqual(["Morning", "Evening", "Old (retired)"]);
 });
 
+const eveningToday = { titleId: 11, canOpen: true, publicId: "rc-9", status: "open", startedBy: "Ayşe", startedAt: "2026-03-02T17:00:00Z" } as const;
+
 test("titles another Roll call used today are marked as such, stay selectable, and can replace a preselected one", async () => {
-  const user = setup({ rollCall: rollCall({ titleId: 10 }), titlesUsedToday: [11] });
+  const user = setup({ rollCall: rollCall({ titleId: 10 }), usedToday: [eveningToday] });
   const title = screen.getByRole("combobox", { name: "Title" });
   expect(title.textContent).toBe("Morning");
 
@@ -284,6 +288,33 @@ test("titles another Roll call used today are marked as such, stay selectable, a
   await user.click(screen.getByRole("option", { name: /Evening/ }));
 
   expect(actions.setRollCallTitle).toHaveBeenCalledExactlyOnceWith(7, 11);
+});
+
+test("switching to a title used today warns with Open the other one or Keep this title, and keeps this Roll call as it is", async () => {
+  actions.usedTodayRollCalls.mockResolvedValue({ rollCalls: [eveningToday] });
+  const user = setup({ rollCall: rollCall({ titleId: 10 }) });
+
+  await user.click(screen.getByRole("combobox", { name: "Title" }));
+  await user.click(await screen.findByRole("option", { name: /Evening/ }));
+
+  const warning = await screen.findByRole("dialog", { name: "This title was already used today" });
+  expect(actions.usedTodayRollCalls).toHaveBeenCalledWith(7);
+  expect(within(warning).getByRole("link", { name: "Open the other one" }).getAttribute("href")).toBe("/attendance/rc-9");
+  await user.click(within(warning).getByRole("button", { name: "Keep this title" }));
+
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  expect(actions.setRollCallTitle).toHaveBeenCalledExactlyOnceWith(7, 11);
+});
+
+test("switching to a title no other Roll call used today doesn't warn", async () => {
+  actions.usedTodayRollCalls.mockResolvedValue({ rollCalls: [eveningToday] });
+  const user = setup({ rollCall: rollCall({ titleId: 11 }) });
+
+  await user.click(screen.getByRole("combobox", { name: "Title" }));
+  await user.click(await screen.findByRole("option", { name: "Morning" }));
+
+  await waitFor(() => expect(actions.setRollCallTitle).toHaveBeenCalledExactlyOnceWith(7, 10));
+  expect(screen.queryByRole("dialog")).toBeNull();
 });
 
 test("Save without a title marks the select invalid, says why and focuses it instead of saving", async () => {
@@ -544,19 +575,21 @@ test("a Roll call taker gets no delete, but may change the date", () => {
 });
 
 test("Copy asks for the copy's title first: Cancel copies nothing, confirming copies under the picked one", async () => {
+  actions.usedTodayRollCalls.mockResolvedValue({ rollCalls: [eveningToday] });
   const user = setup({ rollCall: rollCall({ titleId: 10, status: "saved", savedAt: "2026-03-02T09:00:00Z" }) });
 
   await user.click(screen.getByRole("button", { name: "Copy" }));
   let picker = await screen.findByRole("dialog", { name: "Copy roll call" });
-  expect(within(picker).getAllByRole("radio").map((r) => r.textContent)).toEqual(["Morning", "Evening"]);
+  await waitFor(() => expect(within(picker).getAllByRole("radio").map((r) => r.textContent)).toEqual(["Morning", "EveningUsed today"]));
   await user.click(within(picker).getByRole("button", { name: "Cancel" }));
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   expect(actions.copyRollCall).not.toHaveBeenCalled();
 
   await user.click(screen.getByRole("button", { name: "Copy" }));
   picker = await screen.findByRole("dialog", { name: "Copy roll call" });
-  await user.click(within(picker).getByRole("radio", { name: "Evening" }));
-  await user.click(within(picker).getByRole("button", { name: "Start roll call" }));
+  await user.click(await within(picker).findByRole("radio", { name: /Evening.*Used today/ }));
+  expect(within(picker).getByRole("link", { name: "Open it" }).getAttribute("href")).toBe("/attendance/rc-9");
+  await user.click(within(picker).getByRole("button", { name: "Start a new one anyway" }));
 
   await waitFor(() => expect(actions.copyRollCall).toHaveBeenCalledExactlyOnceWith(7, 11));
 });

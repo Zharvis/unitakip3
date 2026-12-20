@@ -2543,6 +2543,17 @@ export type Database = {
         Args: { p_except?: number }
         Returns: number[]
       }
+      roll_calls_used_today: {
+        Args: { p_except?: number }
+        Returns: {
+          can_open: boolean
+          public_id: string
+          started_at: string
+          started_by_name: string
+          status: string
+          title_id: number
+        }[]
+      }
       roll_calls_working_on: {
         Args: { p_roll_call_ids: number[] }
         Returns: {

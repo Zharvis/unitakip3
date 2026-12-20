@@ -1259,6 +1259,19 @@
       "totals": "By mark",
       "unmarked": "Unmarked {count}",
       "more": "Older roll calls"
+    },
+    "used": {
+      "heading": "This title was already used today",
+      "summary": "Already started today by {names}.",
+      "started": "{name}, {time}",
+      "statusOpen": "Open",
+      "statusSaved": "Saved",
+      "openIt": "Open it",
+      "hidden": "Already started by {name} at {time}; you can't open it.",
+      "someone": "someone",
+      "startAnyway": "Start a new one anyway",
+      "openOther": "Open the other one",
+      "keep": "Keep this title"
     }
   },
   "inbox": {

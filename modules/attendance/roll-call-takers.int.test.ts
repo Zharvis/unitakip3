@@ -520,6 +520,25 @@ describe("a Roll call taker kept off what they may not change", () => {
     expect(rc!.students[0]).toMatchObject({ studentId: ada.id, markId: null });
   });
 
+  test("is warned of one scoped to a Location under the title they pick, learning only who started it and when", async () => {
+    const [ada, location] = await Promise.all([fx.student({ firstName: "Ada" }), fx.location("Taker used place")]);
+    const title = await fx.rollCallTitle("Taker used today");
+    const located = await rollCalls.start(staff, t, { titleId: title.id, scope: { kind: "location", id: location.id }, studentIds: [ada.id] });
+    const { id: visible, publicId } = await rollCalls.start(staff, t, { titleId: title.id, scope: { kind: "selection" }, studentIds: [ada.id] });
+    const staffId = (await staff.auth.getUser()).data.user!.id;
+    const staffName = (await fx.db.from("profiles").select("full_name").eq("id", staffId).single()).data!.full_name;
+    const { started_at } = (await fx.db.from("roll_calls").select("started_at").eq("id", located.id).single()).data!;
+
+    const used = (await rollCalls.usedToday(taker)).filter((rc) => rc.titleId === title.id);
+
+    expect(used).toEqual([
+      { titleId: title.id, canOpen: false, startedBy: staffName, startedAt: started_at },
+      expect.objectContaining({ canOpen: true, publicId, status: "open", startedBy: staffName }),
+    ]);
+    expect((await rollCalls.usedToday(taker, { except: visible })).filter((rc) => rc.titleId === title.id)).toHaveLength(1);
+    expect(await rollCalls.usedToday(plain)).toEqual([]);
+  });
+
   test("can't write a Block of their own, directly or through the start and the filter", async () => {
     const [ada, ben, cem] = await Promise.all([fx.student({ firstName: "Ada" }), fx.student({ firstName: "Ben" }), fx.student({ firstName: "Cem" })]);
     const forged = {

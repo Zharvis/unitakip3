@@ -512,20 +512,6 @@ describe("which entries Roll calls use", () => {
   });
 });
 
-describe("titles used today", () => {
-  test("are those of today's Roll calls, unmarked ones too, but the one being taken", async () => {
-    const { t } = createI18n(localeSettings("en"), en);
-    const [other, current] = await Promise.all([fx.rollCallTitle(), fx.rollCallTitle()]);
-    const student = await fx.student();
-    const start = (titleId: number) => rollCalls.start(staff, t, { titleId, scope: { kind: "selection" }, studentIds: [student.id] });
-    await start(other.id);
-    const { id: taking } = await start(current.id);
-
-    const used = (await lists.usedToday(staff, taking)).filter((id) => [other.id, current.id].includes(id));
-    expect(used).toEqual([other.id]);
-  });
-});
-
 describe("Attendance Settings' read", () => {
   test("has every title and mark in list order, each mark's weight and Mark links, and the Rate band levels", async () => {
     const [title, id] = await Promise.all([newTitle(), newMark()]);

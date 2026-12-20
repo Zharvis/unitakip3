@@ -48,8 +48,8 @@ async function RollCall({ params }: Pick<Props, "params">) {
   const [rollCall, titles, usedToday, marks, active, groups, locations] = await Promise.all([
     reading,
     lists.titles(supabase),
-    // The titles other Roll calls used today, for the title dropdown.
-    reading.then((rc) => (rc ? lists.usedToday(supabase, rc.id) : [])),
+    // The other Roll calls dated today, to tag their titles in the dropdown.
+    reading.then((rc) => (rc ? rollCalls.usedToday(supabase, { except: rc.id }) : [])),
     lists.marks(supabase),
     rollCalls.activeStudents(supabase),
     rollCalls.groups(supabase),
@@ -61,7 +61,7 @@ async function RollCall({ params }: Pick<Props, "params">) {
     <RollCallView
       rollCall={rollCall}
       titles={titles.map(({ id, name, usualTime, retiredAt }) => ({ id, name, usualTime, retiredAt }))}
-      titlesUsedToday={usedToday}
+      usedToday={usedToday}
       marks={marks.map(({ id, key, name, code, color, retiredAt }) => ({ id, key, name, code, color, retiredAt }))}
       groups={groups.filter((g) => g.kind === "group").map(({ id, name, color }) => ({ id, name, color }))}
       allGroups={groups.map(({ id, name, color, kind }) => ({ id, name, color, kind }))}
