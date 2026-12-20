@@ -1212,6 +1212,7 @@
       "prefilledFromException": "İzne göre, {time}",
       "prefilledAutomatically": "Otomatik ayarlandı, {time}",
       "usedToday": "Bugün kullanıldı",
+      "workingOn": "Şu an üzerinde çalışan: {names}",
       "reviewTitle": "Yoklama değişikliklerini kaydet",
       "reviewSummary": "{count, plural, one {# değişiklik} other {# değişiklik}}.",
       "reviewNote": "Not",
