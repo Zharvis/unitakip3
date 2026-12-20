@@ -1434,6 +1434,57 @@ export type Database = {
           },
         ]
       }
+      roll_call_working_on: {
+        Row: {
+          facility_id: number
+          last_seen_at: string
+          roll_call_id: number
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          facility_id: number
+          last_seen_at?: string
+          roll_call_id: number
+          user_id: string
+        }
+        Update: {
+          facility_id?: number
+          last_seen_at?: string
+          roll_call_id?: number
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "roll_call_working_on_facility_id_fkey"
+            columns: ["facility_id"]
+            isOneToOne: false
+            referencedRelation: "facilities"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "roll_call_working_on_roll_call_id_facility_id_fkey"
+            columns: ["roll_call_id", "facility_id"]
+            isOneToOne: false
+            referencedRelation: "roll_call_summaries"
+            referencedColumns: ["id", "facility_id"]
+          },
+          {
+            foreignKeyName: "roll_call_working_on_roll_call_id_facility_id_fkey"
+            columns: ["roll_call_id", "facility_id"]
+            isOneToOne: false
+            referencedRelation: "roll_calls"
+            referencedColumns: ["id", "facility_id"]
+          },
+          {
+            foreignKeyName: "roll_call_working_on_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       roll_calls: {
         Row: {
           created_at: string
@@ -2374,6 +2425,10 @@ export type Database = {
         Args: { p_assignments: Json; p_published_at: string; p_title: string }
         Returns: number
       }
+      record_roll_call_working_on: {
+        Args: { p_roll_call_id: number }
+        Returns: undefined
+      }
       regenerate_facility_code: {
         Args: Record<PropertyKey, never>
         Returns: string
@@ -2490,6 +2545,14 @@ export type Database = {
       roll_call_titles_used_today: {
         Args: { p_except?: number }
         Returns: number[]
+      }
+      roll_calls_working_on: {
+        Args: { p_roll_call_ids: number[] }
+        Returns: {
+          full_name: string
+          roll_call_id: number
+          user_id: string
+        }[]
       }
       save_roll_call: { Args: { p_roll_call_id: number }; Returns: boolean }
       saved_mark_counts: {

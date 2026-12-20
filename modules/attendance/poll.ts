@@ -48,11 +48,19 @@ export function pollWhileVisible(doc: VisibleDocument, tick: () => void, ms: num
   };
 }
 
-/** The poll endpoint's 200 body. */
-export type PolledRollCall = { rollCall: RollCall };
+/** Someone Working on a Roll call (docs/CONTEXT.md), as a poll names them. */
+export type WorkingOn = { userId: string; name: string };
 
-/** Where a Roll call page polls its Roll call (app/api/(attendance)/attendance/roll-calls/[id]). */
-export const rollCallPollUrl = (publicId: string) => `/api/attendance/roll-calls/${encodeURIComponent(publicId)}`;
+/** The poll endpoint's 200 body: the Roll call, and the others Working on it (never the caller). */
+export type PolledRollCall = { rollCall: RollCall; workingOn: WorkingOn[] };
+
+/**
+ * Where a Roll call page polls its Roll call (app/api/(attendance)/attendance/roll-calls/[id]).
+ * `editing`: the page is correcting a saved Roll call under Edit, so the poll counts the caller as
+ * Working on it (an open one always counts; a saved one read without Edit doesn't).
+ */
+export const rollCallPollUrl = (publicId: string, { editing = false }: { editing?: boolean } = {}) =>
+  `/api/attendance/roll-calls/${encodeURIComponent(publicId)}${editing ? "?editing=1" : ""}`;
 
 /**
  * What a poll's answer means for the page: the Roll call as it is now; `gone` when the caller may
@@ -61,13 +69,28 @@ export const rollCallPollUrl = (publicId: string) => `/api/attendance/roll-calls
  * not-found; `skip` for anything else (a server error, an answer that isn't the Roll call), to try
  * again on the next tick.
  */
-export type PollOutcome = { kind: "rollCall"; rollCall: RollCall } | { kind: "gone" } | { kind: "skip" };
+export type PollOutcome =
+  | { kind: "rollCall"; rollCall: RollCall; workingOn: WorkingOn[] }
+  | { kind: "gone" }
+  | { kind: "skip" };
 
 export async function readPollResponse(res: Response): Promise<PollOutcome> {
   if (res.status === 401 || res.status === 403 || res.status === 404) return { kind: "gone" };
   if (!res.ok || res.redirected || !res.headers.get("content-type")?.includes("application/json")) return { kind: "skip" };
   const body = (await res.json()) as Partial<PolledRollCall>;
-  return body.rollCall ? { kind: "rollCall", rollCall: body.rollCall } : { kind: "skip" };
+  // `workingOn` is missing from a server still on the release before Working on.
+  return body.rollCall ? { kind: "rollCall", rollCall: body.rollCall, workingOn: body.workingOn ?? [] } : { kind: "skip" };
+}
+
+/**
+ * The names to show for the others Working on a Roll call, in `compare` order (the locale's
+ * `f.compare`), for joining with `f.list`. An account without a name is left out.
+ */
+export function namesWorkingOn(people: readonly WorkingOn[], compare: (a: string, b: string) => number): string[] {
+  return people
+    .map((p) => p.name.trim())
+    .filter((name) => name !== "")
+    .sort(compare);
 }
 
 /**
