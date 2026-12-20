@@ -2,7 +2,6 @@
 
 import { useI18n } from "@/lib/i18n/client";
 import { Button } from "@/components/ui/button";
-import { Dialog } from "@/components/ui/dialog";
 import { Toggle } from "@/components/ui/toggle";
 import { MarkIcon } from "@/modules/attendance/components/mark-icon";
 import type { Mark } from "./roll-call-row";
@@ -46,38 +45,5 @@ export function MarkTiles({
         {t("attendance.take.clearMark")}
       </Button>
     </div>
-  );
-}
-
-/**
- * The other-marks picker (docs/modules/attendance.md, "Roll call mark"): every active mark other
- * than present and absent as a tile, and Clear mark. One tap sets the mark and closes it.
- */
-export function OtherMarksPicker({
-  name,
-  marks,
-  markId,
-  onMark,
-  onClose,
-}: {
-  name: string;
-  /** The active marks other than present and absent, in list order. */
-  marks: readonly Mark[];
-  markId: number | null;
-  onMark: (markId: number | null) => void;
-  onClose: () => void;
-}) {
-  const { t } = useI18n();
-  return (
-    <Dialog title={t("attendance.take.otherTitle", { name })} onClose={onClose} swipeToClose>
-      <MarkTiles
-        marks={marks}
-        markId={markId}
-        onMark={(id) => {
-          onMark(id);
-          onClose();
-        }}
-      />
-    </Dialog>
   );
 }

@@ -36,14 +36,6 @@ export function nameTapMark(current: number | null, marks: readonly KeyedMark[])
   return id("present");
 }
 
-/**
- * The other mark a row holds, shown pressed on its other-marks button (a retired one included);
- * `null` when the row is unmarked, present or absent.
- */
-export function heldOtherMark<M extends KeyedMark>(current: number | null, marks: readonly M[]): M | null {
-  return marks.find((m) => m.id === current && !isPinnedMark(m)) ?? null;
-}
-
 export type Progress = {
   total: number;
   marked: number;

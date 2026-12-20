@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { heldOtherMark, markCode, nameTapMark, nextMark, nextUnmarked, progress, suggestMarkCode } from "./marking";
+import { markCode, nameTapMark, nextMark, nextUnmarked, progress, suggestMarkCode } from "./marking";
 
 const present = { id: 1, retiredAt: null };
 const absent = { id: 2, retiredAt: null };
@@ -44,23 +44,6 @@ describe("tapping a student's name", () => {
 
   test.each([e.id, old.id, u.id, 99])("from another mark (%s), gives present", (current) => {
     expect(nameTapMark(current, list)).toBe(1);
-  });
-});
-
-describe("the other-marks button", () => {
-  const p = { id: 1, key: "present" as const, retiredAt: null };
-  const a = { id: 2, key: "absent" as const, retiredAt: null };
-  const e = { id: 3, key: "excused" as const, retiredAt: null };
-  const old = { id: 8, key: null, retiredAt: "2026-01-01T00:00:00Z" };
-  const list = [p, a, e, old];
-
-  test("holds the other mark the row has, a retired one included", () => {
-    expect(heldOtherMark(3, list)).toBe(e);
-    expect(heldOtherMark(8, list)).toBe(old);
-  });
-
-  test.each([null, 1, 2])("holds nothing when the row is unmarked, present or absent (%s)", (current) => {
-    expect(heldOtherMark(current, list)).toBeNull();
   });
 });
 

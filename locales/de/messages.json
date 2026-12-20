@@ -1179,12 +1179,8 @@
         "selection": "Ausgewählte Personen"
       },
       "cycle": "{name}: {mark}. Tippen für die nächste Markierung.",
-      "otherHeld": "Weitere Markierungen: {mark}. Tippen, um eine andere zu wählen.",
-      "otherPick": "Weitere Markierungen: tippen, um eine zu wählen.",
-      "otherMarks": "Weitere Markierungen",
-      "otherTitle": "Weitere Markierungen für {name}",
+      "markButton": "Markierung und Notiz für {name}: {mark}",
       "unmarked": "Ohne Markierung",
-      "note": "Notiz und Details",
       "clearMark": "Markierung entfernen",
       "noteLabel": "Notiz",
       "notePlaceholder": "z. B. um 21:40 zurück",
