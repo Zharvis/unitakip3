@@ -7,7 +7,12 @@ import type { ModuleEntry } from "@/modules/registry";
 import { namesWorkingOn } from "./working-on-names";
 import * as workingOn from "./working-on";
 
-/** The open Roll calls' ids. Few at a time: they get saved. */
+/**
+ * The open Roll calls' ids. Few at a time: they get saved. Not `rollCalls.open()`: the attention
+ * items are read for the navigation's badge on every staff page, and open() reads them from
+ * roll_call_summaries, which counts each Roll call's marks and looks up its starter, none of which
+ * the count and the names need.
+ */
 async function openIds(supabase: Supabase): Promise<number[]> {
   const { data } = check(await supabase.from("roll_calls").select("id").eq("status", "open"));
   return data.map((rc) => rc.id);
