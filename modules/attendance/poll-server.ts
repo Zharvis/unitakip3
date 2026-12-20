@@ -24,6 +24,11 @@ const fail = (status: 401 | 403 | 404, error: string) => NextResponse.json({ err
  * not read (RLS: a taker reads only the ones dated today) or that doesn't exist; otherwise 200
  * with `{ rollCall, workingOn }`: the others Working on it. The poll records the caller as Working
  * on an open Roll call, and on a saved one only while `editing` (the page under Edit). Never cached.
+ *
+ * `editing` comes from the client unchecked, and that is harmless: it only decides whether the
+ * caller shows as Working on a saved Roll call, never what they may read or change, and only for
+ * one they can already read (the 404 above; record_roll_call_working_on checks it again). A false
+ * one at most names the caller as Working on a Roll call they could open and correct anyway.
  */
 export async function rollCallPollResponse(
   supabase: Supabase,
