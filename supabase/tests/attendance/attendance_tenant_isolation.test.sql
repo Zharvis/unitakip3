@@ -418,11 +418,11 @@ begin
     'update_roll_call_mark rejects cross-Facility mark', '22023'
   );
 
-  -- Roll call taker A sees only Facility A open non-location Roll calls, candidates, groups, titles, marks.
+  -- Roll call taker A sees only Facility A's non-location Roll calls of today (open and saved), candidates, groups, titles, marks.
   perform pg_temp.act_as(v_u_taker_a);
   perform pg_temp.assert_eq((select count(*)::int from public.roll_call_titles), 2, 'taker A sees only Facility A titles');
   perform pg_temp.assert_eq((select count(*)::int from public.roll_call_marks), 4, 'taker A sees only Facility A marks');
-  perform pg_temp.assert_eq((select count(*)::int from public.roll_calls), 1, 'taker A sees only Facility A open roll_call');
+  perform pg_temp.assert_eq((select count(*)::int from public.roll_calls), 2, 'taker A sees only Facility A''s open and saved roll_calls');
   perform pg_temp.assert_eq((select count(*)::int from public.roll_call_candidates()), 2, 'taker A sees only Facility A candidates');
   perform pg_temp.assert_eq((select count(*)::int from public.roll_call_groups()), 1, 'taker A sees only Facility A groups');
   perform pg_temp.assert_eq(public.can_use_roll_call(v_rc_b_open), false, 'taker A cannot use Facility B open roll call');

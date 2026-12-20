@@ -126,16 +126,13 @@ select pg_temp.act_as_student_role();
 select pg_temp.assert_eq((select count(*) from public.roll_call_titles_used_today()), 0::bigint,
   'someone who can''t take Roll calls gets none');
 
--- A Roll call taker reads only open Roll calls (and their own recent ones), yet sees every title
--- used today: 'chosen' and 'picked' are open, 'marked' too; save 'marked' so only the function shows it.
+-- A Roll call taker sees every title used today too: 'chosen' and 'picked' are open, 'marked' saved.
 select pg_temp.act_as(:'starter');
 select public.save_roll_call(pg_temp.fx('marked'));
 select pg_temp.act_as_owner();
 select pg_temp.create_student_account(pg_temp.fx('ada')) as taker \gset
 update public.profiles set roll_call_taker = true where id = :'taker';
 select pg_temp.act_as(:'taker');
-select pg_temp.assert_eq((select count(*) from public.roll_calls where id = pg_temp.fx('marked')), 0::bigint,
-  'fixture: the taker can''t read the saved Roll call');
 select pg_temp.assert_rows(
   format($$ select t from public.roll_call_titles_used_today() t where t in (%s, %s, %s) $$,
     pg_temp.fx('morning'), pg_temp.fx('evening'), pg_temp.fx('night')),

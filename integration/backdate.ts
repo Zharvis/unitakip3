@@ -18,14 +18,6 @@ export function backdateRollCalls(startedAt: Record<number, string>) {
 }
 
 /**
- * Moves Roll calls' `saved_at` timestamp back in time, bypassing `roll_call_lifecycle` so tests
- * can exercise the 1-hour Roll call taker expiry window.
- */
-export function backdateSavedRollCalls(savedAt: Record<number, string>) {
-  updateRollCallTimestamps("saved_at", savedAt);
-}
-
-/**
  * Inserts `count` saved Roll calls under `titleId`, one minute apart ending at `lastStartedAt`, each
  * with `studentId` given `markId`: in bulk and around the triggers, for reads past the row cap.
  */

@@ -56,8 +56,8 @@ export const rollCallPollUrl = (publicId: string) => `/api/attendance/roll-calls
 
 /**
  * What a poll's answer means for the page: the Roll call as it is now; `gone` when the caller may
- * no longer read it (signed out, no longer a Roll call taker, deleted, or hidden by RLS, as a saved
- * one is from a taker after an hour), which a full render turns into the page's own redirect or
+ * no longer read it (signed out, no longer a Roll call taker, deleted, or hidden by RLS, as one moved
+ * to an earlier day is from a taker), which a full render turns into the page's own redirect or
  * not-found; `skip` for anything else (a server error, an answer that isn't the Roll call), to try
  * again on the next tick.
  */

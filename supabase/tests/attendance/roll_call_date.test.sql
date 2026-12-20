@@ -3,7 +3,8 @@
 -- - Staff can update `started_at` on open and saved Roll calls to today or an earlier Europe/Berlin
 --   calendar day, keeping `started_by` unchanged.
 -- - Future Europe/Berlin calendar dates and null `started_at` are rejected (`22023`).
--- - Roll call takers cannot change `started_at` on open Roll calls (`42501`).
+-- - Roll call takers move today's Roll calls (to an earlier day too, after which they can't move
+--   it again) through set_roll_call_date(), and never into the future either.
 
 select pg_temp.remember('ada', pg_temp.create_student('Ada', 'DateTest'));
 select pg_temp.remember('title', pg_temp.create_roll_call_title('Evening roll call'));
@@ -69,7 +70,7 @@ select pg_temp.assert_raises(
   '22023'
 );
 
--- Roll call taker cannot change started_at even on an open Roll call.
+-- A Roll call taker moves today's Roll call, never into the future; moved to yesterday, it is gone.
 select pg_temp.act_as_staff();
 select pg_temp.remember('taker_open_rc', pg_temp.start_roll_call(pg_temp.fx('title'), array[pg_temp.fx('ada')]));
 
@@ -79,7 +80,17 @@ update public.profiles set roll_call_taker = true where id = :'taker_user';
 
 select pg_temp.act_as(:'taker_user');
 select pg_temp.assert_raises(
-  format($$ update public.roll_calls set started_at = now() - interval '1 day' where id = %s $$, pg_temp.fx('taker_open_rc')),
-  'Roll call taker cannot change started_at on an open Roll call',
-  '42501'
+  format($$ select public.set_roll_call_date(%s, (((now() at time zone 'Europe/Berlin')::date + 1 + time '00:01') at time zone 'Europe/Berlin')) $$,
+    pg_temp.fx('taker_open_rc')),
+  'Roll call taker cannot move a Roll call into the future',
+  '22023'
 );
+select pg_temp.assert_eq(public.set_roll_call_date(pg_temp.fx('taker_open_rc'), now() - interval '1 day'), true,
+  'Roll call taker moves today''s Roll call to yesterday');
+select pg_temp.assert_eq(public.set_roll_call_date(pg_temp.fx('taker_open_rc'), now()), false,
+  'Roll call taker cannot move it back once it is yesterday''s');
+select pg_temp.act_as_staff();
+select pg_temp.assert_eq(
+  ((select started_at from public.roll_calls where id = pg_temp.fx('taker_open_rc')) at time zone 'Europe/Berlin')::date,
+  (now() at time zone 'Europe/Berlin')::date - 1,
+  'staff: the Roll call is dated yesterday');

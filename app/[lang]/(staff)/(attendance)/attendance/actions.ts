@@ -104,12 +104,13 @@ export async function setRollCallTitle(rollCallId: number, titleId: number | nul
 }
 
 /**
- * Changes a Roll call's facility-local date (keeping its time of day; Staff only, open and
- * saved Roll calls included). Revalidates the Report, Roll calls, and student attendance views.
+ * Changes a Roll call's facility-local date (keeping its time of day; open and saved Roll calls
+ * included; a Roll call taker today's only). Revalidates the Report, Roll calls, and student
+ * attendance views.
  */
 export async function setRollCallDate(rollCallId: number, day: string): Promise<ActionState> {
   return runAction(async () => {
-    const { supabase } = await requireStaff();
+    const { supabase } = await requireRollCallAccess();
     await rollCalls.setDate(supabase, rollCallId, day);
     revalidatePath("/[lang]/(staff)/(attendance)/attendance/report", "page");
     revalidatePath("/[lang]/(staff)/(attendance)/attendance/students/[id]", "page");
@@ -199,7 +200,7 @@ export async function deleteRollCall(rollCallId: number, redirectTo?: string): P
   redirect(safeRedirectPath(redirectTo));
 }
 
-/** Saves a Roll call and stays on it: a Roll call taker reads the ones they took for an hour (ADR 0008). */
+/** Saves a Roll call and stays on it: a Roll call taker still reads it, as it is dated today (ADR 0008). */
 export async function saveRollCall(rollCallId: number): Promise<ActionState> {
   return runAction(async () => {
     const { supabase } = await requireRollCallAccess();
@@ -214,13 +215,14 @@ export type SaveRollCallEditsResult =
   | { ok: false; error: Message };
 
 /**
- * Saves the reviewed corrections to a saved Roll call's marks and notes in one step (staff only).
+ * Saves the reviewed corrections to a saved Roll call's marks and notes in one step (staff, and a
+ * Roll call taker on today's).
  * A row someone else changed since it was loaded comes back as a conflict, and nothing is saved.
  */
 export async function saveRollCallEdits(edits: rollCalls.BatchMarkEdit[]): Promise<SaveRollCallEditsResult> {
   let result: rollCalls.BatchSetMarksResult = { ok: true };
   const res = await runAction(async () => {
-    const { supabase } = await requireStaff();
+    const { supabase } = await requireRollCallAccess();
     result = await rollCalls.batchSetMarks(supabase, edits);
     if (result.ok) refresh();
   });

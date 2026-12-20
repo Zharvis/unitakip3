@@ -2594,6 +2594,10 @@ export type Database = {
         }
         Returns: undefined
       }
+      set_roll_call_date: {
+        Args: { p_roll_call_id: number; p_started_at: string }
+        Returns: boolean
+      }
       set_roll_call_mark_locations: {
         Args: { p_location_ids: number[]; p_mark_id: number }
         Returns: undefined
@@ -2705,18 +2709,8 @@ export type Database = {
         Args: { p_promote: boolean; p_user_id: string }
         Returns: undefined
       }
-      taker_may_read_roll_call: {
-        Args: {
-          p_saved_at: string
-          p_saved_by: string
-          p_scope_kind: string
-          p_started_by: string
-          p_status: string
-        }
-        Returns: boolean
-      }
       taker_may_use_roll_call: {
-        Args: { p_scope_kind: string; p_status: string }
+        Args: { p_scope_kind: string; p_started_at: string }
         Returns: boolean
       }
       travel_windows: {
