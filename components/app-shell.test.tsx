@@ -279,19 +279,6 @@ test("a page title is never completed into: Tab leaves what was typed and moves 
   expect(push).not.toHaveBeenCalled();
 });
 
-test("Escape closes the suggestions first, then clears the field", async () => {
-  const { user, search } = await setup();
-
-  await user.type(search, "ar");
-  await screen.findAllByRole("option");
-  await user.keyboard("{Escape}");
-  await waitFor(() => expect(suggested()).toEqual([]));
-  expect(search.value).toBe("ar");
-
-  await user.keyboard("{Escape}");
-  expect(search.value).toBe("");
-});
-
 test("the clear button empties the field and hands focus back to it", async () => {
   const { user, search } = await setup();
   expect(screen.queryByRole("button", { name: "Clear search" })).toBeNull();
@@ -301,14 +288,6 @@ test("the clear button empties the field and hands focus back to it", async () =
 
   expect(search.value).toBe("");
   expect(document.activeElement).toBe(search);
-});
-
-test("Enter with nothing suggested takes the query to the search page", async () => {
-  const { user, search } = await setup();
-
-  await user.type(search, "zz{Enter}");
-
-  expect(push).toHaveBeenCalledExactlyOnceWith("/elsewhere");
 });
 
 test("on the search page, Enter with nothing suggested runs the page's own submit", async () => {
@@ -351,16 +330,15 @@ test("the search text stays on the search page and is dropped on any other page"
   await waitFor(() => expect(screen.getByTestId("query").textContent).toBe(""));
 });
 
-test.each([
-  ["a Module's place inside Administration", "duty types", "Duty types", "/administration/duties#types"],
-  ["a Module's other name for one of its pages", "duty plan", "Duties", "/duties"],
-])("search finds %s", async (_name, typed, result, href) => {
+// Which pages are found, and by which names, is searchEntries' (components/shell-search-entries.test.ts):
+// these check the shell hands it the Modules' search pages and the session's Administration.
+test("search finds a Module's other name for one of its pages", async () => {
   const { user, search } = await setup();
 
-  await user.type(search, typed);
-  await user.click(await screen.findByRole("option", { name: result }));
+  await user.type(search, "duty plan");
+  await user.click(await screen.findByRole("option", { name: "Duties" }));
 
-  expect(push).toHaveBeenCalledExactlyOnceWith(href);
+  expect(push).toHaveBeenCalledExactlyOnceWith("/duties");
 });
 
 test("typing finds Groups and Clubs, grouped by kind, and Enter opens the highlighted one", async () => {
@@ -378,60 +356,10 @@ test("typing finds Groups and Clubs, grouped by kind, and Enter opens the highli
   expect(push).toHaveBeenCalledExactlyOnceWith("/clubs/c-chess");
 });
 
-test("a Group opens its page", async () => {
-  const { user, search } = await setup();
-
-  await user.type(search, "owl");
-  await user.click(await screen.findByRole("option", { name: "Owls" }));
-
-  expect(push).toHaveBeenCalledExactlyOnceWith("/groups/g-owls");
-});
-
-test("pages are found on their labels", async () => {
-  const { user, search } = await setup();
-
-  await user.type(search, "arch{Enter}");
-
-  expect(push).toHaveBeenCalledExactlyOnceWith("/duties/archive");
-});
-
-test("Administration's categories are pages, and Users only for an admin", async () => {
-  const admin = await setup({ isAdmin: true });
-  await admin.user.type(admin.search, "console{Enter}");
-  expect(push).toHaveBeenLastCalledWith("/administration/users");
-  cleanup();
-
-  const other = await setup();
-  await other.user.type(other.search, "console");
-  expect(suggested()).toEqual([]);
-  await other.user.clear(other.search);
-  await other.user.type(other.search, "gener{Enter}");
-  expect(push).toHaveBeenLastCalledWith("/administration/general");
-}, 15_000);
-
-test.each([
-  ["the inbox", "inbox", "Inbox", "/inbox"],
-  ["the inbox by the bell's name", "notif", "Inbox", "/inbox"],
-  ["the Announcements", "announ", "Announcements", "/inbox#announcements"],
-])("search finds %s", async (_name, typed, result, href) => {
-  const { user, search } = await setup();
-
-  await user.type(search, typed);
-  await user.click(await screen.findByRole("option", { name: result }));
-
-  expect(push).toHaveBeenCalledExactlyOnceWith(href);
-});
-
-test("an admin finds Users by that name; nobody else does", async () => {
-  const admin = await setup({ isAdmin: true });
-  await admin.user.type(admin.search, "users{Enter}");
-  expect(push).toHaveBeenLastCalledWith("/administration/users");
-  cleanup();
-
-  const other = await setup();
-  await other.user.type(other.search, "users");
-  expect(await screen.findByText("No results for “users”.")).toBeTruthy();
-  expect(suggested()).toEqual([]);
+test("an admin finds Users, one of the session's Administration categories", async () => {
+  const { user, search } = await setup({ isAdmin: true });
+  await user.type(search, "users{Enter}");
+  expect(push).toHaveBeenCalledExactlyOnceWith("/administration/users");
 });
 
 test("a query nothing matches says so, and Enter still takes it to the search page", async () => {
@@ -460,14 +388,6 @@ test("an empty field suggests pages, and lists what was opened last above them",
     ]),
   );
   expect(suggested()[0]).toBe("Kaan Arslan");
-});
-
-test("Settings, every User's own page, is a page", async () => {
-  const { user, search } = await setup();
-
-  await user.type(search, "settings{Enter}");
-
-  expect(push).toHaveBeenCalledExactlyOnceWith("/settings");
 });
 
 test("Escape closes the results, then clears the field, then closes the palette", async () => {
