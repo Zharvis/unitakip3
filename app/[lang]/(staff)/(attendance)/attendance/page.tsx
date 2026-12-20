@@ -8,7 +8,6 @@ import { MarkBadge } from "@/modules/attendance/components/mark-icon";
 import { WorkingOnLine } from "@/modules/attendance/components/working-on-line";
 import * as lists from "@/modules/attendance/lists";
 import { overviewFilter, overviewHref } from "@/modules/attendance/overview-filter";
-import { namesWorkingOn } from "@/modules/attendance/poll";
 import * as rollCalls from "@/modules/attendance/roll-calls";
 import { ListSkeleton } from "@/components/skeleton";
 import { PageActions, PageFilters } from "@/components/page-actions";
@@ -152,7 +151,7 @@ function RollCallRow({
             {f.dateTime(rc.startedAt)}
             {rc.startedBy && ` · ${t("attendance.overview.startedBy", { name: rc.startedBy })}`}
           </span>
-          <WorkingOnLine names={namesWorkingOn(rc.workingOn, f.compare)} i18n={{ t, f }} className="mt-0.5" />
+          <WorkingOnLine people={rc.workingOn} i18n={{ t, f }} className="mt-0.5" />
         </span>
         <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-mute">
           {marks

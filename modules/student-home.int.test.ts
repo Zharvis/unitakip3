@@ -438,7 +438,7 @@ describe("a Student account's Duties on Home", () => {
   });
 });
 
-type OpenRollCalls = { id: number; publicId: string; title: string; href: string; workingOn: string[] }[];
+type OpenRollCalls = { id: number; publicId: string; title: string; href: string; workingOn: { userId: string; name: string }[] }[];
 
 describe("open Roll calls on a Student account's Home", () => {
   let staff: UserClient;
@@ -502,7 +502,7 @@ describe("open Roll calls on a Student account's Home", () => {
 
     const open = (await studentHome(ctx)).find((p) => p.id === "open-roll-calls")?.data as OpenRollCalls;
 
-    expect(open.find((rc) => rc.id === id)?.workingOn).toEqual([staffName]);
+    expect(open.find((rc) => rc.id === id)?.workingOn).toEqual([{ userId: staffId, name: staffName }]);
   });
 
   test("never shows a Roll call taker a Roll call scoped to a Location", async () => {

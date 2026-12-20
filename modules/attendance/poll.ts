@@ -12,6 +12,7 @@
 //   const stop = pollWhileVisible(document, flight.run, ROLL_CALL_REFRESH_MS);
 //   return () => { stop(); flight.stop(); };
 import type { RollCall } from "./roll-calls";
+import type { WorkingOn } from "./working-on-names";
 
 /** How often an open Roll call page fetches its rows again. */
 export const ROLL_CALL_REFRESH_MS = 10_000;
@@ -50,9 +51,6 @@ export function pollWhileVisible(doc: VisibleDocument, tick: () => void, ms: num
   };
 }
 
-/** Someone Working on a Roll call (docs/CONTEXT.md), as a poll names them. */
-export type WorkingOn = { userId: string; name: string };
-
 /** The poll endpoint's 200 body: the Roll call, and the others Working on it (never the caller). */
 export type PolledRollCall = { rollCall: RollCall; workingOn: WorkingOn[] };
 
@@ -82,17 +80,6 @@ export async function readPollResponse(res: Response): Promise<PollOutcome> {
   const body = (await res.json()) as Partial<PolledRollCall>;
   // `workingOn` is missing from a server still on the release before Working on.
   return body.rollCall ? { kind: "rollCall", rollCall: body.rollCall, workingOn: body.workingOn ?? [] } : { kind: "skip" };
-}
-
-/**
- * The names to show for the others Working on a Roll call (or on any of several: each person
- * once), in `compare` order (the locale's `f.compare`), for joining with `f.list`. An account
- * without a name is left out.
- */
-export function namesWorkingOn(people: readonly WorkingOn[], compare: (a: string, b: string) => number): string[] {
-  return [...new Map(people.map((p) => [p.userId, p.name.trim()])).values()]
-    .filter((name) => name !== "")
-    .sort(compare);
 }
 
 /**

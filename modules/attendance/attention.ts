@@ -4,7 +4,7 @@ import "server-only";
 import { check } from "@/lib/action";
 import type { Supabase } from "@/lib/supabase";
 import type { ModuleEntry } from "@/modules/registry";
-import { namesWorkingOn } from "./poll";
+import { namesWorkingOn } from "./working-on-names";
 import * as workingOn from "./working-on";
 
 /** The open Roll calls' ids. Few at a time: they get saved. */

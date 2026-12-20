@@ -8,7 +8,7 @@
 import "server-only";
 import { check } from "@/lib/action";
 import type { Supabase } from "@/lib/supabase";
-import type { WorkingOn } from "./poll";
+import type { WorkingOn } from "./working-on-names";
 
 /**
  * Records the caller as Working on Roll call `rollCallId` now. Does nothing for one the caller
@@ -21,7 +21,7 @@ export async function record(supabase: Supabase, rollCallId: number): Promise<vo
 /**
  * For each of `rollCallIds` the caller may read, the others Working on it (seen within the last
  * 30 seconds), never the caller. A Roll call nobody else is Working on has no entry. Unordered:
- * screens order the names (`namesWorkingOn`).
+ * screens order the names (`namesWorkingOn` in ./working-on-names.ts).
  */
 export async function read(supabase: Supabase, rollCallIds: readonly number[]): Promise<Map<number, WorkingOn[]>> {
   const byRollCall = new Map<number, WorkingOn[]>();

@@ -33,7 +33,7 @@ import { localDayKey } from "@/lib/time";
 import { board } from "@/modules/schedules";
 import { NOTE_MAX } from "./marking";
 import { OVERVIEW_PAGE_SIZE, startedWithin, type OverviewFilter } from "./overview-filter";
-import type { WorkingOn } from "./poll";
+import type { WorkingOn } from "./working-on-names";
 import { replaceRollCallDay } from "./roll-call-date";
 import * as workingOn from "./working-on";
 

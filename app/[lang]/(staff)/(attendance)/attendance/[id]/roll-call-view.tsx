@@ -3,7 +3,7 @@
 import { useEffect, useEffectEvent, useId, useMemo, useOptimistic, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowDown, Calendar, Check, CircleCheck, Copy, Filter, LoaderCircle, Pencil, Trash2, Users } from "lucide-react";
+import { ArrowDown, Calendar, Check, CircleCheck, Copy, Filter, LoaderCircle, Pencil, Trash2 } from "lucide-react";
 import type { ActionState } from "@/lib/action";
 import { callAction } from "@/lib/call-action";
 import { groupSections } from "@/lib/group-sections";
@@ -22,15 +22,15 @@ import type { ChecklistGroup, ChecklistStudent } from "@/modules/attendance/comp
 import { nameTapMark, nextUnmarked, progress } from "@/modules/attendance/marking";
 import {
   ROLL_CALL_REFRESH_MS,
-  namesWorkingOn,
   needsFullRender,
   pollWhileVisible,
   readPollResponse,
   rollCallPollUrl,
   singleFlight,
   type PollOutcome,
-  type WorkingOn,
 } from "@/modules/attendance/poll";
+import type { WorkingOn } from "@/modules/attendance/working-on-names";
+import { WorkingOnLine } from "@/modules/attendance/components/working-on-line";
 import { batchEdits, changes, drop, edit, NO_EDITS, type PendingEdits, type RowEdit } from "@/modules/attendance/roll-call-edit";
 import type { RollCall, TodayRollCall } from "@/modules/attendance/roll-calls";
 import {
@@ -350,7 +350,6 @@ export function RollCallView({
     });
 
   const sheetRow = shown.find((r) => r.studentId === sheet) ?? null;
-  const othersWorkingOn = namesWorkingOn(workingOn, f.compare);
   const scopeLine = t(`attendance.take.scope.${rollCall.scope.kind}`, { name: rollCall.scope.label ?? "" });
   const isFiltered = rollCall.scope.kind !== "everyone";
 
@@ -422,12 +421,7 @@ export function RollCallView({
                 </>
               )}
             </div>
-            {othersWorkingOn.length > 0 && (
-              <p className="mt-1 flex items-center gap-1 text-xs font-semibold text-pine">
-                <Users aria-hidden className="size-3.5 shrink-0" />
-                <span>{t("attendance.take.workingOn", { names: String(f.list(othersWorkingOn)) })}</span>
-              </p>
-            )}
+            <WorkingOnLine people={workingOn} label="attendance.take.workingOn" i18n={{ t, f }} className="mt-1" />
           </div>
           <div className="flex shrink-0 items-center gap-2">
             {editable && (

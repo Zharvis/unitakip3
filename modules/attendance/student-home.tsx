@@ -10,16 +10,16 @@ import { btn } from "@/components/ui";
 import { canTakeRollCalls } from "@/lib/access";
 import { studentHomePart, type StudentHomeContext } from "@/lib/student-home";
 import { WorkingOnLine } from "./components/working-on-line";
-import { namesWorkingOn } from "./poll";
 import { continueLabel, open } from "./roll-calls";
+import type { WorkingOn } from "./working-on-names";
 
 /**
  * An open Roll call on Home: its title (or "Untitled roll call"), when it started, its page, and
- * the names of the others Working on it, in order.
+ * and the others Working on it.
  */
-export type OpenRollCall = { id: number; publicId: string; title: string; startedAt: string; href: string; workingOn: string[] };
+export type OpenRollCall = { id: number; publicId: string; title: string; startedAt: string; href: string; workingOn: WorkingOn[] };
 
-async function loadOpen({ supabase, i18n: { t, f }, viewer }: StudentHomeContext): Promise<OpenRollCall[] | null> {
+async function loadOpen({ supabase, i18n: { t }, viewer }: StudentHomeContext): Promise<OpenRollCall[] | null> {
   if (!canTakeRollCalls(viewer)) return null;
   const rollCalls = await open(supabase);
   if (rollCalls.length === 0) return null;
@@ -29,7 +29,7 @@ async function loadOpen({ supabase, i18n: { t, f }, viewer }: StudentHomeContext
     title: rc.title ?? t("attendance.untitled"),
     startedAt: rc.startedAt,
     href: `/attendance/${rc.publicId}`,
-    workingOn: namesWorkingOn(rc.workingOn, f.compare),
+    workingOn: rc.workingOn,
   }));
 }
 
@@ -48,7 +48,7 @@ function OpenPart({ data, ctx: { i18n, now } }: { data: OpenRollCall[]; ctx: Stu
               <ClipboardCheck aria-hidden />
               <span className="min-w-0 truncate">{continueLabel(i18n, rc, now)}</span>
             </Link>
-            <WorkingOnLine names={rc.workingOn} i18n={i18n} className="px-1" />
+            <WorkingOnLine people={rc.workingOn} i18n={i18n} className="px-1" />
           </li>
         ))}
       </ul>
