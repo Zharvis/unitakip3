@@ -4,7 +4,7 @@ import { defineConfig } from "vitest/config";
 // Three projects. `unit` and `integration` run without a DOM; modules are tested through their interface.
 // - ui (`pnpm test:ui`, also part of `pnpm test`): `**/*.test.tsx`, component tests in jsdom with
 //   Testing Library. `test/ui-setup.ts` holds the jsdom stubs ui-sdk's popups need.
-// - unit (`pnpm test`): pure-logic tests (`lib/**/*.test.ts`, `modules/**/*.test.ts`,
+// - unit (`pnpm test`): pure-logic tests (`lib/**/*.test.ts`, `modules/**/*.test.ts`, `components/**/*.test.ts`,
 //   `scripts/**/*.test.ts`) and the lint boundaries (`eslint.config.test.ts`). They need no database.
 // - integration (`pnpm test:int`): `**/*.int.test.ts`, run against the local Supabase stack
 //   (`pnpm db:start`) as real signed-in users, so RLS applies. Connection details come from
@@ -26,7 +26,7 @@ export default defineConfig({
         test: {
           name: "unit",
           environment: "node",
-          include: ["lib/**/*.test.ts", "modules/**/*.test.ts", "scripts/**/*.test.ts", "eslint.config.test.ts"],
+          include: ["lib/**/*.test.ts", "modules/**/*.test.ts", "components/**/*.test.ts", "scripts/**/*.test.ts", "eslint.config.test.ts"],
           exclude: ["**/*.int.test.ts"],
         },
       },
