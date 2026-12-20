@@ -983,6 +983,7 @@
       "empty": "Henüz yoklama yok.",
       "new": "Yeni yoklama",
       "startedBy": "{name} başlattı",
+      "workingOn": "Şu an üzerinde çalışan: {names}",
       "unmarked": "{count} işaretsiz",
       "filters": "Yoklamaları filtrele",
       "titleFilter": "Başlık",

@@ -32,7 +32,9 @@ import { localDayKey } from "@/lib/time";
 import { board } from "@/modules/schedules";
 import { NOTE_MAX } from "./marking";
 import { OVERVIEW_PAGE_SIZE, startedWithin, type OverviewFilter } from "./overview-filter";
+import type { WorkingOn } from "./poll";
 import { replaceRollCallDay } from "./roll-call-date";
+import * as workingOn from "./working-on";
 
 /** The caller's translator, as the board read takes it. */
 export type Translate = Parameters<typeof board.now>[1];
@@ -107,7 +109,10 @@ export type RollCall = {
   students: RollCallStudent[];
 };
 
-/** A Roll call as the overview lists it. `counts` maps a mark id to how many students have it. */
+/**
+ * A Roll call as the overview lists it. `counts` maps a mark id to how many students have it;
+ * `workingOn` names the others Working on it (never the caller), unordered.
+ */
 export type Summary = {
   id: number;
   publicId: string;
@@ -120,6 +125,7 @@ export type Summary = {
   total: number;
   unmarked: number;
   counts: Record<number, number>;
+  workingOn: WorkingOn[];
 };
 
 // ── Choosing students ─────────────────────────────────────────
@@ -792,7 +798,7 @@ export async function overview(
   if (range.from) query = query.gte("started_at", range.from);
   if (range.before) query = query.lt("started_at", range.before);
   const { data } = check(await query);
-  return { rollCalls: data.slice(0, OVERVIEW_PAGE_SIZE).map(summaryFromRow), hasNext: data.length > OVERVIEW_PAGE_SIZE };
+  return { rollCalls: await withWorkingOn(supabase, data.slice(0, OVERVIEW_PAGE_SIZE)), hasNext: data.length > OVERVIEW_PAGE_SIZE };
 }
 
 /**
@@ -808,7 +814,14 @@ export async function open(supabase: Supabase): Promise<Summary[]> {
       .order("started_at", { ascending: false })
       .order("id", { ascending: false }),
   );
-  return data.map(summaryFromRow);
+  return withWorkingOn(supabase, data);
+}
+
+/** Summaries of `rows`, each with the others Working on it, read for all of them at once. */
+async function withWorkingOn(supabase: Supabase, rows: SummaryRow[]): Promise<Summary[]> {
+  const summaries = rows.map(summaryFromRow);
+  const byRollCall = await workingOn.read(supabase, summaries.map((s) => s.id));
+  return summaries.map((s) => ({ ...s, workingOn: byRollCall.get(s.id) ?? [] }));
 }
 
 /**
@@ -850,7 +863,7 @@ type SummaryRow = {
 };
 
 /** A row of roll_call_summaries (a view, so every column reads as nullable). */
-export function summaryFromRow(row: SummaryRow): Summary {
+export function summaryFromRow(row: SummaryRow): Omit<Summary, "workingOn"> {
   return {
     id: row.id!,
     publicId: row.public_id!,

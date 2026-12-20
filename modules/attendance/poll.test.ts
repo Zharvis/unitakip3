@@ -142,6 +142,11 @@ describe("namesWorkingOn", () => {
     },
     { when: "the same name twice, both", people: [person("u2", "Ali"), person("u1", "Ali")], names: ["Ali", "Ali"] },
     { when: "a nameless account, skipped", people: [person("u1", ""), person("u2", "Ali")], names: ["Ali"] },
+    {
+      when: "the same person on several Roll calls, once",
+      people: [person("u1", "Ali"), person("u2", "Zeynep"), person("u1", "Ali")],
+      names: ["Ali", "Zeynep"],
+    },
   ])("$when", ({ people, names }) => {
     expect(namesWorkingOn(people, compare)).toEqual(names);
   });

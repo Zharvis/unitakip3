@@ -983,6 +983,7 @@
       "empty": "No roll calls yet.",
       "new": "New roll call",
       "startedBy": "taken by {name}",
+      "workingOn": "Working on it: {names}",
       "unmarked": "{count} unmarked",
       "filters": "Filter roll calls",
       "titleFilter": "Title",

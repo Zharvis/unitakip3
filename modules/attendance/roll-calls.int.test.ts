@@ -10,6 +10,7 @@ import { createI18n } from "@/lib/i18n/core";
 import { localDayKey, shiftDayKey, zonedParts } from "@/lib/time";
 import * as report from "@/modules/attendance/report";
 import * as rollCalls from "@/modules/attendance/roll-calls";
+import * as workingOn from "@/modules/attendance/working-on";
 import en from "@/locales/en/messages.json";
 
 const fx = setupFixtures();
@@ -18,6 +19,8 @@ const { t } = createI18n(localeSettings("en"), en);
 let staff: UserClient;
 let colleague: UserClient;
 let staffName: string;
+let colleagueId: string;
+let colleagueName: string;
 let title: number;
 let marks: Awaited<ReturnType<typeof fx.seededMarks>>;
 
@@ -25,6 +28,8 @@ beforeAll(async () => {
   const [user, other] = await Promise.all([fx.staff(), fx.staff()]);
   [staff, colleague] = await Promise.all([signIn(user), signIn(other)]);
   staffName = (await fx.db.from("profiles").select("full_name").eq("id", user.id).single()).data!.full_name;
+  colleagueId = other.id;
+  colleagueName = (await fx.db.from("profiles").select("full_name").eq("id", other.id).single()).data!.full_name;
   title = (await fx.rollCallTitle("Evening roll call")).id;
   marks = await fx.seededMarks();
 });
@@ -410,6 +415,24 @@ describe("the overview", () => {
     expect(list.map((r) => r.id)).toEqual([open, newer, older]);
     expect(list[0]).toMatchObject({ publicId: expect.stringMatching(/^[0-9a-hjkmnp-tv-z]{6}$/), status: "open", title: own.name, startedBy: staffName, total: 3, unmarked: 3, counts: {} });
     expect(list[2]).toMatchObject({ status: "saved", total: 3, unmarked: 0, counts: { [marks.absent.id]: 2, [marks.present.id]: 1 } });
+  });
+
+  test("names the others Working on each Roll call, never the viewer, and nobody where nobody is", async () => {
+    const [ada] = await students(1);
+    const own = await fx.rollCallTitle("Working on list");
+    const start = async () => (await rollCalls.start(staff, t, { titleId: own.id, scope: { kind: "selection" }, studentIds: [ada.id] })).id;
+    const [busy, quiet] = [await start(), await start()];
+    await workingOn.record(colleague, busy);
+    await workingOn.record(staff, busy);
+
+    const listed = async (summaries: rollCalls.Summary[]) =>
+      Object.fromEntries(summaries.filter((r) => r.id === busy || r.id === quiet).map((r) => [r.id, r.workingOn]));
+
+    const expected = { [busy]: [{ userId: colleagueId, name: colleagueName }], [quiet]: [] };
+    expect(await listed((await rollCalls.overview(staff, { titleId: own.id })).rollCalls)).toEqual(expected);
+    expect(await listed(await rollCalls.open(staff))).toEqual(expected);
+    // Saved, so other files' counts of open Roll calls on the shared stack don't name anyone.
+    await Promise.all([rollCalls.save(staff, busy), rollCalls.save(staff, quiet)]);
   });
 
   test("shows who took each Roll call; one whose starter was deleted still shows, with no name", async () => {
