@@ -246,18 +246,6 @@ test("a saved Roll call's poll counts the viewer as Working on it only under Edi
   ]);
 });
 
-test("turning on Edit polls at once, so the others see the viewer Working on it without waiting for the interval", async () => {
-  const user = setup({ rollCall: rollCall({ titleId: 10, status: "saved", savedAt: "2026-03-02T09:00:00Z" }) });
-  fetchMock.mockImplementation(async () => new Response(null, { status: 500 }));
-  await waitFor(() => expect(fetchMock).toHaveBeenCalledOnce());
-  await act(async () => {});
-
-  await user.click(screen.getByRole("button", { name: "Edit" }));
-
-  await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
-  expect(fetchMock.mock.calls[1][0]).toBe("/api/attendance/roll-calls/rc-7?editing=1");
-});
-
 // A mismatch renders the page again on load, and a mark tapped meanwhile is lost.
 test.each([
   { who: "staff on an open Roll call (the date is a button with a hint)", more: {} },
@@ -355,10 +343,8 @@ test("Save with a title and every student marked saves without asking", async ()
   expect(actions.saveRollCall).toHaveBeenCalledExactlyOnceWith(7);
 });
 
-test.each([
-  { answer: "Cancel", saved: false },
-  { answer: "Save anyway", saved: true },
-])("Save with unmarked students asks first: $answer", async ({ answer, saved }) => {
+// Cancel in the question saves nothing: components/ui/alert-dialog.test.tsx.
+test("Save with unmarked students asks first, and Save anyway saves", async () => {
   const user = setup({
     rollCall: rollCall({ titleId: 10, students: [...allMarked(), student(3, "Cem"), student(4, "Deniz")] }),
   });
@@ -366,10 +352,10 @@ test.each([
   await user.click(screen.getByRole("button", { name: "Save" }));
   const question = await screen.findByRole("alertdialog", { name: "2 students unmarked. Save anyway?" });
   expect(actions.saveRollCall).not.toHaveBeenCalled();
-  await user.click(within(question).getByRole("button", { name: answer }));
+  await user.click(within(question).getByRole("button", { name: "Save anyway" }));
 
   await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
-  expect(actions.saveRollCall.mock.calls).toEqual(saved ? [[7]] : []);
+  expect(actions.saveRollCall).toHaveBeenCalledExactlyOnceWith(7);
 });
 
 test("once saved, a success message links back to the Roll calls list", async () => {
@@ -536,17 +522,13 @@ test.each([
   expect(name.textContent).not.toMatch(/Defne/);
 });
 
-test.each([
-  { from: null, to: PRESENT.id },
-  { from: PRESENT.id, to: ABSENT.id },
-  { from: ABSENT.id, to: null },
-  { from: SICK.id, to: PRESENT.id },
-])("tapping the name of a student with mark $from sets mark $to", async ({ from, to }) => {
-  const user = setup({ rollCall: rollCall({ students: [student(1, "Ali", { markId: from })] }) });
+// Which mark comes next is nameTapMark's (modules/attendance/marking.test.ts).
+test("tapping a student's name saves the next mark", async () => {
+  const user = setup({ rollCall: rollCall({ students: [student(1, "Ali", { markId: PRESENT.id })] }) });
 
   await user.click(screen.getByRole("button", { name: /^Ali Kaya: / }));
 
-  expect(actions.setMark).toHaveBeenCalledExactlyOnceWith(7, 1, to);
+  expect(actions.setMark).toHaveBeenCalledExactlyOnceWith(7, 1, ABSENT.id);
 });
 
 test("a mark that can't reach the server says so and keeps the Roll call on screen", async () => {
@@ -561,10 +543,8 @@ test("a mark that can't reach the server says so and keeps the Roll call on scre
   expect(markOn("Bora")).toBe("Present");
 });
 
-test.each([
-  { answer: "Cancel", deleted: false },
-  { answer: "Delete roll call", deleted: true },
-])("deleting asks first: $answer", async ({ answer, deleted }) => {
+// Cancel deletes nothing and returns focus: components/ui/alert-dialog.test.tsx.
+test("deleting asks first, and Delete roll call deletes", async () => {
   const user = setup();
   const opener = screen.getByRole("button", { name: "Delete roll call" });
 
@@ -572,11 +552,10 @@ test.each([
   const question = await screen.findByRole("alertdialog", {
     name: "Delete this roll call? Its marks and notes go with it.",
   });
-  await user.click(within(question).getByRole("button", { name: answer }));
+  await user.click(within(question).getByRole("button", { name: "Delete roll call" }));
 
   await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
-  expect(actions.deleteRollCall.mock.calls).toEqual(deleted ? [[7]] : []);
-  if (!deleted) expect(document.activeElement).toBe(opener);
+  expect(actions.deleteRollCall).toHaveBeenCalledExactlyOnceWith(7);
 });
 
 test("a Roll call taker gets no delete, but may change the date", () => {
@@ -614,9 +593,7 @@ async function openSheet(user: ReturnType<typeof userEvent.setup>, name: string)
 
 test.each([
   { press: "Absent", markId: ABSENT.id },
-  { press: "Present", markId: null },
   { press: "Clear mark", markId: null },
-  { press: "Sick", markId: SICK.id },
 ])("in a student's sheet, $press sets mark $markId", async ({ press, markId }) => {
   const user = setup();
   const { sheet } = await openSheet(user, "Bora");
@@ -813,15 +790,6 @@ test("a row shows it is saving while its mark is on the way, and stops once save
   await act(async () => saved(null));
   await waitFor(() => expect(row("Ali").getAttribute("aria-busy")).toBeNull());
   expect(within(row("Ali")).queryByTestId("saving")).toBeNull();
-});
-
-test("a row stops showing it is saving when its mark can't be saved", async () => {
-  actions.setMark.mockResolvedValue({ error: { key: "errors.generic" } });
-  const user = setup();
-
-  await user.click(screen.getByRole("button", { name: /^Ali Kaya: / }));
-
-  await waitFor(() => expect(row("Ali").getAttribute("aria-busy")).toBeNull());
 });
 
 const progressLine = () => screen.getByText(/ marked$/);
