@@ -158,6 +158,7 @@ export function RollCallView({
     else if (JSON.stringify(outcome.rollCall) !== JSON.stringify(rollCall)) setPolled({ base, rollCall: outcome.rollCall });
   });
   const publicId = served.publicId;
+  const pollNow = useRef<(() => void) | null>(null);
   useEffect(() => {
     const flight = singleFlight(async (signal) => {
       const base = servedNow();
@@ -166,11 +167,17 @@ export function RollCallView({
       if (!signal.aborted) onPolled(base, outcome);
     });
     const stop = pollWhileVisible(document, flight.run, ROLL_CALL_REFRESH_MS);
+    pollNow.current = flight.run;
     return () => {
+      pollNow.current = null;
       stop();
       flight.stop();
     };
   }, [publicId]);
+  // Turning on Edit polls at once, so the others see the viewer Working on it straight away.
+  useEffect(() => {
+    if (editing && document.visibilityState === "visible") pollNow.current?.();
+  }, [editing]);
   const addable = useMemo(() => {
     const inIt = new Set(rollCall.students.map((s) => s.studentId));
     return candidates.filter((s) => !inIt.has(s.id));

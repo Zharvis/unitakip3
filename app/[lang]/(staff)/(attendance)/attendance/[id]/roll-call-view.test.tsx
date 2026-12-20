@@ -238,11 +238,24 @@ test("a saved Roll call's poll counts the viewer as Working on it only under Edi
   await user.click(screen.getByRole("button", { name: "Edit" }));
   await poll();
 
-  await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+  await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(3));
   expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
     "/api/attendance/roll-calls/rc-7",
     "/api/attendance/roll-calls/rc-7?editing=1",
+    "/api/attendance/roll-calls/rc-7?editing=1",
   ]);
+});
+
+test("turning on Edit polls at once, so the others see the viewer Working on it without waiting for the interval", async () => {
+  const user = setup({ rollCall: rollCall({ titleId: 10, status: "saved", savedAt: "2026-03-02T09:00:00Z" }) });
+  fetchMock.mockImplementation(async () => new Response(null, { status: 500 }));
+  await waitFor(() => expect(fetchMock).toHaveBeenCalledOnce());
+  await act(async () => {});
+
+  await user.click(screen.getByRole("button", { name: "Edit" }));
+
+  await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+  expect(fetchMock.mock.calls[1][0]).toBe("/api/attendance/roll-calls/rc-7?editing=1");
 });
 
 // A mismatch renders the page again on load, and a mark tapped meanwhile is lost.
