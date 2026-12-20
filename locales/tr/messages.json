@@ -1271,6 +1271,7 @@
       "hidden": "Bu yoklamayı {name} başlattı ({time}); açamazsınız.",
       "someone": "biri",
       "startAnyway": "Yine de yeni başlat",
+      "checking": "Kontrol ediliyor…",
       "openOther": "Diğerini aç",
       "keep": "Bu başlığı koru"
     }

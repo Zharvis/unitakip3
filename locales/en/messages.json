@@ -1271,6 +1271,7 @@
       "hidden": "Already started by {name} at {time}; you can't open it.",
       "someone": "someone",
       "startAnyway": "Start a new one anyway",
+      "checking": "Checking…",
       "openOther": "Open the other one",
       "keep": "Keep this title"
     }

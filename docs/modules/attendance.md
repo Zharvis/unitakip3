@@ -56,7 +56,9 @@ and a title must be picked to start.
 A title is **Used today** when another Roll call (open or saved, marked or not) dated today,
 facility-local, is under it; the picker and the dropdown tag it, and it stays selectable. Picking
 it in the picker lists today's Roll calls under it (who started each, when, open or saved), each
-with **Open it**, and confirming then means starting a new one anyway. A title is nearly always taken
+with **Open it**, and confirming then means starting a new one anyway. The picker reads today's
+Roll calls as it opens and confirming waits ("Checking…") until they are in, so the warning can't
+be skipped; if they can't be read, confirming goes ahead without it. A title is nearly always taken
 once a day, so the warning steers to the existing one. A Roll call taker sees one limited to
 a Location there too, without a link ("already started by Ayşe; you can't open it"), and learns
 nothing else of it. Switching an existing Roll call to a Used today title warns the same way, with

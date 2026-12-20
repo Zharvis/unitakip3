@@ -29,11 +29,12 @@ export function TitlePickerDialog({
 
 /**
  * Today's Roll calls under each title, read once when a title picker opens (so a page left open
- * since the morning still warns of a Roll call started since): empty until they arrive, and if
- * they can't be read.
+ * since the morning still warns of a Roll call started since): null until they arrive (the picker
+ * waits, so the warning can't be skipped), empty if they can't be read (the warning steers and
+ * never blocks).
  */
-function useUsedToday(): readonly TodayRollCall[] {
-  const [used, setUsed] = useState<readonly TodayRollCall[]>([]);
+function useUsedToday(): readonly TodayRollCall[] | null {
+  const [used, setUsed] = useState<readonly TodayRollCall[] | null>(null);
   useEffect(() => {
     let live = true;
     void callAction(() => usedTodayRollCalls()).then((res) => {

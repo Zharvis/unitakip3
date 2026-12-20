@@ -7,7 +7,7 @@
 // tagged; picked, it lists today's Roll calls under it (./used-today.tsx), and confirming then
 // starts a new one anyway.
 import { useState, useTransition } from "react";
-import { Check } from "lucide-react";
+import { Check, LoaderCircle } from "lucide-react";
 import type { ActionState } from "@/lib/action";
 import type { Message } from "@/lib/i18n/core";
 import { useI18n } from "@/lib/i18n/client";
@@ -25,7 +25,8 @@ export type PickerTitle = { id: number; name: string; usualTime: string | null; 
  * Render it while open. `onConfirm` starts the Roll call under the picked title; an error it
  * returns is shown and the picker stays open (on success the action navigates away). `now` fixes
  * the time the suggestion is for (tests); by default the time it opened. `usedToday`: today's Roll
- * calls under a title (roll-calls.ts, `usedToday`).
+ * calls under a title (roll-calls.ts, `usedToday`); null while they are still being read, when
+ * confirming waits (says Checking…) so a title used today can't be started without its warning.
  */
 export function TitlePicker({
   heading,
@@ -37,7 +38,7 @@ export function TitlePicker({
 }: {
   heading: string;
   titles: readonly PickerTitle[];
-  usedToday?: readonly TodayRollCall[];
+  usedToday?: readonly TodayRollCall[] | null;
   onConfirm: (titleId: number) => Promise<ActionState>;
   onClose: () => void;
   now?: Date;
@@ -47,10 +48,12 @@ export function TitlePicker({
   const [picked, setPicked] = useState<number | null>(() => suggestTitle(active, now));
   const [error, setError] = useState<Message | null>(null);
   const [pending, start] = useTransition();
-  const warning = usedUnder(usedToday, picked);
+  const checking = usedToday === null;
+  const known = usedToday ?? [];
+  const warning = usedUnder(known, picked);
 
   const confirm = () => {
-    if (pending) return;
+    if (pending || checking) return;
     if (picked === null) return setError({ key: "attendance.errors.pickTitle" });
     setError(null);
     const titleId = picked;
@@ -84,7 +87,7 @@ export function TitlePicker({
             >
               <RadioMark />
               <span className="min-w-0 flex-1 truncate">{title.name}</span>
-              {usedUnder(usedToday, title.id).length > 0 && <Badge>{t("attendance.take.usedToday")}</Badge>}
+              {usedUnder(known, title.id).length > 0 && <Badge>{t("attendance.take.usedToday")}</Badge>}
             </RadioRow>
           ))}
         </RadioGroup>
@@ -96,9 +99,9 @@ export function TitlePicker({
           {t("common.cancel")}
         </Button>
         {active.length > 0 && (
-          <Button variant="primary" onClick={confirm} aria-disabled={pending || undefined}>
-            <Check aria-hidden />
-            {t(warning.length > 0 ? "attendance.used.startAnyway" : "attendance.start.submit")}
+          <Button variant="primary" onClick={confirm} aria-disabled={pending || checking || undefined}>
+            {checking ? <LoaderCircle aria-hidden className="motion-safe:animate-spin" /> : <Check aria-hidden />}
+            {t(checking ? "attendance.used.checking" : warning.length > 0 ? "attendance.used.startAnyway" : "attendance.start.submit")}
           </Button>
         )}
       </div>
