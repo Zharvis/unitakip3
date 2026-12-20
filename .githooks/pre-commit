@@ -1,6 +1,14 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+# A merge to main deploys, so work starts on a branch. Finishing a conflicted merge (MERGE_HEAD) is allowed.
+if [ "$(git symbolic-ref --short -q HEAD || true)" = "main" ] &&
+  ! git rev-parse -q --verify MERGE_HEAD >/dev/null; then
+  echo "pre-commit: you are on main. Move this work to a branch: git switch -c <name>" >&2
+  echo "pre-commit: to commit on main anyway, use git commit --no-verify" >&2
+  exit 1
+fi
+
 lint_files=()
 has_locales=0
 has_sql=0
