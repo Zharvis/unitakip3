@@ -6,7 +6,7 @@
 //   const { id, publicId } = await rollCalls.start(supabase, t, { titleId, scope: { kind: "group", id }, studentIds });
 //   await rollCalls.setMark(supabase, id, studentId, markId); // null clears it to unmarked
 //   await rollCalls.save(supabase, id);
-//   const next = await rollCalls.copy(supabase, t, id); // open, untitled, same students and marks
+//   const next = await rollCalls.copy(supabase, t, id, { titleId }); // open, same students and marks
 //   await rollCalls.remove(supabase, id); // open or saved, rows and all
 //
 // Every function takes the caller's Supabase client and does no role checks: the database decides.
@@ -324,36 +324,39 @@ async function readRollCallInfo(supabase: Supabase, id: number): Promise<{ publi
   return { publicId: data.public_id, facilityId: data.facility_id };
 }
 
+/** A Roll call starts under a title (docs/modules/attendance.md, "Roll call title"): its id, checked. */
+function requiredTitle(titleId: unknown): number {
+  if (titleId == null || titleId === "") throw new UserError("attendance.errors.pickTitle");
+  return idArg(titleId);
+}
+
 /**
- * Starts a Roll call under an active title (or none yet) for `studentIds` (as chosen by `scope`,
- * then adjusted), and returns its id and publicId. `titleSuggested`: the title is the app's
- * suggestion (./title-suggestion.ts), not a person's choice, so the Roll call still counts as
- * untouched until someone marks, notes or picks a title. Inactive Students are left out and repeated ids
- * count once; with none left it isn't started. The Roll call and its rows are created in one
- * transaction. Each row stores the student's Block (see Snapshot).
+ * Starts a Roll call under an active title for `studentIds` (as chosen by `scope`, then adjusted),
+ * and returns its id and publicId. Without a title it isn't started. Inactive Students are left out
+ * and repeated ids count once; with none left it isn't started. The Roll call and its rows are
+ * created in one transaction; nothing else is changed. Each row stores the student's Block (see
+ * Snapshot).
  */
 export async function start(
   supabase: Supabase,
   t: Translate,
   {
-    titleId = null,
-    titleSuggested = false,
+    titleId,
     scope,
     studentIds,
     at = new Date(),
     blocksFrom = supabase,
-  }: { titleId?: number | null; titleSuggested?: boolean; scope: Scope; studentIds: readonly unknown[] } & Snapshot,
+  }: { titleId: number; scope: Scope; studentIds: readonly unknown[] } & Snapshot,
 ): Promise<CreatedRollCall> {
+  const title = requiredTitle(titleId);
   const ids = [...new Set(studentIds.map(idArg))];
   if (ids.length === 0) throw new UserError("errors.pickStudents");
   const [label, rows] = await Promise.all([scopeLabel(supabase, scope), newRows(supabase, t, ids, at, blocksFrom)]);
   const { data, error } = await supabase.rpc("start_roll_call", {
-    // Generated RPC types mark SQL arguments non-nullable even though start_roll_call accepts null p_title_id.
-    p_title_id: titleId == null ? (null as unknown as number) : idArg(titleId),
+    p_title_id: title,
     p_scope_kind: scope.kind,
     p_scope_label: label ?? "",
     p_students: rows,
-    p_title_suggested: titleSuggested && titleId != null,
   });
   throwFor(error, ROSTER_ERRORS);
   const id = data!;
@@ -363,23 +366,24 @@ export async function start(
 }
 
 /**
- * Opens a copy of a Roll call the caller may read, and returns its id and publicId: a new open
- * Roll call, untitled, chosen the same way for the same students (the active ones), each with the
- * mark they had (unless that mark is retired). Notes don't carry over. Each row stores the
- * student's Block now (see Snapshot).
+ * Opens a copy of a Roll call the caller may read under an active title, and returns its id and
+ * publicId: a new open Roll call, chosen the same way for the same students (the active ones),
+ * each with the mark they had (unless that mark is retired). Notes don't carry over. Without a
+ * title it isn't copied. Each row stores the student's Block now (see Snapshot).
  */
 export async function copy(
   supabase: Supabase,
   t: Translate,
   rollCallId: number,
-  { at = new Date(), blocksFrom = supabase }: Snapshot = {},
+  { titleId, at = new Date(), blocksFrom = supabase }: { titleId: number } & Snapshot,
 ): Promise<CreatedRollCall> {
+  const title = requiredTitle(titleId);
   const id = idArg(rollCallId);
   const { data: source } = check(await supabase.from("roll_call_students").select("student_id").eq("roll_call_id", id));
   if (source.length === 0) throw new UserError("errors.invalidSelection");
   const ids = source.map((s) => s.student_id);
   const rows = await newRows(supabase, t, ids, at, blocksFrom);
-  const { data, error } = await supabase.rpc("copy_roll_call", { p_roll_call_id: id, p_students: rows });
+  const { data, error } = await supabase.rpc("copy_roll_call", { p_roll_call_id: id, p_students: rows, p_title_id: title });
   throwFor(error, ROSTER_ERRORS);
   const copyId = data!;
   const { publicId, facilityId } = await readRollCallInfo(supabase, copyId);

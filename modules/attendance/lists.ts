@@ -62,8 +62,8 @@ export async function titles(supabase: Supabase): Promise<RollCallTitle[]> {
 }
 
 /**
- * The ids of the titles a Roll call started today (facility-local) is under, leaving out
- * `exceptRollCallId` (the one being taken) and untouched ones. Anyone who takes Roll calls gets
+ * The ids of the titles a Roll call started today (facility-local) is under, marked or not,
+ * leaving out `exceptRollCallId` (the one being taken). Anyone who takes Roll calls gets
  * every such title, also a Roll call taker who can't read those Roll calls.
  */
 export async function usedToday(supabase: Supabase, exceptRollCallId?: number): Promise<number[]> {

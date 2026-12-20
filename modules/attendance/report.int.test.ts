@@ -268,7 +268,8 @@ describe("report.ofStudent", () => {
     await rollCalls.setNote(staff, first, ada.id, "  at the doctor ");
     await rollCalls.save(staff, first);
     await start(evening.id, [ben.id]); // Ada isn't in this one
-    const { id: untitled } = await rollCalls.start(staff, t, { titleId: null, scope: { kind: "everyone" }, studentIds: [ada.id] });
+    const { id: untitled } = await rollCalls.start(staff, t, { titleId: evening.id, scope: { kind: "everyone" }, studentIds: [ada.id] });
+    await fx.db.from("roll_calls").update({ title_id: null }).eq("id", untitled); // started untitled before titles came first
 
     const retiredAt = new Date().toISOString();
     await fx.db.from("roll_call_titles").update({ retired_at: retiredAt }).eq("id", evening.id);

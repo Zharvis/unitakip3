@@ -290,7 +290,7 @@ describe("Roll calls, Roll call takers, Prefilled marks, Report, and My attendan
     await expect(rollCalls.setMark(staffB, rcTakerA.id, stuAId, marksB.present.id)).rejects.toMatchObject(
       failsWith("errors.invalidSelection"),
     );
-    await expect(rollCalls.copy(staffB, t, rcTakerA.id)).rejects.toMatchObject(failsWith("errors.invalidSelection"));
+    await expect(rollCalls.copy(staffB, t, rcTakerA.id, { titleId: titleB.id })).rejects.toMatchObject(failsWith("errors.invalidSelection"));
     await expect(rollCalls.remove(staffB, rcTakerA.id)).rejects.toMatchObject(failsWith("errors.invalidSelection"));
 
     // Staff A cannot start a Roll call with Facility B's title or Facility B's student or Facility B's location scope.
@@ -439,7 +439,7 @@ describe("Inactive-Facility blocking and system_admin denial", () => {
     );
     await expect(lists.addTitle(client, { name: uniqueName("Blocked") })).rejects.toMatchObject(failsWith("errors.forbidden"));
     await expect(
-      rollCalls.start(client, t, { scope: { kind: "selection" }, studentIds: [stuInactId] }),
+      rollCalls.start(client, t, { titleId: 2 ** 31 - 1, scope: { kind: "selection" }, studentIds: [stuInactId] }),
     ).rejects.toMatchObject(failsWith("errors.forbidden"));
   });
 });
