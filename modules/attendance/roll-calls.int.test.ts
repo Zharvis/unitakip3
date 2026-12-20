@@ -107,6 +107,30 @@ describe("starting a Roll call", () => {
     );
   });
 
+  test("a title is required: starting without one is refused and creates nothing", async () => {
+    const [ada] = await students(1);
+    const before = await fx.db.from("roll_calls").select("id", { count: "exact", head: true });
+
+    expect(
+      // What a client that skips the title picker would send.
+      await failure(rollCalls.start(staff, t, { titleId: null as unknown as number, scope: { kind: "selection" }, studentIds: [ada.id] })),
+    ).toBe("attendance.errors.pickTitle");
+    const after = await fx.db.from("roll_calls").select("id", { count: "exact", head: true });
+    expect(after.count).toBe(before.count);
+  });
+
+  test("starting one leaves every other Roll call as it is, the starter's untouched ones included", async () => {
+    const [ada] = await students(1);
+    const { id: untouched } = await rollCalls.start(staff, t, { titleId: title, scope: { kind: "selection" }, studentIds: [ada.id] });
+    const { id: legacy } = await rollCalls.start(staff, t, { titleId: title, scope: { kind: "selection" }, studentIds: [ada.id] });
+    await fx.db.from("roll_calls").update({ title_id: null }).eq("id", legacy);
+
+    await rollCalls.start(staff, t, { titleId: title, scope: { kind: "selection" }, studentIds: [ada.id] });
+
+    expect(await rollCalls.read(staff, untouched)).toMatchObject({ id: untouched, status: "open", titleId: title });
+    expect(await rollCalls.read(staff, legacy)).toMatchObject({ id: legacy, status: "open", titleId: null });
+  });
+
   test("a retired title can't be started", async () => {
     const [ada] = await students(1);
     const retired = await fx.rollCallTitle("Old check", { retired: true });
@@ -246,12 +270,14 @@ describe("taking a Roll call", () => {
     expect(await failure(rollCalls.save(staff, id))).toBe("errors.invalidSelection");
   });
 
-  test("can start untitled, requires a title to save, and accepts setting an active title", async () => {
+  test("a legacy untitled open Roll call needs a title to save, and takes an active one", async () => {
     const [ada] = await students(1);
     const retired = await fx.rollCallTitle("Retired for setTitle", { retired: true });
     const chosen = await fx.rollCallTitle("Picked later");
 
-    const { id } = await rollCalls.start(staff, t, { titleId: null, scope: { kind: "everyone" }, studentIds: [ada.id] });
+    const { id } = await rollCalls.start(staff, t, { titleId: title, scope: { kind: "everyone" }, studentIds: [ada.id] });
+    // Started untitled before titles came first.
+    await fx.db.from("roll_calls").update({ title_id: null }).eq("id", id);
     const untitled = await rollCalls.read(staff, id);
     expect(untitled).toMatchObject({ id, titleId: null, title: null, status: "open", scope: { kind: "everyone", label: null } });
 
@@ -270,7 +296,7 @@ describe("taking a Roll call", () => {
     const away = await fx.student({ isActive: false });
     const group = await fx.group("Evening floor", [ada.id, cem.id]);
 
-    const { id } = await rollCalls.start(staff, t, { titleId: null, scope: { kind: "everyone" }, studentIds: [ada.id, ben.id] });
+    const { id } = await rollCalls.start(staff, t, { titleId: title, scope: { kind: "everyone" }, studentIds: [ada.id, ben.id] });
     await rollCalls.setMark(staff, id, ada.id, marks.present.id);
     await rollCalls.setNote(staff, id, ada.id, "in room");
     await rollCalls.setMark(staff, id, ben.id, marks.absent.id);
@@ -348,7 +374,7 @@ describe("correcting a saved Roll call", () => {
 });
 
 describe("copying a Roll call", () => {
-  test("opens a new untitled Roll call for the same students, with their marks and nothing else", async () => {
+  test("opens a new Roll call under the title picked for it, for the same students, with their marks and nothing else", async () => {
     const [ada, ben, cem] = await students(3);
     const group = await fx.group("Copy group", [ada.id, ben.id, cem.id]);
     const original = await rollCalls.start(staff, t, { titleId: title, scope: { kind: "group", id: group.id }, studentIds: [ada.id, ben.id, cem.id] });
@@ -357,13 +383,16 @@ describe("copying a Roll call", () => {
     await rollCalls.setNote(staff, original.id, ben.id, "late bus");
     await rollCalls.save(staff, original.id);
 
-    const copy = await rollCalls.copy(staff, t, original.id);
+    const next = await fx.rollCallTitle("Copy next");
+
+    expect(await failure(rollCalls.copy(staff, t, original.id, { titleId: null as unknown as number }))).toBe("attendance.errors.pickTitle");
+    const copy = await rollCalls.copy(staff, t, original.id, { titleId: next.id });
 
     expect(copy.id).not.toBe(original.id);
     expect(copy.publicId).not.toBe(original.publicId);
     expect(copy.publicId).toMatch(/^[0-9a-hjkmnp-tv-z]{6}$/);
     const read = await rollCalls.read(staff, copy.id);
-    expect(read).toMatchObject({ publicId: copy.publicId, status: "open", titleId: null, scope: { kind: "group", label: group.name } });
+    expect(read).toMatchObject({ publicId: copy.publicId, status: "open", titleId: next.id, scope: { kind: "group", label: group.name } });
     const byId = new Map(read!.students.map((s) => [s.studentId, s]));
     expect(studentIds(read)).toEqual(sorted([ada.id, ben.id, cem.id]));
     expect(byId.get(ada.id)).toMatchObject({ studentPublicId: ada.public_id, markId: marks.present.id, note: null, prefilled: false });
@@ -382,12 +411,14 @@ describe("copying a Roll call", () => {
     await fx.db.from("roll_call_marks").update({ retired_at: new Date().toISOString() }).eq("id", late.id);
     await fx.db.from("students").update({ is_active: false }).eq("id", cem.id);
 
-    const read = await rollCalls.read(staff, (await rollCalls.copy(staff, t, original)).id);
+    const read = await rollCalls.read(staff, (await rollCalls.copy(staff, t, original, { titleId: title })).id);
 
     expect(studentIds(read)).toEqual(sorted([ada.id, ben.id]));
     expect(read!.students.find((s) => s.studentId === ada.id)).toMatchObject({ markId: null });
     expect(read!.students.find((s) => s.studentId === ben.id)).toMatchObject({ markId: marks.present.id });
-    expect(await failure(rollCalls.copy(staff, t, 2 ** 31 - 1))).toBe("errors.invalidSelection");
+    expect(await failure(rollCalls.copy(staff, t, 2 ** 31 - 1, { titleId: title }))).toBe("errors.invalidSelection");
+    const retired = await fx.rollCallTitle("Copy retired", { retired: true });
+    expect(await failure(rollCalls.copy(staff, t, original, { titleId: retired.id }))).toBe("errors.invalidSelection");
   });
 });
 

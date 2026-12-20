@@ -50,10 +50,10 @@ export default async function AttendancePage({ searchParams }: Props) {
   );
 }
 
-/** New roll call, for staff and Roll call takers alike. */
+/** New roll call, for staff and Roll call takers alike: its title picker lists the titles. */
 async function StartAction() {
-  await requireRollCallAccess();
-  return <NewRollCallButton />;
+  const { supabase } = await requireRollCallAccess();
+  return <NewRollCallButton titles={await lists.titles(supabase)} />;
 }
 
 async function Overview({ searchParams }: Pick<Props, "searchParams">) {

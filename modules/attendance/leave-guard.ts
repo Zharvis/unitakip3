@@ -89,6 +89,3 @@ export function guardUnsavedLeave(
     doc.removeEventListener("click", onClick, true);
   };
 }
-
-/** Backwards-compatible alias for guarding an open Roll call while no title is selected. */
-export const guardUntitledLeave = guardUnsavedLeave;

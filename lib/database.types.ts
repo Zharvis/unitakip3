@@ -1500,7 +1500,6 @@ export type Database = {
           started_by: string | null
           status: string
           title_id: number | null
-          title_suggested: boolean
           updated_at: string
           updated_by: string | null
         }
@@ -1519,7 +1518,6 @@ export type Database = {
           started_by?: string | null
           status?: string
           title_id?: number | null
-          title_suggested?: boolean
           updated_at?: string
           updated_by?: string | null
         }
@@ -1537,7 +1535,6 @@ export type Database = {
           started_by?: string | null
           status?: string
           title_id?: number | null
-          title_suggested?: boolean
           updated_at?: string
           updated_by?: string | null
         }
@@ -2219,7 +2216,7 @@ export type Database = {
         Returns: undefined
       }
       copy_roll_call: {
-        Args: { p_roll_call_id: number; p_students: Json }
+        Args: { p_roll_call_id: number; p_students: Json; p_title_id?: number }
         Returns: number
       }
       create_duty_plan_draft: {

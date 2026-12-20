@@ -162,7 +162,7 @@ const sorted = (ids: readonly number[]) => [...ids].sort((a, b) => a - b);
 const idsOf = (rc: rollCalls.RollCall | null) => sorted(rc!.students.map((s) => s.studentId));
 
 describe("a Roll call taker taking Roll calls", () => {
-  test("starts one for every active Student, titles it, marks and notes (their own row too) and saves it", async () => {
+  test("starts one under a title for every active Student, marks and notes (their own row too) and saves it", async () => {
     const [ada, gone] = await Promise.all([fx.student({ firstName: "Ada" }), fx.student({ firstName: "Gone", isActive: false })]);
     const title = await fx.rollCallTitle("Taker start");
     const { present, absent } = await fx.seededMarks();
@@ -171,9 +171,8 @@ describe("a Roll call taker taking Roll calls", () => {
     expect(everyone).toEqual(expect.arrayContaining([ada.id, takerStudentId]));
     expect(everyone).not.toContain(gone.id);
     // The server reads the board for the Block snapshot with a client of its own.
-    const { id, publicId } = await rollCalls.start(taker, t, { scope: { kind: "everyone" }, studentIds: everyone, blocksFrom: fx.db });
+    const { id, publicId } = await rollCalls.start(taker, t, { titleId: title.id, scope: { kind: "everyone" }, studentIds: everyone, blocksFrom: fx.db });
     expect(publicId).toMatch(/^[0-9a-hjkmnp-tv-z]{6}$/);
-    await rollCalls.setTitle(taker, id, title.id);
     await rollCalls.setMark(taker, id, takerStudentId, present.id);
     await rollCalls.setMark(taker, id, ada.id, absent.id);
     await rollCalls.setNote(taker, id, ada.id, "sick");
@@ -261,13 +260,21 @@ describe("a Roll call taker taking Roll calls", () => {
     expect(await rollCalls.read(taker, id)).toMatchObject({ id, status: "saved" });
   });
 
-  test("can't save one without a title, and can't add an inactive Student", async () => {
+  test("can't start one without a title, save a legacy untitled one until it is titled, or add an inactive Student", async () => {
     const [ada, gone] = await Promise.all([fx.student({ firstName: "Ada" }), fx.student({ firstName: "Gone", isActive: false })]);
-    const { id } = await rollCalls.start(taker, t, { scope: { kind: "selection" }, studentIds: [ada.id] });
+    const title = await fx.rollCallTitle("Taker legacy");
+    await expect(
+      rollCalls.start(taker, t, { titleId: null as unknown as number, scope: { kind: "selection" }, studentIds: [ada.id] }),
+    ).rejects.toMatchObject({ key: "attendance.errors.pickTitle" });
+    const { id } = await rollCalls.start(taker, t, { titleId: title.id, scope: { kind: "selection" }, studentIds: [ada.id] });
+    await fx.db.from("roll_calls").update({ title_id: null }).eq("id", id); // started untitled before titles came first
 
     await expect(rollCalls.save(taker, id)).rejects.toMatchObject({ key: "attendance.errors.pickTitle" });
     await expect(rollCalls.addStudents(taker, t, id, [gone.id])).rejects.toMatchObject({ key: "attendance.errors.inactiveStudent" });
     expect(await rollCalls.read(taker, id)).toMatchObject({ status: "open" });
+    await rollCalls.setTitle(taker, id, title.id);
+    await rollCalls.save(taker, id);
+    expect(await rollCalls.read(taker, id)).toMatchObject({ status: "saved", titleId: title.id });
     await rollCalls.remove(staff, id);
   });
 
@@ -343,7 +350,7 @@ describe("a Roll call taker after saving", () => {
     expect(await rollCalls.readByPublicId(taker, theirsPublicId)).toBeNull();
   });
 
-  test("copies a Roll call they saved into a new open one of their own, with its marks", async () => {
+  test("copies a Roll call they saved into a new open one of their own under a title, with its marks", async () => {
     const [ada, ben] = await Promise.all([fx.student({ firstName: "Ada" }), fx.student({ firstName: "Ben" })]);
     const { present, absent } = await fx.seededMarks();
     const title = await fx.rollCallTitle("Taker copied");
@@ -352,15 +359,14 @@ describe("a Roll call taker after saving", () => {
     await rollCalls.setMark(taker, original, ben.id, absent.id);
     await rollCalls.save(taker, original);
 
-    const copy = await rollCalls.copy(taker, t, original);
+    const copy = await rollCalls.copy(taker, t, original, { titleId: title.id });
 
     expect(copy.publicId).toMatch(/^[0-9a-hjkmnp-tv-z]{6}$/);
     const seen = await rollCalls.read(taker, copy.id);
-    expect(seen).toMatchObject({ publicId: copy.publicId, status: "open", titleId: null });
+    expect(seen).toMatchObject({ publicId: copy.publicId, status: "open", titleId: title.id });
     const byId = new Map(seen!.students.map((s) => [s.studentId, s]));
     expect(byId.get(ada.id)).toMatchObject({ markId: present.id, markedById: takerId });
     expect(byId.get(ben.id)).toMatchObject({ markId: absent.id, markedById: takerId });
-    await rollCalls.setTitle(taker, copy.id, title.id);
     await rollCalls.save(taker, copy.id);
   });
 
@@ -372,9 +378,9 @@ describe("a Roll call taker after saving", () => {
     await rollCalls.save(otherTaker, theirs);
     const { id: located } = await rollCalls.start(staff, t, { titleId: title.id, scope: { kind: "location", id: location.id }, studentIds: [ada.id] });
 
-    await expect(rollCalls.copy(taker, t, theirs)).rejects.toThrow();
-    await expect(rollCalls.copy(taker, t, located)).rejects.toThrow();
-    await expect(rollCalls.copy(plain, t, located)).rejects.toThrow();
+    await expect(rollCalls.copy(taker, t, theirs, { titleId: title.id })).rejects.toThrow();
+    await expect(rollCalls.copy(taker, t, located, { titleId: title.id })).rejects.toThrow();
+    await expect(rollCalls.copy(plain, t, located, { titleId: title.id })).rejects.toThrow();
   });
 
   test("no longer reads a saved Roll call once the hour has passed", async () => {
@@ -455,7 +461,8 @@ describe("a Roll call taker kept off what they may not change", () => {
 
   test("still gets the board's Blocks stored for the rows they add, by the server", async () => {
     const [ada, ben, cem] = await Promise.all([fx.student({ firstName: "Ada" }), fx.student({ firstName: "Ben" }), fx.student({ firstName: "Cem" })]);
-    const { id } = await rollCalls.start(taker, t, { scope: { kind: "selection" }, studentIds: [ada.id], blocksFrom: fx.db });
+    const title = await fx.rollCallTitle("Taker blocks");
+    const { id } = await rollCalls.start(taker, t, { titleId: title.id, scope: { kind: "selection" }, studentIds: [ada.id], blocksFrom: fx.db });
     await rollCalls.setStudents(taker, t, id, { scope: { kind: "selection" }, studentIds: [ada.id, ben.id], blocksFrom: fx.db });
     await rollCalls.addStudents(taker, t, id, [cem.id], { blocksFrom: fx.db });
 
@@ -537,9 +544,9 @@ describe("a plain Student account", () => {
   test("can't start, change or save a Roll call, or read the students to put in one", async () => {
     const ada = await fx.student({ firstName: "Ada" });
     const { present } = await fx.seededMarks();
-    const { id } = await staffRollCall([ada.id]);
+    const { id, title } = await staffRollCall([ada.id]);
 
-    await expect(rollCalls.start(plain, t, { scope: { kind: "selection" }, studentIds: [ada.id] })).rejects.toThrow();
+    await expect(rollCalls.start(plain, t, { titleId: title.id, scope: { kind: "selection" }, studentIds: [ada.id] })).rejects.toThrow();
     await expect(rollCalls.setMark(plain, id, ada.id, present.id)).rejects.toThrow();
     await expect(rollCalls.addStudents(plain, t, id, [ada.id])).rejects.toThrow();
     await expect(rollCalls.save(plain, id)).rejects.toThrow();

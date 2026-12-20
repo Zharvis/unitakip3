@@ -11,9 +11,7 @@ import { requireRollCallAccess, requireStaff } from "@/lib/auth";
 import { UserError, idField, runAction, str, type ActionState } from "@/lib/action";
 import type { Message } from "@/lib/i18n/core";
 import { getActionI18n } from "@/lib/i18n/server";
-import * as lists from "@/modules/attendance/lists";
 import * as rollCalls from "@/modules/attendance/roll-calls";
-import { suggestTitle } from "@/modules/attendance/title-suggestion";
 import { createAdminClient } from "@/utils/supabase/admin";
 
 /** The page's translator, for the board's own labels in a Block snapshot. */
@@ -60,36 +58,26 @@ function safeRedirectPath(href?: string): string {
 }
 
 /**
- * Immediately creates an open Roll call for every active student and opens it, under the title
- * whose usual time is nearest to now (within 90 minutes), or untitled when none is.
+ * Starts an open Roll call for every active student under the title picked in the title picker
+ * (`titleId`, required) and opens it.
  */
-export async function createRollCall(): Promise<ActionState> {
+export async function createRollCall(titleId: number): Promise<ActionState> {
   let publicId = "";
   const res = await runAction(async () => {
     const [{ supabase, snapshot }, t] = await Promise.all([taking(), translator()]);
-    const [studentIds, titles] = await Promise.all([
-      rollCalls.scopeStudents(supabase, { kind: "everyone" }),
-      lists.titles(supabase),
-    ]);
-    const titleId = suggestTitle(titles);
-    ({ publicId } = await rollCalls.start(supabase, t, {
-      titleId,
-      titleSuggested: titleId !== null,
-      scope: { kind: "everyone" },
-      studentIds,
-      ...snapshot,
-    }));
+    const studentIds = await rollCalls.scopeStudents(supabase, { kind: "everyone" });
+    ({ publicId } = await rollCalls.start(supabase, t, { titleId, scope: { kind: "everyone" }, studentIds, ...snapshot }));
   });
   if (res?.error) return res;
   redirect(`/attendance/${publicId}`);
 }
 
-/** Opens an untitled copy of a Roll call (same students, their marks) and goes to it. */
-export async function copyRollCall(rollCallId: number): Promise<ActionState> {
+/** Opens a copy of a Roll call (same students, their marks) under the picked title and goes to it. */
+export async function copyRollCall(rollCallId: number, titleId: number): Promise<ActionState> {
   let publicId = "";
   const res = await runAction(async () => {
     const [{ supabase, snapshot }, t] = await Promise.all([taking(), translator()]);
-    ({ publicId } = await rollCalls.copy(supabase, t, rollCallId, snapshot));
+    ({ publicId } = await rollCalls.copy(supabase, t, rollCallId, { titleId, ...snapshot }));
   });
   if (res?.error) return res;
   redirect(`/attendance/${publicId}`);

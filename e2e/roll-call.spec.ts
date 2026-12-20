@@ -1,4 +1,4 @@
-// Staff take a Roll call: start one, pick its title, mark every student, and the marks are still
+// Staff take a Roll call: pick its title, start it, mark every student, and the marks are still
 // there after a reload (each tap saves at once, see docs/modules/attendance.md).
 import { expect, t, test } from "./fixtures";
 
@@ -13,13 +13,13 @@ test("staff take a Roll call and its marks survive a reload", async ({ seed, sig
   const { present, absent, excused } = await seed.seededMarks(facility.id);
   const page = await signedIn(await seed.user("staff", facility.id));
 
-  // Opening the page starts a Roll call of everyone in the Facility: our three Students.
+  // A title first: New roll call asks for it, then starts a Roll call of everyone in the Facility
+  // (our three Students) under it.
   await page.goto("/attendance/new");
+  const picker = page.getByRole("dialog", { name: t("attendance.start.title") });
+  await picker.getByRole("radio", { name: title.name }).click();
+  await picker.getByRole("button", { name: t("attendance.start.submit") }).click();
   await page.waitForURL(/\/attendance\/(?!new)[^/]+$/);
-
-  // A title first: an untitled open Roll call asks before the page is left.
-  await page.getByRole("combobox", { name: t("attendance.start.titleStep") }).click();
-  await page.getByRole("option", { name: title.name }).click();
   await expect(page.getByRole("combobox", { name: t("attendance.start.titleStep") })).toContainText(title.name);
 
   const row = (studentId: number) => page.locator(`li[data-student="${studentId}"]`);

@@ -16,8 +16,8 @@ import { Dialog } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger } from "@/components/ui/select";
 import { BlockLine } from "@/modules/attendance/components/block-line";
 import { MarkIcon } from "@/modules/attendance/components/mark-icon";
+import { TitlePicker, type PickerTitle } from "@/modules/attendance/components/title-picker";
 import type { ChecklistGroup, ChecklistStudent } from "@/modules/attendance/components/student-checklist";
-import { guardUntitledLeave } from "@/modules/attendance/leave-guard";
 import { nameTapMark, nextUnmarked, progress } from "@/modules/attendance/marking";
 import {
   ROLL_CALL_REFRESH_MS,
@@ -51,7 +51,7 @@ import { NoteSheet } from "./note-sheet";
 import { ReadOnlyRow, type Mark, type Row } from "./roll-call-row";
 import { StudentFilterDialog, type GroupOption, type LocationOption } from "./student-filter-dialog";
 
-type TitleOption = { id: number; name: string; retiredAt: string | null };
+type TitleOption = PickerTitle;
 type Patch = { markId?: number | null; note?: string | null; removed?: true };
 
 /**
@@ -114,10 +114,7 @@ export function RollCallView({
   const [filtering, setFiltering] = useState(false);
   const [editingDate, setEditingDate] = useState(false);
   const [titleError, setTitleError] = useState(false);
-  const [pendingLeaveHref, setPendingLeaveHref] = useState<string | null>(null);
-  const [bypassGuard, setBypassGuard] = useState(false);
-  const [discarding, startDiscard] = useTransition();
-  const [copying, startCopy] = useTransition();
+  const [copying, setCopying] = useState(false);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [confirmingSave, setConfirmingSave] = useState(false);
   const [justSaved, setJustSaved] = useState(false);
@@ -237,13 +234,6 @@ export function RollCallView({
     target.scrollIntoView?.({ block: "center", behavior: smooth ? "smooth" : "auto" });
   };
 
-  // Warn before leaving when an open Roll call still has no title selected.
-  const shouldGuardLeave = !readOnly && rollCall.status === "open" && optimisticTitleId === null && !bypassGuard;
-  useEffect(() => {
-    if (!shouldGuardLeave) return;
-    return guardUntitledLeave(window, document, (href) => setPendingLeaveHref(href));
-  }, [shouldGuardLeave]);
-
   const say = (tone: ToastState["tone"], text: string, onUndo?: () => void) =>
     setToast((prev) => ({ id: (prev?.id ?? 0) + 1, tone, text, onUndo }));
   const failed = (res: ActionState) => {
@@ -349,32 +339,6 @@ export function RollCallView({
       failed(res);
       if (!res?.error) setJustSaved(true);
     });
-
-  const onStayFromLeaveDialog = () => {
-    setPendingLeaveHref(null);
-    // Focus after dialog closes so the user can pick a title right away.
-    setTimeout(() => titleSelectRef.current?.focus(), 0);
-  };
-
-  const onLeaveAnyway = () => {
-    const href = pendingLeaveHref;
-    setBypassGuard(true);
-    setPendingLeaveHref(null);
-    if (href) router.push(href);
-  };
-
-  const onDiscardAndLeave = () => {
-    const href = pendingLeaveHref ?? "/attendance";
-    setBypassGuard(true);
-    startDiscard(async () => {
-      const res = await callAction(() => deleteRollCall(rollCall.id, href));
-      if (res?.error) {
-        setBypassGuard(false);
-        setPendingLeaveHref(null);
-        failed(res);
-      }
-    });
-  };
 
   const sheetRow = shown.find((r) => r.studentId === sheet) ?? null;
   const othersWorkingOn = namesWorkingOn(workingOn, f.compare);
@@ -497,11 +461,7 @@ export function RollCallView({
                   </>
                 )}
                 <Tip label={t("attendance.take.copyHint")} describe>
-                  <Button
-                    variant="secondary"
-                    disabled={copying}
-                    onClick={() => startCopy(async () => failed(await callAction(() => copyRollCall(rollCall.id))))}
-                  >
+                  <Button variant="secondary" aria-haspopup="dialog" onClick={() => setCopying(true)}>
                     <Copy aria-hidden />
                     {t("attendance.take.copy")}
                   </Button>
@@ -664,16 +624,7 @@ export function RollCallView({
           title={t("attendance.take.deleteConfirm")}
           confirmLabel={t("attendance.take.delete")}
           variant="danger"
-          onConfirm={() => {
-            setBypassGuard(true);
-            startTransition(async () => {
-              const res = await callAction(() => deleteRollCall(rollCall.id));
-              if (res?.error) {
-                setBypassGuard(false);
-                failed(res);
-              }
-            });
-          }}
+          onConfirm={() => startTransition(async () => failed(await callAction(() => deleteRollCall(rollCall.id))))}
           onClose={() => setConfirmingDelete(false)}
         />
       )}
@@ -711,24 +662,13 @@ export function RollCallView({
         />
       )}
 
-      {pendingLeaveHref !== null && (
-        <Dialog title={t("attendance.take.untitledLeaveTitle")} onClose={() => setPendingLeaveHref(null)}>
-          <p className="text-sm text-mute">{t("attendance.take.untitledLeaveBody")}</p>
-          <div className="flex flex-wrap justify-end gap-2">
-            {staff && (
-              <Button variant="danger" disabled={discarding} onClick={onDiscardAndLeave}>
-                <Trash2 aria-hidden />
-                {t("attendance.take.discardRollCall")}
-              </Button>
-            )}
-            <Button variant="secondary" disabled={discarding} onClick={onLeaveAnyway}>
-              {t("attendance.take.leaveAnyway")}
-            </Button>
-            <Button variant="primary" data-autofocus disabled={discarding} onClick={onStayFromLeaveDialog}>
-              {t("attendance.take.stay")}
-            </Button>
-          </div>
-        </Dialog>
+      {copying && (
+        <TitlePicker
+          heading={t("attendance.take.copyTitle")}
+          titles={titles}
+          onConfirm={(titleId) => callAction(() => copyRollCall(rollCall.id, titleId))}
+          onClose={() => setCopying(false)}
+        />
       )}
 
       {sheetRow && (

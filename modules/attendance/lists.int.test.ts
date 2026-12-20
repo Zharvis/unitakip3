@@ -513,18 +513,16 @@ describe("which entries Roll calls use", () => {
 });
 
 describe("titles used today", () => {
-  test("are those of today's Roll calls but the one being taken, and not an untouched suggestion", async () => {
+  test("are those of today's Roll calls, unmarked ones too, but the one being taken", async () => {
     const { t } = createI18n(localeSettings("en"), en);
-    const [chosen, current, suggested] = await Promise.all([fx.rollCallTitle(), fx.rollCallTitle(), fx.rollCallTitle()]);
+    const [other, current] = await Promise.all([fx.rollCallTitle(), fx.rollCallTitle()]);
     const student = await fx.student();
-    const start = (titleId: number, titleSuggested = false) =>
-      rollCalls.start(staff, t, { titleId, titleSuggested, scope: { kind: "selection" }, studentIds: [student.id] });
-    await start(chosen.id);
+    const start = (titleId: number) => rollCalls.start(staff, t, { titleId, scope: { kind: "selection" }, studentIds: [student.id] });
+    await start(other.id);
     const { id: taking } = await start(current.id);
-    await start(suggested.id, true);
 
-    const used = (await lists.usedToday(staff, taking)).filter((id) => [chosen.id, current.id, suggested.id].includes(id));
-    expect(used).toEqual([chosen.id]);
+    const used = (await lists.usedToday(staff, taking)).filter((id) => [other.id, current.id].includes(id));
+    expect(used).toEqual([other.id]);
   });
 });
 
