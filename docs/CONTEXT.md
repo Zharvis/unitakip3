@@ -76,7 +76,7 @@ Rules and details for these terms, and how Attendance uses Cycles: `docs/modules
 | Term | Meaning |
 |---|---|
 | **Roll call** | (Turkish *Yoklama*.) An ad hoc check, in the Attendance Module, of whether a set of students is actually there. Attendance is recorded only through Roll calls; there is no check-in. |
-| **Roll call title** | What a Roll call is called (e.g. "Evening roll call"). Chosen from a managed dropdown list inside the Roll call; a title may have a **usual time** of day, from which New roll call suggests it. An open Roll call may start untitled, and every saved Roll call has one. |
+| **Roll call title** | What a Roll call is called (e.g. "Evening roll call"). Chosen from a managed list before a Roll call starts (New roll call and copying both ask for it first) and changeable inside it; a title may have a **usual time** of day, from which the title is suggested. A title another Roll call started today is under is **Used today**, and choosing it warns first. Every Roll call has a title, except open ones started untitled before this rule. |
 | **Roll call mark** | What staff record for one student in a Roll call. Marks are a managed list in the app, starting with **present**, **absent** and **excused**; more can be added later. A student not yet given one is **unmarked**, which is not a mark. |
 | **Prefilled mark** | A Roll call mark the app gives a student itself, from their schedule: when a student is added to a Roll call (at the start, later, or again after being removed) and the Block the Roll call keeps for them is an **Exception** at a Location linked to an active mark (see **Mark link**), they get that mark straight away. |
 | **Mark link** | A **Facility admin** setting in Attendance that ties Locations to a Roll call mark (e.g. Home → Ev) so that Exceptions at those Locations give a **Prefilled mark**. |
@@ -86,6 +86,7 @@ Rules and details for these terms, and how Attendance uses Cycles: `docs/modules
 | **My attendance** | What a Student account sees of its own attendance: only its own marks, and only from saved Roll calls in which it was given a mark (unmarked rows, open Roll calls, notes and who gave the mark are never shown). |
 | **Rate band** | The colour an **Attendance rate** gets: green from the upper level, yellow from the lower level up to the upper one, red below the lower level. |
 | **Roll call taker** | A Student account a **Facility admin** has allowed to take Roll calls. Not a role: they keep the `student` role (ADR 0008). |
+| **Working on** | Who has a Roll call open on screen right now (the page in view, not a hidden tab): shown on the Roll call and its row in the list, so nobody starts a second one unaware. Not a mark and not the **Roll call taker** grant. |
 
 ### Duties
 

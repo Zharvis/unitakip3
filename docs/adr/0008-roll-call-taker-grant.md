@@ -13,6 +13,15 @@ board-based Location filter or a Roll call scoped to a Location, so it learns no
 other students' whereabouts. The grant lapses when the account stops being an active, linked Student
 account. This replaces ADR 0003's "no per-Module grants" for this one grant only.
 
+*Amended 2026-12-20:* the same Roll call was sometimes taken twice, by a taker and a staff member
+who didn't know of each other's. A taker now sees every Roll call dated today (facility-local),
+open or saved and whoever took it, and may correct today's saved ones with **Edit** like staff;
+this replaces "the ones it took, for an hour after saving" and "no saved one". Earlier days, the
+Report, a student's history, deleting, Blocks, the Location filter and Roll calls scoped to a
+Location stay out of reach, so the line this ADR draws (nothing about other students' whereabouts)
+holds; what a taker newly learns is only other students' marks from today's Roll calls, which they
+could already see while those were open.
+
 Two more exceptions, on purpose:
 
 - **The grant lives in the Core.** The `profiles` column, the access helpers and its History
