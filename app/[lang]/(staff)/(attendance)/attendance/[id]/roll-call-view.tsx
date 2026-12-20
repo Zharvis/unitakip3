@@ -3,7 +3,7 @@
 import { useEffect, useEffectEvent, useId, useMemo, useOptimistic, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowDown, Calendar, Check, CircleCheck, Copy, Filter, LoaderCircle, Pencil, Trash2 } from "lucide-react";
+import { ArrowDown, Calendar, Check, CircleCheck, Copy, Filter, LoaderCircle, Pencil, Trash2, Users } from "lucide-react";
 import type { ActionState } from "@/lib/action";
 import { callAction } from "@/lib/call-action";
 import { groupSections } from "@/lib/group-sections";
@@ -21,12 +21,14 @@ import type { ChecklistGroup, ChecklistStudent } from "@/modules/attendance/comp
 import { nameTapMark, nextUnmarked, progress } from "@/modules/attendance/marking";
 import {
   ROLL_CALL_REFRESH_MS,
+  namesWorkingOn,
   needsFullRender,
   pollWhileVisible,
   readPollResponse,
   rollCallPollUrl,
   singleFlight,
   type PollOutcome,
+  type WorkingOn,
 } from "@/modules/attendance/poll";
 import { batchEdits, changes, drop, edit, NO_EDITS, type PendingEdits, type RowEdit } from "@/modules/attendance/roll-call-edit";
 import type { RollCall } from "@/modules/attendance/roll-calls";
@@ -65,6 +67,8 @@ type Patch = { markId?: number | null; note?: string | null; removed?: true };
  *
  * While shown it polls the Roll call alone (./poll.ts) and renders the latest answer in place of
  * `rollCall`, until the server renders the page again (after the viewer's own action), which wins.
+ * Each poll of an open one, or of a saved one under Edit, counts the viewer as Working on it; the
+ * header names the others the latest answer says are Working on it.
  */
 export function RollCallView({
   rollCall: served,
@@ -134,9 +138,12 @@ export function RollCallView({
   // sent before that is dropped (its `base` is no longer what is served), so it never undoes a newer
   // render. Optimistic changes still pending apply over either, so a poll never clobbers them.
   const [polled, setPolled] = useState<{ base: RollCall; rollCall: RollCall } | null>(null);
+  const [workingOn, setWorkingOn] = useState<readonly WorkingOn[]>([]);
   const rollCall = polled !== null && polled.base === served ? polled.rollCall : served;
   const servedNow = useEffectEvent(() => served);
+  const editingNow = useEffectEvent(() => editing);
   const onPolled = useEffectEvent((base: RollCall, outcome: PollOutcome) => {
+    if (outcome.kind === "rollCall") setWorkingOn(outcome.workingOn);
     if (base !== served || outcome.kind === "skip") return;
     if (outcome.kind === "gone") {
       router.refresh();
@@ -150,7 +157,8 @@ export function RollCallView({
   useEffect(() => {
     const flight = singleFlight(async (signal) => {
       const base = servedNow();
-      const outcome = await readPollResponse(await fetch(rollCallPollUrl(publicId), { signal, cache: "no-store" }));
+      const url = rollCallPollUrl(publicId, { editing: editingNow() });
+      const outcome = await readPollResponse(await fetch(url, { signal, cache: "no-store" }));
       if (!signal.aborted) onPolled(base, outcome);
     });
     const stop = pollWhileVisible(document, flight.run, ROLL_CALL_REFRESH_MS);
@@ -333,6 +341,7 @@ export function RollCallView({
     });
 
   const sheetRow = shown.find((r) => r.studentId === sheet) ?? null;
+  const othersWorkingOn = namesWorkingOn(workingOn, f.compare);
   const scopeLine = t(`attendance.take.scope.${rollCall.scope.kind}`, { name: rollCall.scope.label ?? "" });
   const isFiltered = rollCall.scope.kind !== "everyone";
 
@@ -404,6 +413,12 @@ export function RollCallView({
                 </>
               )}
             </div>
+            {othersWorkingOn.length > 0 && (
+              <p className="mt-1 flex items-center gap-1 text-xs font-semibold text-pine">
+                <Users aria-hidden className="size-3.5 shrink-0" />
+                <span>{t("attendance.take.workingOn", { names: String(f.list(othersWorkingOn)) })}</span>
+              </p>
+            )}
           </div>
           <div className="flex shrink-0 items-center gap-2">
             {editable && (

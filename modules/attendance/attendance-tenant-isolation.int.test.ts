@@ -15,6 +15,7 @@ import { myAttendance, myRollCalls } from "@/modules/attendance/my-attendance";
 import { rateCells } from "@/modules/attendance/rate-cells";
 import * as report from "@/modules/attendance/report";
 import * as rollCalls from "@/modules/attendance/roll-calls";
+import * as workingOn from "@/modules/attendance/working-on";
 
 const fx = setupFixtures();
 const i18n = createI18n(localeSettings("en"), en);
@@ -281,7 +282,10 @@ describe("Roll calls, Roll call takers, Prefilled marks, Report, and My attendan
       block: { label: "At Home A", source: "exception" },
     });
 
-    // Staff B cannot read, copy, edit, or delete Facility A's Roll call.
+    // Staff B cannot read, copy, edit, or delete Facility A's Roll call, nor learn or join who is Working on it.
+    await Promise.all([workingOn.record(takerA, rcTakerA.id), workingOn.record(staffB, rcTakerA.id)]);
+    expect((await workingOn.read(staffA, [rcTakerA.id])).get(rcTakerA.id)?.length).toBe(1);
+    expect(await workingOn.read(staffB, [rcTakerA.id])).toEqual(new Map());
     expect(await rollCalls.read(staffB, rcTakerA.id)).toBeNull();
     expect(await rollCalls.readByPublicId(staffB, rcTakerA.publicId)).toBeNull();
     await expect(rollCalls.setTitle(staffB, rcTakerA.id, titleB.id)).rejects.toMatchObject(
@@ -402,6 +406,7 @@ describe("Inactive-Facility blocking and system_admin denial", () => {
       directSettings,
       directRollCalls,
       directSummaries,
+      directWorkingOn,
     ] = await Promise.all([
       lists.rateLevels(client),
       lists.titles(client),
@@ -417,6 +422,7 @@ describe("Inactive-Facility blocking and system_admin denial", () => {
       client.from("attendance_settings").select("facility_id"),
       client.from("roll_calls").select("id"),
       client.from("roll_call_summaries").select("id"),
+      client.from("roll_call_working_on").select("roll_call_id"),
     ]);
 
     expect(levels).toBeNull();
@@ -433,6 +439,8 @@ describe("Inactive-Facility blocking and system_admin denial", () => {
     expect(directSettings.data).toEqual([]);
     expect(directRollCalls.data).toEqual([]);
     expect(directSummaries.data).toEqual([]);
+    expect(directWorkingOn.error?.code).toBe("42501");
+    expect(await workingOn.read(client, [1, 2, 3])).toEqual(new Map());
 
     await expect(lists.setRateLevels(client, { lower: 60, upper: 80 })).rejects.toMatchObject(
       failsWith("errors.forbidden"),

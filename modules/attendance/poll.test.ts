@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { needsFullRender, pollWhileVisible, readPollResponse, singleFlight } from "./poll";
+import { namesWorkingOn, needsFullRender, pollWhileVisible, readPollResponse, rollCallPollUrl, singleFlight } from "./poll";
 import type { RollCall } from "./roll-calls";
 
 /** A document whose visibility the test flips. */
@@ -88,10 +88,13 @@ describe("pollWhileVisible", () => {
 
 describe("readPollResponse", () => {
   const rollCall = { id: 7, publicId: "abc123", status: "open" } as RollCall;
+  const workingOn = [{ userId: "u1", name: "Ayşe" }];
 
   test("maps each answer to what the page does next", async () => {
     const answers = {
-      ok: Response.json({ rollCall }),
+      ok: Response.json({ rollCall, workingOn }),
+      // From a server still on the release before Working on.
+      okWithoutWorkingOn: Response.json({ rollCall }),
       unauthorized: new Response(null, { status: 401 }),
       forbidden: new Response(null, { status: 403 }),
       notFound: new Response(null, { status: 404 }),
@@ -104,7 +107,8 @@ describe("readPollResponse", () => {
     );
 
     expect(outcomes).toEqual({
-      ok: { kind: "rollCall", rollCall },
+      ok: { kind: "rollCall", rollCall, workingOn },
+      okWithoutWorkingOn: { kind: "rollCall", rollCall, workingOn: [] },
       unauthorized: { kind: "gone" },
       forbidden: { kind: "gone" },
       notFound: { kind: "gone" },
@@ -112,6 +116,34 @@ describe("readPollResponse", () => {
       notJson: { kind: "skip" },
       noRollCall: { kind: "skip" },
     });
+  });
+});
+
+describe("rollCallPollUrl", () => {
+  test("asks to count the caller as Working on a saved Roll call only under Edit", () => {
+    expect([rollCallPollUrl("a b"), rollCallPollUrl("a b", { editing: true })]).toEqual([
+      "/api/attendance/roll-calls/a%20b",
+      "/api/attendance/roll-calls/a%20b?editing=1",
+    ]);
+  });
+});
+
+describe("namesWorkingOn", () => {
+  const compare = new Intl.Collator("tr").compare;
+  const person = (userId: string, name: string) => ({ userId, name });
+
+  test.each([
+    { when: "nobody", people: [], names: [] },
+    { when: "one", people: [person("u1", "Ayşe")], names: ["Ayşe"] },
+    {
+      when: "several, by name",
+      people: [person("u1", "Zeynep"), person("u2", "Çağla"), person("u3", "Ali")],
+      names: ["Ali", "Çağla", "Zeynep"],
+    },
+    { when: "the same name twice, both", people: [person("u2", "Ali"), person("u1", "Ali")], names: ["Ali", "Ali"] },
+    { when: "a nameless account, skipped", people: [person("u1", ""), person("u2", "Ali")], names: ["Ali"] },
+  ])("$when", ({ people, names }) => {
+    expect(namesWorkingOn(people, compare)).toEqual(names);
   });
 });
 

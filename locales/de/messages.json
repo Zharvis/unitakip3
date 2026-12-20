@@ -1208,6 +1208,7 @@
       "prefilledFromException": "Aus einmaligem Eintrag, {time}",
       "prefilledAutomatically": "Automatisch gesetzt, {time}",
       "usedToday": "Heute verwendet",
+      "workingOn": "Arbeitet gerade auch daran: {names}",
       "reviewTitle": "Änderungen an der Anwesenheitskontrolle speichern",
       "reviewSummary": "{count, plural, one {# Änderung} other {# Änderungen}}.",
       "reviewNote": "Notiz",

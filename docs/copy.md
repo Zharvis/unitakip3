@@ -27,6 +27,7 @@ The users are boarding-school staff and students, addressed formally.
   | Facility admin | Yurt yöneticisi | admin |
   | Duty plan menu | Taslak / Aktif plan / Arşiv | |
   | Seeded marks | Var / Yok / İzinli | |
+  | Working on (a Roll call) | üzerinde çalışan ("Şu an üzerinde çalışan: Ayşe ve Fatma") | bakıyor, açık tutuyor |
 
 When a new concept needs a Turkish word, ask the user for it and add a row here; add the word it
 replaces to `TERMS` when there is one people would reach for.
