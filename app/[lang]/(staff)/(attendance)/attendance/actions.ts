@@ -92,6 +92,16 @@ export async function setRollCallTitle(rollCallId: number, titleId: number | nul
 }
 
 /**
+ * The Roll calls dated today under a title, but `exceptRollCallId` (the one whose title is being
+ * switched), for the Used today warning, read when a title picker opens or a title is switched.
+ * Empty when it can't be read: the warning steers and never blocks.
+ */
+export async function usedTodayRollCalls(exceptRollCallId?: number): Promise<{ rollCalls?: rollCalls.TodayRollCall[]; error?: Message }> {
+  const { supabase } = await requireRollCallAccess();
+  return { rollCalls: await rollCalls.usedToday(supabase, { except: exceptRollCallId }).catch(() => []) };
+}
+
+/**
  * Changes a Roll call's facility-local date (keeping its time of day; open and saved Roll calls
  * included; a Roll call taker today's only). Revalidates the Report, Roll calls, and student
  * attendance views.

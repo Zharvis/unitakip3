@@ -428,6 +428,42 @@ describe("copying a Roll call", () => {
   });
 });
 
+describe("Used today", () => {
+  test("lists today's Roll calls under each title, open or saved, marked or not, with who started each and when", async () => {
+    const [ada] = await students(1);
+    const evening = await fx.rollCallTitle("Used today evening");
+    const start = (client: UserClient, titleId: number) =>
+      rollCalls.start(client, t, { titleId, scope: { kind: "selection" }, studentIds: [ada.id] });
+    const saved = await start(colleague, evening.id);
+    await rollCalls.setMark(colleague, saved.id, ada.id, marks.present.id);
+    await rollCalls.save(colleague, saved.id);
+    const unmarked = await start(staff, evening.id);
+    const yesterday = await start(staff, evening.id);
+    backdateRollCalls({ [yesterday.id]: new Date(Date.now() - 24 * 3600_000).toISOString() });
+    const colleagueName = (await fx.db.from("profiles").select("full_name").eq("id", (await colleague.auth.getUser()).data.user!.id).single()).data!
+      .full_name;
+    const startedAt = async (id: number) => (await rollCalls.read(staff, id))!.startedAt;
+
+    const used = (await rollCalls.usedToday(staff)).filter((rc) => rc.titleId === evening.id);
+
+    expect(used).toEqual([
+      { titleId: evening.id, canOpen: true, publicId: saved.publicId, status: "saved", startedBy: colleagueName, startedAt: await startedAt(saved.id) },
+      { titleId: evening.id, canOpen: true, publicId: unmarked.publicId, status: "open", startedBy: staffName, startedAt: await startedAt(unmarked.id) },
+    ]);
+  });
+
+  test("leaves out the Roll call whose title is being switched", async () => {
+    const [ada] = await students(1);
+    const night = await fx.rollCallTitle("Used today night");
+    const other = await rollCalls.start(staff, t, { titleId: night.id, scope: { kind: "selection" }, studentIds: [ada.id] });
+    const current = await rollCalls.start(staff, t, { titleId: night.id, scope: { kind: "selection" }, studentIds: [ada.id] });
+
+    const used = (await rollCalls.usedToday(staff, { except: current.id })).filter((rc) => rc.titleId === night.id);
+
+    expect(used.map((rc) => rc.canOpen && rc.publicId)).toEqual([other.publicId]);
+  });
+});
+
 describe("the overview", () => {
   test("lists open Roll calls first, then saved ones newest first, with the counts per mark and unmarked", async () => {
     const [ada, ben, cem] = await students(3);

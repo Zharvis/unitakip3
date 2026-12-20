@@ -398,6 +398,29 @@ export async function copy(
   return { id: copyId, publicId };
 }
 
+/**
+ * A Roll call dated today under a title, as the Used today warning lists it (docs/modules/
+ * attendance.md, "Roll call title"). One the caller can't open (a Roll call taker's view of one
+ * scoped to a Location) gives only who started it and when.
+ */
+export type TodayRollCall = { titleId: number; startedBy: string | null; startedAt: string } & (
+  | { canOpen: true; publicId: string; status: Status }
+  | { canOpen: false }
+);
+
+/**
+ * Every Roll call dated today (facility-local) under a title, open or saved, marked or not, oldest
+ * first, leaving out `except` (the one whose title is being switched). Anyone who takes Roll calls
+ * gets them all, a Roll call taker the ones they can't read too, as not openable.
+ */
+export async function usedToday(supabase: Supabase, { except }: { except?: number } = {}): Promise<TodayRollCall[]> {
+  const { data } = check(await supabase.rpc("roll_calls_used_today", except === undefined ? {} : { p_except: idArg(except) }));
+  return data.map((r) => {
+    const base = { titleId: r.title_id, startedBy: r.started_by_name ?? null, startedAt: r.started_at };
+    return r.can_open ? { ...base, canOpen: true, publicId: r.public_id, status: parseStatus(r.status) } : { ...base, canOpen: false };
+  });
+}
+
 /** Sets or changes a Roll call's title (an active one; null is only allowed while open). */
 export async function setTitle(supabase: Supabase, rollCallId: number, titleId: number | null): Promise<void> {
   const { data, error } = await supabase
