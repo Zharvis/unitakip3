@@ -178,7 +178,7 @@ counts single cells (`rateMarkCounts` in `rate-cells.ts`). Which marks count, th
 facility-local day stay in the app. The part links to the Report for the 14 days, and
 each rate to the Report for its own range. Open Roll calls show as a chip in its
 needs-attention row, linking to Roll calls (the entry's `attention`, the same count as the Roll
-calls badge). A Roll call taker's open Roll calls stay a part of their Student Home.
+calls badge), followed by who else is Working on any of them. A Roll call taker's open Roll calls stay a part of their Student Home.
 
 ### Cycle
 

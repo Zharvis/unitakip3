@@ -438,7 +438,7 @@ describe("a Student account's Duties on Home", () => {
   });
 });
 
-type OpenRollCalls = { id: number; publicId: string; title: string; href: string }[];
+type OpenRollCalls = { id: number; publicId: string; title: string; href: string; workingOn: string[] }[];
 
 describe("open Roll calls on a Student account's Home", () => {
   let staff: UserClient;
@@ -488,7 +488,21 @@ describe("open Roll calls on a Student account's Home", () => {
       title: title.name,
       href: `/attendance/${publicId}`,
       startedAt: expect.any(String),
+      workingOn: [],
     });
+  });
+
+  test("names who else is Working on each open Roll call", async () => {
+    const { ctx } = await homeOf({ outsidePaused: true, taker: true });
+    const { id } = await openRollCall();
+    const { error } = await staff.rpc("record_roll_call_working_on", { p_roll_call_id: id! });
+    expect(error).toBeNull();
+    const staffId = (await staff.auth.getUser()).data.user!.id;
+    const staffName = (await fx.db.from("profiles").select("full_name").eq("id", staffId).single()).data!.full_name;
+
+    const open = (await studentHome(ctx)).find((p) => p.id === "open-roll-calls")?.data as OpenRollCalls;
+
+    expect(open.find((rc) => rc.id === id)?.workingOn).toEqual([staffName]);
   });
 
   test("never shows a Roll call taker a Roll call scoped to a Location", async () => {
