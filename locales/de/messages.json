@@ -1479,7 +1479,10 @@
       "summary": "{covered} von {total, plural, one {# Dienst} other {# Diensten}} besetzt",
       "unassignedBadge": "{count} unbesetzt",
       "assignedCount": "{count, plural, =0 {0 besetzt} one {# Student} other {# Studenten}}",
-      "inactiveNote": "{count, plural, one {+ # inaktiv} other {+ # inaktiv}}"
+      "inactiveNote": "{count, plural, one {+ # inaktiv} other {+ # inaktiv}}",
+      "retiredHeading": "Ausgemustert",
+      "retireType": "{name} ausmustern",
+      "restoreType": "{name} zurückholen"
     },
     "currentRound": {
       "dutyColumn": "Dienst",

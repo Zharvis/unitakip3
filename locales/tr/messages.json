@@ -1479,7 +1479,10 @@
       "summary": "{covered}/{total} temizlik atanmış",
       "unassignedBadge": "{count} atanmamış",
       "assignedCount": "{count, plural, =0 {0 atanmış} one {# talebe} other {# talebe}}",
-      "inactiveNote": "{count, plural, one {+ # pasif} other {+ # pasif}}"
+      "inactiveNote": "{count, plural, one {+ # pasif} other {+ # pasif}}",
+      "retiredHeading": "Kullanım dışı",
+      "retireType": "Kullanımdan kaldır: {name}",
+      "restoreType": "Yeniden kullanıma al: {name}"
     },
     "currentRound": {
       "dutyColumn": "Temizlik",

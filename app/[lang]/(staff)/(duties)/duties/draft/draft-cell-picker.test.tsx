@@ -42,6 +42,7 @@ const coverage = (dutyTypes: readonly DutyType[]): CoverageSummary => ({
   unassignedCount: 0,
   inactiveStudentCount: 0,
   gapCount: 0,
+  retired: [],
 });
 
 /** Whether the picker is a sheet (a phone) or a popover on its cell (a desktop). */
