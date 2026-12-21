@@ -1,8 +1,7 @@
-import { ChevronRight } from "lucide-react";
 import { AddRow, EditorActions, EditorDeleteAction, EditorForm, SettingsRow } from "@/components/settings-editor";
 import { EntrySummary, SettingsEmpty } from "@/components/settings-layout";
 import { Badge } from "@/components/ui";
-import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { Collapsible, CollapsibleChevron, CollapsiblePanel, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { type Cycle, cycleLabel, isCycleCoveringDay, partitionCycles } from "@/lib/cycles";
 import type { I18n } from "@/lib/i18n/core";
 import { localDayKey } from "@/lib/time";
@@ -47,10 +46,7 @@ export function CycleRows({
       {past.length > 0 && (
         <Collapsible className="py-3">
           <CollapsibleTrigger className="group flex w-full items-center gap-2 py-1 text-start text-sm font-semibold text-mute select-none hover:text-ink">
-            <ChevronRight
-              aria-hidden
-              className="size-4 shrink-0 transition-transform duration-200 group-data-open:rotate-90 motion-reduce:transition-none rtl:rotate-180 rtl:group-data-open:rotate-90"
-            />
+            <CollapsibleChevron />
             <span>{t("settings.cycles.past")}</span>
             <Badge>{f.number(past.length)}</Badge>
           </CollapsibleTrigger>

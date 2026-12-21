@@ -2,7 +2,7 @@
 
 import { useMemo } from "react";
 import { useI18n } from "@/lib/i18n/client";
-import { groupByDutyArea } from "@/modules/duties/duty-order";
+import { dutyAreaHeading, dutyAreaKey, groupByDutyArea } from "@/modules/duties/duty-order";
 import type { DutyPlanStudent } from "@/modules/duties/plans-model";
 import type {
   RoundDutyReadout,
@@ -65,10 +65,10 @@ export function PrintSheet({
           ) : (
             <div className="columns-2 gap-8">
               {areas.groups.map((group) => (
-                <section key={group.areaId ?? "reps"} className="mb-3 break-inside-avoid">
+                <section key={dutyAreaKey(group)} className="mb-3 break-inside-avoid">
                   {areas.showHeaders && (
                     <h2 className="mb-1 border-b border-line pb-0.5 text-[11pt] font-bold text-ink-strong">
-                      {group.areaName ?? t("duties.reps.heading")}
+                      {dutyAreaHeading(group, t)}
                     </h2>
                   )}
                   <ul>

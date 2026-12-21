@@ -17,6 +17,7 @@ import {
   isRep,
   rotatingDutyTypes,
   suggestDutyTypeCode,
+  toDutyKind,
   validateDutyAreaInput,
   validateDutyTypeCode,
   validateDutyTypeInput,
@@ -169,7 +170,7 @@ export async function dutyTypes(supabase: Supabase): Promise<DutyType[]> {
 
   const byArea = new Map<number | null, typeof rows>();
   for (const row of rows) {
-    const key = row.kind === "rep" ? null : row.area_id;
+    const key = toDutyKind(row.kind) === "rep" ? null : row.area_id;
     const bucket = byArea.get(key);
     if (bucket) bucket.push(row);
     else byArea.set(key, [row]);
@@ -180,7 +181,7 @@ export async function dutyTypes(supabase: Supabase): Promise<DutyType[]> {
     name: row.name,
     code: row.code,
     description: row.description,
-    kind: row.kind === "rep" ? "rep" : "duty",
+    kind: toDutyKind(row.kind),
     areaId: area?.id ?? null,
     areaName: area?.name ?? null,
     areaPosition: area?.position ?? null,
@@ -194,11 +195,19 @@ export async function dutyTypes(supabase: Supabase): Promise<DutyType[]> {
   ];
 }
 
-/** The next position at the end of a Duty area, or at the end of the Reps for `null`. */
-async function nextPositionInArea(supabase: Supabase, areaId: number | null): Promise<number> {
-  let query = supabase.from("duty_types").select("position");
-  query = areaId === null ? query.eq("kind", "rep") : query.eq("area_id", areaId);
-  const { data } = check(await query.order("position", { ascending: false }).limit(1));
+/** The next position at the end of a Duty area. */
+async function nextPositionInArea(supabase: Supabase, areaId: number): Promise<number> {
+  const { data } = check(
+    await supabase.from("duty_types").select("position").eq("area_id", areaId).order("position", { ascending: false }).limit(1),
+  );
+  return (data[0]?.position ?? 0) + 1;
+}
+
+/** The next position at the end of the Reps. */
+async function nextRepPosition(supabase: Supabase): Promise<number> {
+  const { data } = check(
+    await supabase.from("duty_types").select("position").eq("kind", "rep").order("position", { ascending: false }).limit(1),
+  );
   return (data[0]?.position ?? 0) + 1;
 }
 
@@ -216,39 +225,29 @@ async function resolveDefaultAreaId(supabase: Supabase): Promise<number | null> 
 export async function addDutyType(supabase: Supabase, input: DutyTypeInput): Promise<number> {
   const { name, code, description } = validateDutyTypeInput(input);
 
-  if (input.kind === "rep") {
-    const position = await nextPositionInArea(supabase, null);
-    const { data, error } = await supabase
-      .from("duty_types")
-      .insert({ name, code, description, kind: "rep", area_id: null, position })
-      .select("id")
-      .single();
-    throwDutyTypeError(error);
-    return data!.id;
-  }
-
-  const explicitAreaId = input.areaId !== undefined ? idArg(input.areaId) : null;
-  const resolvedAreaId = explicitAreaId ?? (await resolveDefaultAreaId(supabase));
-
-  if (resolvedAreaId === null) {
-    // Non-staff callers (e.g. Student accounts) cannot read duty_areas; let INSERT hit RLS cleanly.
-    const { data, error } = await supabase
-      .from("duty_types")
-      .insert({ name, code, description, position: 1, area_id: 0 })
-      .select("id")
-      .single();
-    throwDutyTypeError(error);
-    return data!.id;
-  }
-
-  const position = await nextPositionInArea(supabase, resolvedAreaId);
+  const placement = await placeNewDutyType(supabase, input);
   const { data, error } = await supabase
     .from("duty_types")
-    .insert({ name, code, description, area_id: resolvedAreaId, position })
+    .insert({ name, code, description, ...placement })
     .select("id")
     .single();
   throwDutyTypeError(error);
   return data!.id;
+}
+
+/** Where a new Duty type goes: its kind, Duty area and position. */
+async function placeNewDutyType(
+  supabase: Supabase,
+  input: DutyTypeInput,
+): Promise<{ kind: DutyKind; area_id: number | null; position: number }> {
+  if (input.kind === "rep") {
+    return { kind: "rep", area_id: null, position: await nextRepPosition(supabase) };
+  }
+  const explicitAreaId = input.areaId !== undefined ? idArg(input.areaId) : null;
+  const areaId = explicitAreaId ?? (await resolveDefaultAreaId(supabase));
+  // Non-staff callers (e.g. Student accounts) cannot read duty_areas; let INSERT hit RLS cleanly.
+  if (areaId === null) return { kind: "duty", area_id: 0, position: 1 };
+  return { kind: "duty", area_id: areaId, position: await nextPositionInArea(supabase, areaId) };
 }
 
 /**

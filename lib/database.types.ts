@@ -2094,6 +2094,14 @@ export type Database = {
         }
         Returns: Json
       }
+      add_duty_fair_assignment: {
+        Args: {
+          p_draft_id: number
+          p_duty_type_id: number
+          p_student_id: number
+        }
+        Returns: undefined
+      }
       announcement_author_names: {
         Args: { p_announcement_ids: number[] }
         Returns: {

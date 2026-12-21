@@ -97,3 +97,16 @@ select pg_temp.assert_eq(
   format('[%s, %s]', pg_temp.fx('hall'), pg_temp.fx('floor')),
   'the snapshot lists the Duty first and the Rep last'
 );
+
+-- Retiring a Duty type from the active plan keeps a Rep its holder still has in their snapshot,
+-- so the notice to them lists what remains.
+select pg_temp.act_as_staff();
+select public.publish_duty_plan_draft();
+select pg_temp.act_as_facility_admin();
+select pg_temp.assert_eq(
+  (select (e -> 'duty_type_ids')::text from jsonb_array_elements(
+     public.retire_duty_type(pg_temp.fx('hall'), true) -> 'affected_students') e
+   where (e ->> 'student_id')::bigint = pg_temp.fx('ada')),
+  format('[%s]', pg_temp.fx('floor')),
+  'a Student who loses a retired Duty keeps their Rep in the affected snapshot'
+);

@@ -1446,4 +1446,32 @@ describe("Duty plans DAL lifecycle", () => {
       ].toSorted((a, b) => a.studentId - b.studentId),
     );
   });
+
+  test("two + presses on different Duty types at once never both give the same Student a Duty", async () => {
+    const kitchen = await newDutyType("Kitchen race");
+    const hall = await newDutyType("Hallway race");
+    const tea = await newDutyType("Tea race");
+
+    // Ben is the only active Student without a Duty, so both presses pick him.
+    const draftId = await plans.createDutyPlanDraft(staff1);
+    madePlans.push(draftId);
+    const { students } = await plans.publishedRounds(staff1);
+    const others = students.filter((s) => s.isActive && s.id !== benId);
+    await Promise.all(others.map((s) => plans.setDraftStudentDuties(staff1, draftId, s.id, [tea])));
+
+    const outcomes = await Promise.all(
+      [kitchen, hall].map((dutyTypeId, i) =>
+        plans
+          .addFairStudentToDuty(i === 0 ? staff1 : staff2, draftId, dutyTypeId, "last10")
+          .then((added) => (added ? "added" : "none"), (e: unknown) => (e instanceof UserError ? e.key : e)),
+      ),
+    );
+
+    expect(outcomes.filter((o) => o === "added")).toHaveLength(1);
+    expect(outcomes.filter((o) => o !== "added")).toEqual([
+      expect.stringMatching(/^(none|duties\.errors\.alreadyAssigned)$/),
+    ]);
+    const draft = await plans.draftPlan(staff1);
+    expect(draft?.assignments.filter((a) => a.studentId === benId)).toHaveLength(1);
+  });
 });

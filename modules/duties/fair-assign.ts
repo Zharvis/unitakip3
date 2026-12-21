@@ -1,7 +1,7 @@
 // Pure minimum-cost fair-assign solver for unassigned active Students on an open Draft Duty plan.
 // Imported only on the server by `modules/duties/plans.ts` (and its unit tests) so the Hungarian
 // assignment solver stays out of the client bundle.
-import { rotatingDutyTypes, type DutyType } from "./duty-types-validation";
+import { isRotatingDutyType, rotatingDutyTypes, type DutyType } from "./duty-types-validation";
 import type {
   DraftRoundColumn,
   DutyAssignment,
@@ -84,7 +84,7 @@ function sortByPublishTime(planned: readonly DraftRoundColumn[]): DraftRoundColu
  */
 export function pickFairStudentForDuty(input: FairAssignInput & { dutyTypeId: number }): DutyAssignment | null {
   const { draft, dutyTypes, students, dutyTypeId, random = Math.random } = input;
-  if (!rotatingDutyTypes(dutyTypes).some((d) => d.id === dutyTypeId)) return null;
+  if (!isRotatingDutyType(dutyTypes, dutyTypeId)) return null;
 
   const assignedStudentIds = new Set(draft.assignments.map((a) => a.studentId));
   const candidates = students.filter((s) => s.isActive && !assignedStudentIds.has(s.id));

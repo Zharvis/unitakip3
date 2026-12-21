@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { compareDutyOrder, groupByDutyArea, sortByDutyOrder } from "./duty-order";
 import type { DutyType } from "./duty-types-validation";
+import { asRep } from "./test-fixtures";
 
 const dutyType = (overrides: Partial<DutyType> & { id: number }): DutyType => ({
   name: `Duty ${overrides.id}`,
@@ -62,8 +63,7 @@ describe("canonical Duty order", () => {
   });
 
   test("puts Reps after every Duty area, in their own order", () => {
-    const rep = (id: number, position: number) =>
-      dutyType({ id, kind: "rep", areaId: null, areaName: null, areaPosition: null, position });
+    const rep = (id: number, position: number) => asRep(dutyType({ id, position }));
     const lateArea = dutyType({ id: 1, areaId: 90, areaName: "Zebra", areaPosition: 99, position: 99 });
 
     expect(ids(sortByDutyOrder([rep(4, 2), lateArea, rep(3, 1)]))).toEqual([1, 3, 4]);
@@ -112,7 +112,7 @@ describe("groupByDutyArea", () => {
   });
 
   test("returns Reps as one final group with no Duty area", () => {
-    const rep = dutyType({ id: 5, kind: "rep", areaId: null, areaName: null, areaPosition: null, position: 1 });
+    const rep = asRep(dutyType({ id: 5, position: 1 }));
 
     const result = groupByDutyArea([rep, hallway(4, 1), kitchen(1, 1)], (item) => item);
 

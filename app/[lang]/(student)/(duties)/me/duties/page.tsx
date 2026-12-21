@@ -4,6 +4,7 @@ import { Badge, Card, Empty, PageHeader } from "@/components/ui";
 import { requireStudent } from "@/lib/auth";
 import { getI18n, pageTitle } from "@/lib/i18n/server";
 import { dutyPlanOverview, type OwnDuty } from "@/modules/duties/student-duties";
+import { dutyAreaKey, dutyAreaHeading } from "@/modules/duties/duty-order";
 
 export const generateMetadata = pageTitle("duties.my.title");
 
@@ -44,9 +45,11 @@ async function DutiesContent() {
 
   return (
     <div className="flex flex-col gap-4">
-      {ownDuties.length === 0 ? (
+      {/* Holding a Rep counts as having a Duty, so "no duty" shows only when the Student holds neither. */}
+      {ownDuties.length === 0 && ownReps.length === 0 && (
         <p className="text-sm text-ink">{t("duties.my.noOwnDuty")}</p>
-      ) : (
+      )}
+      {ownDuties.length > 0 && (
         <OwnLine label={t("duties.my.ownLabel", { count: ownDuties.length })} duties={ownDuties} />
       )}
       {ownReps.length > 0 && (
@@ -62,9 +65,9 @@ async function DutiesContent() {
       )}
 
       {areas.map((area) => (
-        <section key={area.areaId ?? "reps"} aria-labelledby={`duty-area-${area.areaId ?? "reps"}`} className="flex flex-col gap-3">
-          <h2 id={`duty-area-${area.areaId ?? "reps"}`} className="text-base font-bold text-ink-strong">
-            {area.areaName ?? t("duties.reps.heading")}
+        <section key={dutyAreaKey(area)} aria-labelledby={`duty-area-${dutyAreaKey(area)}`} className="flex flex-col gap-3">
+          <h2 id={`duty-area-${dutyAreaKey(area)}`} className="text-base font-bold text-ink-strong">
+            {dutyAreaHeading(area, t)}
           </h2>
           {area.duties.map((duty) => (
             <Card

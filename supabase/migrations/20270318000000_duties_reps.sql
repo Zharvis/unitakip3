@@ -193,8 +193,8 @@ as $$
       da.student_id,
       jsonb_build_object(
         'student_id', da.student_id,
-        'duty_type_ids', to_jsonb(array_agg(da.duty_type_id order by ar.position, ar.name, ar.id, dt.position, dt.name, dt.id)),
-        'duty_names', to_jsonb(array_agg(dt.name order by ar.position, ar.name, ar.id, dt.position, dt.name, dt.id))
+        'duty_type_ids', to_jsonb(array_agg(da.duty_type_id order by ar.position nulls last, ar.name, ar.id, dt.position, dt.name, dt.id)),
+        'duty_names', to_jsonb(array_agg(dt.name order by ar.position nulls last, ar.name, ar.id, dt.position, dt.name, dt.id))
       ) as snapshot
     from public.duty_assignments da
     join public.duty_types dt on dt.id = da.duty_type_id
@@ -287,8 +287,8 @@ begin
         with remaining as (
           select
             da.student_id,
-            array_agg(da.duty_type_id order by ar.position, ar.name, ar.id, dt.position, dt.name, dt.id) as duty_type_ids,
-            array_agg(dt.name order by ar.position, ar.name, ar.id, dt.position, dt.name, dt.id) as duty_names
+            array_agg(da.duty_type_id order by ar.position nulls last, ar.name, ar.id, dt.position, dt.name, dt.id) as duty_type_ids,
+            array_agg(dt.name order by ar.position nulls last, ar.name, ar.id, dt.position, dt.name, dt.id) as duty_names
           from public.duty_assignments da
           join public.duty_types dt on dt.id = da.duty_type_id and dt.facility_id = v_facility_id
           left join public.duty_areas ar on ar.id = dt.area_id and ar.facility_id = v_facility_id

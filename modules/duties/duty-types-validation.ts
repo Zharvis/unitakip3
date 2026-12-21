@@ -32,6 +32,9 @@ export type ValidatedDutyAreaInput = {
  */
 export type DutyKind = "duty" | "rep";
 
+/** Reads a stored or submitted kind as a Duty kind: anything but `rep` reads as a Duty. */
+export const toDutyKind = (kind: unknown): DutyKind => (kind === "rep" ? "rep" : "duty");
+
 /**
  * One entry of the Duty types catalog. A retired one (`retiredAt` set) is kept for archives and
  * History. A Rep (`kind: "rep"`) has no Duty area: its area fields are null.
@@ -94,6 +97,10 @@ export const isRep = (entry: Pick<DutyType, "kind">): boolean => entry.kind === 
  */
 export const rotatingDutyTypes = (list: readonly DutyType[]): DutyType[] =>
   list.filter((entry) => entry.retiredAt === null && !isRep(entry));
+
+/** True when `dutyTypeId` names one of `list`'s rotating Duty types (an active Duty, not a Rep). */
+export const isRotatingDutyType = (list: readonly DutyType[], dutyTypeId: number): boolean =>
+  rotatingDutyTypes(list).some((d) => d.id === dutyTypeId);
 
 /** Normalises and validates a Duty area's name (1–120 trimmed characters). */
 export function validateDutyAreaInput(input: DutyAreaInput): ValidatedDutyAreaInput {

@@ -1483,6 +1483,7 @@
       "inactiveNote": "{count, plural, one {+ # pasif} other {+ # pasif}}",
       "addFair": "{duty} için adil bir talebe ekle",
       "addFairNoneLeft": "Tüm aktif talebelerin zaten bir temizliği var.",
+      "addFairWaitForSave": "Değişiklikleriniz kaydedilene kadar bekleyin.",
       "retiredHeading": "Kullanım dışı",
       "retireType": "Kullanımdan kaldır: {name}",
       "restoreType": "Yeniden kullanıma al: {name}"

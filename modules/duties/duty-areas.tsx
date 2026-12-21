@@ -1,6 +1,7 @@
 // The brief's Duty areas: each a heading over its Duty types and their Students, always shown.
 import { Badge } from "@/components/ui";
 import type { BriefArea } from "./staff-home-model";
+import { dutyAreaKey } from "./duty-order";
 
 function Area({ area, labels }: { area: BriefArea; labels: Labels }) {
   return (
@@ -37,7 +38,7 @@ export function DutyAreas({ areas, labels }: { areas: BriefArea[]; labels: Label
   return (
     <div className="flex flex-col gap-2">
       {areas.map((area) => (
-        <Area key={area.areaId ?? "reps"} area={area} labels={labels} />
+        <Area key={dutyAreaKey(area)} area={area} labels={labels} />
       ))}
     </div>
   );

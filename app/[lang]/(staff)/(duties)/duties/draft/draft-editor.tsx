@@ -386,7 +386,12 @@ export function DraftEditor({
   const addFair = {
     onAdd: handleAddFair,
     disabled: addFairDisabled,
-    disabledHint: unassignedActiveCount === 0 ? t("duties.coverage.addFairNoneLeft") : null,
+    disabledHint:
+      unassignedActiveCount === 0
+        ? t("duties.coverage.addFairNoneLeft")
+        : pendingEdits.hasPendingEdits
+          ? t("duties.coverage.addFairWaitForSave")
+          : null,
   };
 
   const handleToggleFairness = () => {

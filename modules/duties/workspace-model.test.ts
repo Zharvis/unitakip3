@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { DutyType } from "./duty-types-validation";
+import { asRep } from "./test-fixtures";
 import type {
   DraftRoundColumn,
   DutyPlanMeta,
@@ -50,13 +51,8 @@ const dutyType = (
   retiredAt: opts.retiredAt ?? null,
 });
 
-const repType = (id: number, code: string, name: string, position = id): DutyType => ({
-  ...dutyType(id, code, name, { position }),
-  kind: "rep",
-  areaId: null,
-  areaName: null,
-  areaPosition: null,
-});
+const repType = (id: number, code: string, name: string, position = id): DutyType =>
+  asRep(dutyType(id, code, name, { position }));
 
 const student = (
   id: number,
@@ -130,9 +126,7 @@ describe("buildCoverage", () => {
     expect(cov.rows.map((r) => r.dutyType.code)).toEqual(["KI"]);
     expect(cov.totalDutyTypes).toBe(1);
   });
-});
 
-describe("buildCoverage, Reps", () => {
   it("keeps Reps out of every Duty count and lists them in Rep order with how many hold each", () => {
     const types = [
       repType(7, "CR", "Class rep", 2),
@@ -193,7 +187,6 @@ describe("projectDutiesWorkspace", () => {
     expect(ws.publishSummary?.unassignedActiveStudentCount).toBe(1);
     expect(ws.publishSummary?.unassignedDutyTypes.map((d) => d.code)).toEqual(["KI"]);
   });
-
 
   it("flags an inactive Student who is only on a Planned round, so staff see the gap before it publishes", () => {
     const ki = dutyType(1, "KI", "Kitchen");
@@ -668,6 +661,23 @@ describe("projectRoundReadout", () => {
       ["Ben", ["AB"]],
     ]);
     expect(readout.byDuty.rows.map((r) => r.dutyType.code)).toEqual(["AB", "ST", "FR"]);
+  });
+
+  it("never shows an unheld Rep as Unassigned, nor lists it under unassigned only", () => {
+    const fr = repType(5, "FR", "Floor rep", 1);
+    const round = { assignments: [{ dutyTypeId: ab.id, studentId: ada.id }] };
+    const input = { round, dutyTypes: [fr, st, ab], students: [ada, ben], locale: enLocale };
+
+    const readout = projectRoundReadout({ ...input, filter: emptyFilter });
+    const filtered = projectRoundReadout({ ...input, filter: { ...emptyFilter, unassignedOnly: true } });
+
+    expect(readout.byDuty.rows.map((r) => [r.dutyType.code, r.isUnassigned])).toEqual([
+      ["AB", false],
+      ["ST", true],
+      ["FR", false],
+    ]);
+    expect([readout.byDuty.coveredCount, readout.byDuty.unassignedCount]).toEqual([1, 1]);
+    expect(filtered.byDuty.rows.map((r) => r.dutyType.code)).toEqual(["ST"]);
   });
 });
 
