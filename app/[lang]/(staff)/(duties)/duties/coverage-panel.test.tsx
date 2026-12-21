@@ -79,6 +79,37 @@ test("without a highlight there is nothing to clear", () => {
   expect(screen.queryByRole("button", { name: "Clear highlight" })).toBeNull();
 });
 
+test.each<{ name: string; disabledHint: string | null }>([
+  { name: "each Duty's + adds a Student to that Duty", disabledHint: null },
+  { name: "the + is disabled, with its hint, when it can't add anyone", disabledHint: "Every active student already has a duty." },
+])("$name", async ({ disabledHint }) => {
+  const onAdd = vi.fn();
+  render(
+    <CoveragePanel
+      coverage={COVERAGE}
+      highlightedDutyTypeId={null}
+      onToggleHighlight={vi.fn()}
+      addFair={{ onAdd, disabledHint }}
+    />,
+  );
+  const user = userEvent.setup();
+  const plus = screen.getByRole("button", { name: "Add a student fairly to Hallway" });
+  await user.click(plus);
+  if (disabledHint) {
+    expect(plus.getAttribute("aria-disabled")).toBe("true");
+    expect(onAdd).not.toHaveBeenCalled();
+    plus.focus();
+    expect((await screen.findByRole("tooltip")).textContent).toBe(disabledHint);
+  } else {
+    expect(onAdd).toHaveBeenCalledExactlyOnceWith(2);
+  }
+});
+
+test("without addFair there is no +", () => {
+  setup(null);
+  expect(screen.queryByRole("button", { name: /^Add a student fairly/ })).toBeNull();
+});
+
 function renderPanel(retire?: { counts: Record<number, { active: number; draft: number }> }) {
   render(
     <CoveragePanel coverage={COVERAGE} highlightedDutyTypeId={null} onToggleHighlight={vi.fn()} retire={retire} />,

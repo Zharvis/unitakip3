@@ -76,6 +76,36 @@ function sortByPublishTime(planned: readonly DraftRoundColumn[]): DraftRoundColu
   );
 }
 
+/**
+ * The per-Duty pick behind Coverage's **+** (docs/modules/duties.md, Per Duty): the one active
+ * Student with no Duty in `draft` who is fairest for `dutyTypeId`, ties broken by `random`.
+ * Returns null when every active Student already has a Duty or the Duty type isn't active.
+ */
+export function pickFairStudentForDuty(input: FairAssignInput & { dutyTypeId: number }): DutyAssignment | null {
+  const { draft, dutyTypes, students, dutyTypeId, random = Math.random } = input;
+  if (!activeDutyTypes(dutyTypes).some((d) => d.id === dutyTypeId)) return null;
+
+  const assignedStudentIds = new Set(draft.assignments.map((a) => a.studentId));
+  const candidates = students.filter((s) => s.isActive && !assignedStudentIds.has(s.id));
+  if (candidates.length === 0) return null;
+
+  const standing = fairnessStandings(input);
+  let best: DutyPlanStudent[] = [];
+  let bestStanding: FairnessStanding | null = null;
+  for (const s of candidates) {
+    const st = standing(s.id, dutyTypeId);
+    const cmp = bestStanding === null ? -1 : compareFairness(st, bestStanding);
+    if (cmp < 0) {
+      best = [s];
+      bestStanding = st;
+    } else if (cmp === 0) {
+      best.push(s);
+    }
+  }
+  const chosen = best[Math.floor(random() * best.length)];
+  return { studentId: chosen.id, dutyTypeId };
+}
+
 /** Fisher-Yates shuffle into a new array. */
 function shuffled<T>(items: readonly T[], random: RandomSource): T[] {
   const out = [...items];

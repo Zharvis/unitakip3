@@ -1480,6 +1480,8 @@
       "unassignedBadge": "{count} unassigned",
       "assignedCount": "{count, plural, =0 {0 assigned} one {# student} other {# students}}",
       "inactiveNote": "{count, plural, one {+ # inactive} other {+ # inactive}}",
+      "addFair": "Add a student fairly to {duty}",
+      "addFairNoneLeft": "Every active student already has a duty.",
       "retiredHeading": "Retired",
       "retireType": "Retire {name}",
       "restoreType": "Bring back {name}"
@@ -1570,6 +1572,7 @@
       "fairAssignNone": "Every active student already has a duty in this draft.",
       "published": "{count, plural, =0 {Plan published · nobody notified} one {Plan published · # student notified} other {Plan published · # students notified}}",
       "fairAssignUndone": "Fair-assign undone.",
+      "addFairDone": "Added {student} to {duty}.",
       "pickerFairnessColumn": "This period",
       "pickerDraftColumn": "In draft",
       "pickerProgress": "Student {index} of {total}",

@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { ArchiveRestore, ChevronRight, Settings, X } from "lucide-react";
+
+import { ArchiveRestore, ChevronRight, Plus, Settings, X } from "lucide-react";
 import { ActionForm, SubmitButton } from "@/components/action-form";
 import { Badge, Empty, btn } from "@/components/ui";
 import { Button } from "@/components/ui/button";
@@ -25,7 +26,8 @@ import { RetireDutyTypeButton } from "@/modules/duties/settings/retire-button";
  * Administration's action and confirmation (`counts` are its active and draft assignment counts).
  *
  * Rendered inside `DutiesDrawer` on `/duties` (#149) and reused inline beside the matrix on
- * `/duties/draft` (#152).
+ * `/duties/draft` (#152). With `addFair` (the draft) each row has a **+** that adds the fairest
+ * Student to that Duty; `disabledHint` disables it and says why.
  */
 export function CoveragePanel({
   coverage,
@@ -34,6 +36,7 @@ export function CoveragePanel({
   onClearHighlight,
   compact = false,
   showSettingsLink = true,
+  addFair,
   retire,
 }: {
   coverage: CoverageSummary;
@@ -42,6 +45,7 @@ export function CoveragePanel({
   onClearHighlight?: () => void;
   compact?: boolean;
   showSettingsLink?: boolean;
+  addFair?: { onAdd: (dutyTypeId: number) => void; disabled?: boolean; disabledHint: string | null };
   retire?: { counts: DutyTypeAssignmentCounts };
 }) {
   const { t, f } = useI18n();
@@ -102,6 +106,25 @@ export function CoveragePanel({
 
   const grouped = groupByDutyArea(coverage.rows, (row) => row.dutyType);
 
+  const renderAddFair = (dutyType: CoverageSummary["rows"][number]["dutyType"]) => {
+    const label = t("duties.coverage.addFair", { duty: dutyType.name });
+    const hint = addFair?.disabledHint ?? null;
+    const disabled = hint !== null || addFair?.disabled === true;
+    return (
+      <Tip label={hint ?? label} describe={hint !== null}>
+        <Button
+          aria-label={label}
+          disabled={disabled}
+          focusableWhenDisabled
+          onClick={() => addFair?.onAdd(dutyType.id)}
+          className="inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-mute hover:bg-surface-hover hover:text-ink aria-disabled:cursor-not-allowed aria-disabled:opacity-40 aria-disabled:hover:bg-transparent"
+        >
+          <Plus className="size-4" aria-hidden />
+        </Button>
+      </Tip>
+    );
+  };
+
   const renderRows = (rows: typeof coverage.rows) => (
     <ul className="flex flex-col divide-y divide-line">
       {rows.map((row) => {
@@ -152,6 +175,7 @@ export function CoveragePanel({
                 </span>
               </span>
             </Toggle>
+            {addFair && renderAddFair(row.dutyType)}
             {retire && (
               <ActionForm action={retireDutyType} className="shrink-0">
                 <input type="hidden" name="id" value={row.dutyType.id} />
