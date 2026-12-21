@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { Archive, ArrowLeft } from "lucide-react";
 import { DetailSkeleton, ListSkeleton } from "@/components/skeleton";
 import { Card, Empty, PageHeader, backLink, btn } from "@/components/ui";
+import { isFacilityAdminRole } from "@/lib/access";
 import { requireStaff } from "@/lib/auth";
 import { getGroups } from "@/lib/groups";
 import { getI18n, pageTitle } from "@/lib/i18n/server";
@@ -89,6 +90,7 @@ async function DraftSection() {
       students={withStudents(students, plannedDetails.students)}
       groups={groups}
       facilityName={staff.facilityName}
+      canRetire={isFacilityAdminRole(staff.role)}
     />
   );
 }

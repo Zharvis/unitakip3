@@ -107,6 +107,20 @@ describe("buildCoverage", () => {
     expect(cov.inactiveStudentCount).toBe(1);
     expect(cov.gapCount).toBe(3); // 2 unassigned duties + 1 distinct inactive student
   });
+
+  it("lists retired Duty types in canonical order for the Retired section, outside every count", () => {
+    const types = [
+      dutyType(1, "KI", "Kitchen", { areaId: 1, areaName: "Kitchen", areaPosition: 1, position: 1 }),
+      dutyType(5, "WI", "Winter", { areaId: 2, areaName: "Hall", areaPosition: 2, position: 1, retiredAt: "2026-03-01T00:00:00Z" }),
+      dutyType(4, "SU", "Summer", { areaId: 1, areaName: "Kitchen", areaPosition: 1, position: 2, retiredAt: "2026-09-01T00:00:00Z" }),
+    ];
+
+    const cov = buildCoverage(types, [{ dutyTypeId: 4, studentId: 10 }], new Set([10]));
+
+    expect(cov.retired.map((d) => d.code)).toEqual(["SU", "WI"]);
+    expect(cov.rows.map((r) => r.dutyType.code)).toEqual(["KI"]);
+    expect(cov.totalDutyTypes).toBe(1);
+  });
 });
 
 describe("projectDutiesWorkspace", () => {

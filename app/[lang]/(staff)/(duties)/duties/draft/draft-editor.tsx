@@ -66,6 +66,7 @@ import { usePendingDraftEdits } from "./use-pending-draft-edits";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Tip } from "@/components/ui/tooltip";
 import { DUTY_TYPES_HREF } from "@/modules/duties/links";
+import type { DutyTypeAssignmentCounts } from "@/modules/duties/duty-types-validation";
 
 /**
  * Matrix-first shared draft Duty plan editor (`/duties/draft`, Spec #147, Ticket #152):
@@ -92,6 +93,7 @@ export function DraftEditor({
   students,
   groups,
   facilityName,
+  canRetire = false,
 }: {
   draft: DutyPlanMeta;
   draftAssignments: readonly DutyAssignment[];
@@ -104,6 +106,8 @@ export function DraftEditor({
   groups: readonly { id: number; publicId: string; name: string; kind: GroupKind; color: string | null }[];
   /** Heads the printed preview, as on the Duties page. */
   facilityName: string | null;
+  /** Facility admins retire and bring back Duty types from Coverage. */
+  canRetire?: boolean;
 }) {
   const { t, f } = useI18n();
   const isDesktop = useMediaQuery(BREAKPOINT.lg);
@@ -170,6 +174,21 @@ export function DraftEditor({
     students,
     groupBy: groups,
   });
+
+  // The counts Administration's Retire confirmation states: assignments on the active plan and the draft.
+  const retire = useMemo(() => {
+    if (!canRetire) return undefined;
+    const counts: DutyTypeAssignmentCounts = {};
+    const add = (assignments: readonly DutyAssignment[], key: "active" | "draft") => {
+      for (const a of assignments) {
+        const entry = (counts[a.dutyTypeId] ??= { active: 0, draft: 0 });
+        entry[key] += 1;
+      }
+    };
+    add(rounds.find((r) => r.plan.status === "active")?.assignments ?? [], "active");
+    add(effectiveDraftAssignments, "draft");
+    return { counts };
+  }, [canRetire, rounds, effectiveDraftAssignments]);
 
   const fullName = ws.localeBundle.formatFullName;
   const publishSummary = ws.publishSummary!;
@@ -659,6 +678,7 @@ export function DraftEditor({
                 onToggleHighlight={ws.toggleHighlight}
                 onClearHighlight={ws.clearHighlight}
                 compact
+                retire={retire}
               />
             </Card>
           )}
@@ -691,6 +711,7 @@ export function DraftEditor({
                 onToggleHighlight={ws.toggleHighlight}
                 onClearHighlight={ws.clearHighlight}
                 compact
+                retire={retire}
               />
             </ScrollArea>
           </aside>
@@ -738,6 +759,7 @@ export function DraftEditor({
             highlightedDutyTypeId={ws.highlightedDutyTypeId}
             onToggleHighlight={ws.toggleHighlight}
             onClearHighlight={ws.clearHighlight}
+            retire={retire}
           />
           {/* On a phone the way to Fairness and Preview, which are not page actions of their own. */}
           <div className="mt-4 flex flex-wrap gap-2 border-t border-line pt-4">
