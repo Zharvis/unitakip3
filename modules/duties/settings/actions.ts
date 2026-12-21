@@ -6,6 +6,7 @@ import { refresh } from "next/cache";
 import { requireFacilityAdmin } from "@/lib/auth";
 import { idField, runAction, str, type ActionState } from "@/lib/action";
 import * as catalog from "../duty-types";
+import { toDutyKind } from "../duty-types-validation";
 
 const up = (form: FormData) => str(form, "direction") === "up";
 const retired = (form: FormData) => str(form, "retired") === "true";
@@ -16,7 +17,7 @@ const dutyTypeInput = (form: FormData) => ({
   name: String(form.get("name") ?? ""),
   code: String(form.get("code") ?? ""),
   description: String(form.get("description") ?? ""),
-  kind: str(form, "kind") === "rep" ? ("rep" as const) : ("duty" as const),
+  kind: toDutyKind(str(form, "kind")),
   areaId: form.get("areaId") ? idField(form, "areaId") : undefined,
 });
 

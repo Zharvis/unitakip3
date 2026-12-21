@@ -12,7 +12,7 @@ import { check } from "@/lib/action";
 import type { I18n } from "@/lib/i18n/core";
 import type { Supabase } from "@/lib/supabase";
 import { groupByDutyArea } from "./duty-order";
-import type { DutyKind } from "./duty-types-validation";
+import { toDutyKind, type DutyKind } from "./duty-types-validation";
 
 /** One of the caller's own active Duties, for the Student Home tile. */
 export type MyDuty = {
@@ -98,9 +98,6 @@ function formatAssignees(
     .toSorted((a, b) => f.compare(a.name, b.name));
 }
 
-/** The database's `kind` text as a Duty kind (anything but `rep` reads as a Duty). */
-const toKind = (kind: string): DutyKind => (kind === "rep" ? "rep" : "duty");
-
 /**
  * The signed-in active Student account's active Duties in canonical Duty order, or an empty array
  * when no active Duty plan exists, the Student has no Duties, or the caller is not a linked active
@@ -111,7 +108,7 @@ export async function myDuties(supabase: Supabase): Promise<MyDuty[]> {
   return (data ?? []).map((row) => ({
     dutyTypeId: Number(row.duty_type_id),
     dutyName: row.duty_name,
-    kind: toKind(row.kind),
+    kind: toDutyKind(row.kind),
   }));
 }
 
@@ -142,7 +139,7 @@ export async function dutyPlanOverview(
         dutyTypeId: Number(row.duty_type_id),
         dutyName: row.duty_name,
         dutyDescription: row.duty_description ?? null,
-        kind: toKind(row.kind),
+        kind: toDutyKind(row.kind),
         assignees,
         isMine: assignees.some((a) => a.isMe),
       };

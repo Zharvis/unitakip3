@@ -32,6 +32,9 @@ export type ValidatedDutyAreaInput = {
  */
 export type DutyKind = "duty" | "rep";
 
+/** Reads a stored or submitted kind as a Duty kind: anything but `rep` reads as a Duty. */
+export const toDutyKind = (kind: unknown): DutyKind => (kind === "rep" ? "rep" : "duty");
+
 /**
  * One entry of the Duty types catalog. A retired one (`retiredAt` set) is kept for archives and
  * History. A Rep (`kind: "rep"`) has no Duty area: its area fields are null.
