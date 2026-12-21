@@ -44,9 +44,11 @@ async function DutiesContent() {
 
   return (
     <div className="flex flex-col gap-4">
-      {ownDuties.length === 0 ? (
+      {/* Holding a Rep counts as having a Duty, so "no duty" shows only when the Student holds neither. */}
+      {ownDuties.length === 0 && ownReps.length === 0 && (
         <p className="text-sm text-ink">{t("duties.my.noOwnDuty")}</p>
-      ) : (
+      )}
+      {ownDuties.length > 0 && (
         <OwnLine label={t("duties.my.ownLabel", { count: ownDuties.length })} duties={ownDuties} />
       )}
       {ownReps.length > 0 && (

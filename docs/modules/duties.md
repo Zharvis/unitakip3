@@ -108,11 +108,11 @@ type in the Fairness window (per Duty type, never the total); then the longest s
 held it, over all plans ("never" first, a Scheduled plan the most recent); then at random among
 Students still tied. It counts exactly what the Fairness tally shows: published plans in the
 window plus Scheduled plans. Only active Students with no Duty in the draft are ever picked, and
-retired Duty types and Roles are never handed out. Drafting offers two ways to use it:
+retired Duty types and Reps are never handed out. Drafting offers two ways to use it:
 
 - **Per Duty**: each active Duty type's row in Coverage has a **+** that adds one Student to it,
-  the fairest by the order above; pressing again adds the next. It is disabled once every active
-  Student has a Duty.
+  the fairest by the order above; pressing again adds the next. It is disabled, with a hint, once
+  every active Student has a Duty and while cell edits are still saving.
 - **Fair-assign**: gives every active Student still without a Duty exactly one, filling the Duty
   types with the fewest Students in the draft first (counting those already placed, by hand or per
   Duty), then choosing who goes where by the order above, weighting repeats on the same Duty type
