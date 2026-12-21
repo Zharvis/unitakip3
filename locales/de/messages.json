@@ -1483,6 +1483,7 @@
       "inactiveNote": "{count, plural, one {+ # inaktiv} other {+ # inaktiv}}",
       "addFair": "{duty}: fair einen Studenten hinzufügen",
       "addFairNoneLeft": "Alle aktiven Studenten haben bereits einen Dienst.",
+      "addFairWaitForSave": "Warte, bis deine Änderungen gespeichert sind.",
       "retiredHeading": "Ausgemustert",
       "retireType": "{name} ausmustern",
       "restoreType": "{name} zurückholen"

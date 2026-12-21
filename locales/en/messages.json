@@ -1483,6 +1483,7 @@
       "inactiveNote": "{count, plural, one {+ # inactive} other {+ # inactive}}",
       "addFair": "Add a student fairly to {duty}",
       "addFairNoneLeft": "Every active student already has a duty.",
+      "addFairWaitForSave": "Wait until your changes are saved.",
       "retiredHeading": "Retired",
       "retireType": "Retire {name}",
       "restoreType": "Bring back {name}"

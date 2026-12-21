@@ -248,6 +248,22 @@ test("the + is disabled once every active Student has a Duty", () => {
   expect(screen.getByRole("button", { name: "Add a student fairly to Kitchen" }).getAttribute("aria-disabled")).toBe("true");
 });
 
+test("the + is disabled, with a hint, while a cell edit is still saving", async () => {
+  const user = setup();
+  let release!: () => void;
+  calls.hold = new Promise<void>((resolve) => (release = resolve));
+  await user.click(cell("Ada"));
+  await search();
+  await user.keyboard("{Enter}");
+  await waitFor(() => expect(calls.duties).toEqual([[77, 1, [1]]]));
+
+  const plus = screen.getByRole("button", { name: "Add a student fairly to Hallway" });
+  await waitFor(() => expect(plus.getAttribute("aria-disabled")).toBe("true"));
+  plus.focus();
+  expect((await screen.findByRole("tooltip")).textContent).toBe("Wait until your changes are saved.");
+  release();
+});
+
 test("on a phone a handful of page actions, each a verb; the title edits from the title itself", async () => {
   const user = setup();
   await user.click(screen.getByRole("button", { name: "Actions" }));
