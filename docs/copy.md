@@ -22,6 +22,7 @@ The users are boarding-school staff and students, addressed formally.
   | Club | Birim | kulüp |
   | Student | talebe | öğrenci |
   | Duty (chore) | temizlik | |
+  | Rep (a Duty type that is a standing responsibility) | başkan ("Kat başkanı"; heading "Başkanlar") | özel görev |
   | Publish | yayımla | yayınla (that is "broadcast") |
   | Cycle | Döngü | dönem (that is a holiday period) |
   | Facility admin | Yurt yöneticisi | admin |
