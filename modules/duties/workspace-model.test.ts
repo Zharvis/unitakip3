@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { DutyType } from "./duty-types-validation";
+import { asRep } from "./test-fixtures";
 import type {
   DraftRoundColumn,
   DutyPlanMeta,
@@ -50,13 +51,8 @@ const dutyType = (
   retiredAt: opts.retiredAt ?? null,
 });
 
-const repType = (id: number, code: string, name: string, position = id): DutyType => ({
-  ...dutyType(id, code, name, { position }),
-  kind: "rep",
-  areaId: null,
-  areaName: null,
-  areaPosition: null,
-});
+const repType = (id: number, code: string, name: string, position = id): DutyType =>
+  asRep(dutyType(id, code, name, { position }));
 
 const student = (
   id: number,

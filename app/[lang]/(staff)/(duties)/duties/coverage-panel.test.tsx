@@ -2,6 +2,7 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, test, vi } from "vitest";
 import type { DutyType } from "@/modules/duties/duty-types-validation";
+import { asRep } from "@/modules/duties/test-fixtures";
 import type { CoverageSummary } from "@/modules/duties/workspace-model";
 import { CoveragePanel } from "./coverage-panel";
 
@@ -110,13 +111,7 @@ test("the + is disabled, with its hint, when it can't add anyone", async () => {
 });
 
 test("Reps sit under their own heading with how many hold each, and get no +", () => {
-  const rep = (id: number, code: string, name: string): DutyType => ({
-    ...duty(id, code, name),
-    kind: "rep",
-    areaId: null,
-    areaName: null,
-    areaPosition: null,
-  });
+  const rep = (id: number, code: string, name: string) => asRep(duty(id, code, name));
   render(
     <CoveragePanel
       coverage={{

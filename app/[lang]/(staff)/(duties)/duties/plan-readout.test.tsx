@@ -2,6 +2,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, test, vi } from "vitest";
 import type { DutyType } from "@/modules/duties/duty-types-validation";
+import { asRep } from "@/modules/duties/test-fixtures";
 import { PlanReadout } from "./plan-readout";
 
 vi.mock("@/lib/i18n/client", async () => {
@@ -68,7 +69,7 @@ test("the arrow keys move between the two views", async () => {
 });
 
 test("By duty shows Reps in their own section after the Duty areas", () => {
-  const rep: DutyType = { ...KITCHEN, id: 2, code: "FR", name: "Floor rep", kind: "rep", areaId: null, areaName: null, areaPosition: null };
+  const rep = asRep({ ...KITCHEN, id: 2, code: "FR", name: "Floor rep" });
   render(
     <PlanReadout
       dutyTypes={[rep, KITCHEN]}

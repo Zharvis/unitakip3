@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest";
 import type { DutyType } from "./duty-types-validation";
+import { asRep } from "./test-fixtures";
 import { pickFairStudentForDuty, planFairDraftAssignments } from "./fair-assign";
 import type {
   DraftRoundColumn,
@@ -141,7 +142,7 @@ describe("planFairDraftAssignments", () => {
 
   test("never slots a Rep and leaves Students holding one alone", () => {
     const ab = dutyType(1, "Abwasch", "AB", 0);
-    const floorRep = { ...dutyType(2, "Floor rep", "FR", 0), kind: "rep" as const, areaId: null, areaName: null, areaPosition: null };
+    const floorRep = asRep(dutyType(2, "Floor rep", "FR", 0));
 
     // Ada holds the Rep. Were the Rep a slot, it would tie with AB once Ben took AB, and win the tie
     // by coming first.
@@ -471,7 +472,7 @@ describe("pickFairStudentForDuty", () => {
   });
 
   test("never picks for a Rep, and skips Students holding one", () => {
-    const floorRep = { ...dutyType(3, "Floor rep", "FR", 0), kind: "rep" as const, areaId: null, areaName: null, areaPosition: null };
+    const floorRep = asRep(dutyType(3, "Floor rep", "FR", 0));
     const withRep = (dutyTypeId: number, draft: DutyAssignment[]) =>
       pickFairStudentForDuty({
         rounds: historyRounds([{ round: 12, dutyTypeId: AB, studentId: ADA }]),
