@@ -3,7 +3,7 @@ import { ListSkeleton } from "@/components/skeleton";
 import { Badge, Card, Empty, PageHeader } from "@/components/ui";
 import { requireStudent } from "@/lib/auth";
 import { getI18n, pageTitle } from "@/lib/i18n/server";
-import { dutyPlanOverview } from "@/modules/duties/student-duties";
+import { dutyPlanOverview, type OwnDuty } from "@/modules/duties/student-duties";
 
 export const generateMetadata = pageTitle("duties.my.title");
 
@@ -12,7 +12,8 @@ export const generateMetadata = pageTitle("duties.my.title");
  * signed-in active Student account. Every active Duty type under its Duty area heading, with its
  * instructions (line breaks preserved) and the plain-text full names of the active Students on it,
  * or "Nobody assigned". The caller's own Duties and name are highlighted in place, and a line at
- * the top names them (with their partners), each linking down to its highlighted card.
+ * the top names them (with their partners), each linking down to its highlighted card; Reps sit in
+ * their own section after the Duty areas, and a Rep the caller holds gets its own line.
  */
 export default async function DutiesPage() {
   const { t } = await getI18n();
@@ -39,26 +40,17 @@ async function DutiesContent() {
     );
   }
 
-  const { planTitle, publishedAt, ownDuties, areas } = overview;
+  const { planTitle, publishedAt, ownDuties, ownReps, areas } = overview;
 
   return (
     <div className="flex flex-col gap-4">
       {ownDuties.length === 0 ? (
         <p className="text-sm text-ink">{t("duties.my.noOwnDuty")}</p>
       ) : (
-        <p className="text-sm text-ink">
-          <span className="font-bold">{t("duties.my.ownLabel", { count: ownDuties.length })}</span>{" "}
-          {f.list(
-            ownDuties.map((duty) => (
-              <span key={duty.dutyTypeId}>
-                <a href={`#${dutyCardId(duty.dutyTypeId)}`} className="font-semibold text-pine-link hover:underline">
-                  {duty.dutyName}
-                </a>
-                {duty.partners.length > 0 && <> {t("duties.my.withPartners", { names: f.list(duty.partners) })}</>}
-              </span>
-            )),
-          )}
-        </p>
+        <OwnLine label={t("duties.my.ownLabel", { count: ownDuties.length })} duties={ownDuties} />
+      )}
+      {ownReps.length > 0 && (
+        <OwnLine label={t("duties.my.repLabel", { count: ownReps.length })} duties={ownReps} />
       )}
 
       {(planTitle || publishedAt) && (
@@ -70,9 +62,9 @@ async function DutiesContent() {
       )}
 
       {areas.map((area) => (
-        <section key={area.areaId} aria-labelledby={`duty-area-${area.areaId}`} className="flex flex-col gap-3">
-          <h2 id={`duty-area-${area.areaId}`} className="text-base font-bold text-ink-strong">
-            {area.areaName}
+        <section key={area.areaId ?? "reps"} aria-labelledby={`duty-area-${area.areaId ?? "reps"}`} className="flex flex-col gap-3">
+          <h2 id={`duty-area-${area.areaId ?? "reps"}`} className="text-base font-bold text-ink-strong">
+            {area.areaName ?? t("duties.reps.heading")}
           </h2>
           {area.duties.map((duty) => (
             <Card
@@ -105,6 +97,26 @@ async function DutiesContent() {
         </section>
       ))}
     </div>
+  );
+}
+
+/** A line atop the page naming the caller's own Duties (or Reps), each linking to its card. */
+async function OwnLine({ label, duties }: { label: string; duties: readonly OwnDuty[] }) {
+  const { t, f } = await getI18n();
+  return (
+    <p className="text-sm text-ink">
+      <span className="font-bold">{label}</span>{" "}
+      {f.list(
+        duties.map((duty) => (
+          <span key={duty.dutyTypeId}>
+            <a href={`#${dutyCardId(duty.dutyTypeId)}`} className="font-semibold text-pine-link hover:underline">
+              {duty.dutyName}
+            </a>
+            {duty.partners.length > 0 && <> {t("duties.my.withPartners", { names: f.list(duty.partners) })}</>}
+          </span>
+        )),
+      )}
+    </p>
   );
 }
 
