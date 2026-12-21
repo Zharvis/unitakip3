@@ -62,7 +62,8 @@ retire state and its own manual order among Reps, but no Duty area. Staff assign
 any Duty, and a Student may also hold ordinary Duties by hand. A Student holding a Rep counts as
 having a Duty, so fairness (per Duty or Fair-assign) skips them, and never hands a Rep out. A Rep
 has no **+** in Coverage, no column in the Fairness tally, and is never a gap: nobody holding it
-shows no Warn chip and adds nothing to the needs-attention count or the Duties badge.
+shows no Warn chip and adds nothing to the needs-attention count or the Duties badge. An inactive
+Student still holding a Rep is a gap like any inactive Student on the plan, and blocks publishing.
 
 Reps are recognisable on every published plan: every view by Duty (the Duties page, a Student
 account's Duties page, Print, staff Home) lists them under a **Reps** heading ("Başkanlar") after
