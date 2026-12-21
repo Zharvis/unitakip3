@@ -81,10 +81,7 @@ test("without a highlight there is nothing to clear", () => {
   expect(screen.queryByRole("button", { name: "Clear highlight" })).toBeNull();
 });
 
-test.each<{ name: string; disabledHint: string | null }>([
-  { name: "each Duty's + adds a Student to that Duty", disabledHint: null },
-  { name: "the + is disabled, with its hint, when it can't add anyone", disabledHint: "Every active student already has a duty." },
-])("$name", async ({ disabledHint }) => {
+function renderWithAddFair(disabledHint: string | null) {
   const onAdd = vi.fn();
   render(
     <CoveragePanel
@@ -94,17 +91,22 @@ test.each<{ name: string; disabledHint: string | null }>([
       addFair={{ onAdd, disabledHint }}
     />,
   );
-  const user = userEvent.setup();
-  const plus = screen.getByRole("button", { name: "Add a student fairly to Hallway" });
+  return { onAdd, user: userEvent.setup(), plus: screen.getByRole("button", { name: "Add a student fairly to Hallway" }) };
+}
+
+test("each Duty's + adds a Student to that Duty", async () => {
+  const { onAdd, user, plus } = renderWithAddFair(null);
   await user.click(plus);
-  if (disabledHint) {
-    expect(plus.getAttribute("aria-disabled")).toBe("true");
-    expect(onAdd).not.toHaveBeenCalled();
-    plus.focus();
-    expect((await screen.findByRole("tooltip")).textContent).toBe(disabledHint);
-  } else {
-    expect(onAdd).toHaveBeenCalledExactlyOnceWith(2);
-  }
+  expect(onAdd).toHaveBeenCalledExactlyOnceWith(2);
+});
+
+test("the + is disabled, with its hint, when it can't add anyone", async () => {
+  const { onAdd, user, plus } = renderWithAddFair("Every active student already has a duty.");
+  await user.click(plus);
+  expect(plus.getAttribute("aria-disabled")).toBe("true");
+  expect(onAdd).not.toHaveBeenCalled();
+  plus.focus();
+  expect((await screen.findByRole("tooltip")).textContent).toBe("Every active student already has a duty.");
 });
 
 test("Reps sit under their own heading with how many hold each, and get no +", () => {
