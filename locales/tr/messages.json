@@ -1398,7 +1398,7 @@
       "noPlan": "Şu anda aktif bir temizlik planı yok.",
       "noOwnDuty": "Bu planda size atanmış bir temizlik yok.",
       "ownLabel": "{count, plural, one {Temizliğiniz} other {Temizlikleriniz}}:",
-      "repLabel": "{count, plural, one {Başkanlığınız} other {Başkanlıklarınız}}:",
+      "repLabel": "{count, plural, one {Vazifeniz} other {Vazifeleriniz}}:",
       "withPartners": "({names} ile)",
       "nobodyAssigned": "Kimse atanmadı",
       "you": "Siz"

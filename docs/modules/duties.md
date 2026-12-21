@@ -68,7 +68,7 @@ Reps are recognisable on every published plan: every view by Duty (the Duties pa
 account's Duties page, Print, staff Home) lists them under a **Reps** heading ("Başkanlar") after
 the last Duty area, and views by Student (By student, the Plan matrix, the draft) show the Rep's
 code like any Duty code. A Student account's top line names its Rep on a line of its own ("Your
-rep role: <Rep>", "Başkanlığınız: <Rep>"), apart from "Your duty". Reps are copied with **From the
+rep role: <Rep>", "Vazifeniz: <Rep>"), apart from "Your duty". Reps are copied with **From the
 last plan** and notify Students on publish like any Duty.
 
 ### Duty plan
