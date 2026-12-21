@@ -3,9 +3,8 @@
 // Read-only list of a Group or Club's Archived plans (newest first), each expandable to its
 // read-only weekly timetable preview. Shared by the Group panel
 // (strictly read-only) and the plan editor (where follow-up tickets can pass per-archive actions).
-import { ChevronRight } from "lucide-react";
 import { Badge, Card } from "@/components/ui";
-import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { Collapsible, CollapsibleChevron, CollapsiblePanel, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { useI18n } from "@/lib/i18n/client";
 import { archiveLabel } from "@/modules/schedules/archive-name";
 import { WeekView } from "@/modules/schedules/components/weekly-plan";
@@ -37,10 +36,7 @@ export function ArchivedPlansCard({ archives, renderActions }: Props) {
             <li key={archive.id} className="py-3 first:pt-0 last:pb-0">
               <Collapsible>
                 <CollapsibleTrigger className="group flex w-full flex-wrap items-center gap-x-2.5 gap-y-1 py-1 text-start text-sm select-none">
-                  <ChevronRight
-                    aria-hidden
-                    className="size-4 shrink-0 text-mute transition-transform duration-200 group-data-open:rotate-90 rtl:rotate-180 rtl:group-data-open:rotate-90 motion-reduce:transition-none"
-                  />
+                  <CollapsibleChevron className="text-mute" />
                   <span className="font-semibold text-ink-strong">{label}</span>
                   <Badge>{t("groups.archives.entryCount", { count: archive.entry_count })}</Badge>
                   <span className="text-xs text-mute">

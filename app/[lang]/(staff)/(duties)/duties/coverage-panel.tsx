@@ -2,11 +2,11 @@
 
 import Link from "next/link";
 
-import { ArchiveRestore, ChevronRight, Plus, Settings, X } from "lucide-react";
+import { ArchiveRestore, Plus, Settings, X } from "lucide-react";
 import { ActionForm, SubmitButton } from "@/components/action-form";
 import { Badge, Empty, btn } from "@/components/ui";
 import { Button } from "@/components/ui/button";
-import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { Collapsible, CollapsibleChevron, CollapsiblePanel, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Toggle } from "@/components/ui/toggle";
 import { useI18n } from "@/lib/i18n/client";
 import { DutyCode } from "@/modules/duties/duty-code";
@@ -54,10 +54,7 @@ export function CoveragePanel({
   const retiredList = coverage.retired.length > 0 && (
     <Collapsible className="border-t border-line pt-2">
       <CollapsibleTrigger className="group flex w-full items-center gap-2 px-1 py-1 text-start text-xs font-bold text-mute select-none hover:text-ink">
-        <ChevronRight
-          aria-hidden
-          className="size-4 shrink-0 transition-transform duration-200 group-data-open:rotate-90 motion-reduce:transition-none rtl:rotate-180 rtl:group-data-open:rotate-90"
-        />
+        <CollapsibleChevron />
         <span>{t("duties.coverage.retiredHeading")}</span>
         <Badge>{f.number(coverage.retired.length)}</Badge>
       </CollapsibleTrigger>
@@ -118,9 +115,10 @@ export function CoveragePanel({
           disabled={disabled}
           focusableWhenDisabled
           onClick={() => addFair?.onAdd(dutyType.id)}
-          className="inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-mute hover:bg-surface-hover hover:text-ink aria-disabled:cursor-not-allowed aria-disabled:opacity-40 aria-disabled:hover:bg-transparent"
+          variant="ghostIcon"
+          className="size-8 shrink-0"
         >
-          <Plus className="size-4" aria-hidden />
+          <Plus aria-hidden />
         </Button>
       </Tip>
     );
