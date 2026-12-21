@@ -3,7 +3,7 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { Card, Empty, btn } from "@/components/ui";
 import type { StudentPanelProps } from "@/modules/registry";
-import { groupByDutyArea } from "../duty-order";
+import { dutyAreaHeading, dutyAreaKey, groupByDutyArea } from "../duty-order";
 import { forStudentPanel } from "../plans";
 
 /**
@@ -52,8 +52,8 @@ export async function StudentPanel({ supabase, i18n, student }: StudentPanelProp
       ) : (
         <div className="flex flex-col gap-4">
           {groups.map((group) => (
-            <section key={group.areaId} className="flex flex-col gap-1">
-              {showHeaders && <h3 className="text-xs font-bold text-mute">{group.areaName}</h3>}
+            <section key={dutyAreaKey(group)} className="flex flex-col gap-1">
+              {showHeaders && <h3 className="text-xs font-bold text-mute">{dutyAreaHeading(group, t)}</h3>}
               <ul className="flex flex-col divide-y divide-line text-sm">
                 {group.items.map((duty) => (
                   <li key={duty.id} className="py-2 first:pt-0 last:pb-0">

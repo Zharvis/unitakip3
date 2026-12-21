@@ -1398,6 +1398,7 @@
       "noPlan": "Derzeit gibt es keinen aktiven Dienstplan.",
       "noOwnDuty": "Du hast in diesem Plan keinen Dienst.",
       "ownLabel": "{count, plural, one {Dein Dienst} other {Deine Dienste}}:",
+      "repLabel": "{count, plural, one {Deine Sprecherrolle} other {Deine Sprecherrollen}}:",
       "withPartners": "(mit {names})",
       "nobodyAssigned": "Niemand eingeteilt",
       "you": "Du"
@@ -1479,7 +1480,13 @@
       "summary": "{covered} von {total, plural, one {# Dienst} other {# Diensten}} besetzt",
       "unassignedBadge": "{count} unbesetzt",
       "assignedCount": "{count, plural, =0 {0 besetzt} one {# Student} other {# Studenten}}",
-      "inactiveNote": "{count, plural, one {+ # inaktiv} other {+ # inaktiv}}"
+      "inactiveNote": "{count, plural, one {+ # inaktiv} other {+ # inaktiv}}",
+      "addFair": "{duty}: fair einen Studenten hinzufügen",
+      "addFairNoneLeft": "Alle aktiven Studenten haben bereits einen Dienst.",
+      "addFairWaitForSave": "Warte, bis deine Änderungen gespeichert sind.",
+      "retiredHeading": "Ausgemustert",
+      "retireType": "{name} ausmustern",
+      "restoreType": "{name} zurückholen"
     },
     "currentRound": {
       "dutyColumn": "Dienst",
@@ -1567,6 +1574,7 @@
       "fairAssignNone": "Alle aktiven Studenten haben in diesem Entwurf bereits einen Dienst.",
       "published": "{count, plural, =0 {Plan veröffentlicht · niemand benachrichtigt} one {Plan veröffentlicht · # Student benachrichtigt} other {Plan veröffentlicht · # Studenten benachrichtigt}}",
       "fairAssignUndone": "Faire Zuteilung rückgängig gemacht.",
+      "addFairDone": "{student} wurde {duty} zugeteilt.",
       "pickerFairnessColumn": "Dieser Zeitraum",
       "pickerDraftColumn": "Im Entwurf",
       "pickerProgress": "Student {index} von {total}",
@@ -1652,7 +1660,11 @@
       "retired": "Ausgemustert",
       "retire": "Ausmustern",
       "restore": "Zurückholen",
-      "delete": "Löschen"
+      "delete": "Löschen",
+      "kind": "Art",
+      "kindDuty": "Dienst",
+      "kindRep": "Sprecher",
+      "kindNote": "Ein Sprecher ist eine feste Verantwortung, etwa Etagensprecher. Faire Zuteilung überspringt Studenten, die einen haben. Die Art lässt sich später nicht ändern."
     },
     "errors": {
       "nameTaken": "Eine andere Dienstart hat bereits diesen Namen.",
@@ -1750,6 +1762,9 @@
       "title": "Dienstplan",
       "noActivePlan": "Kein aktiver Plan",
       "nobody": "Niemand eingeteilt"
+    },
+    "reps": {
+      "heading": "Sprecher"
     }
   },
   "studentHome": {

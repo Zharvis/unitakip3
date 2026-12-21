@@ -77,9 +77,9 @@ afterAll(async () => {
   }
 });
 
-async function newDutyType(name: string) {
+async function newDutyType(name: string, kind: catalog.DutyKind = "duty") {
   const code = uniqueDutyTypeCode();
-  const id = await catalog.addDutyType(admin, { name: uniqueName(name), code });
+  const id = await catalog.addDutyType(admin, { name: uniqueName(name), code, kind });
   madeDutyTypes.push(id);
   return id;
 }
@@ -1369,5 +1369,109 @@ describe("Duty plans DAL lifecycle", () => {
     const afterMany = await plans.draftPlan(staff1);
     expect(afterMany?.assignments.some((a) => a.studentId === benId)).toBe(false);
     expect(afterMany?.assignments).toEqual(expect.arrayContaining([{ dutyTypeId: kitchen, studentId: cyId }]));
+  });
+
+  test("fairAssignUnassignedDraftStudents counts Scheduled plans like the Fairness tally does", async () => {
+    const tea = await newDutyType("Tea sched");
+    const others = (await catalog.dutyTypes(staff1))
+      .filter((d) => d.retiredAt === null && d.id !== tea)
+      .map((d) => d.id);
+
+    // Nothing published: Ada held every active Duty but Tea, only in Scheduled plans.
+    for (const publishAt of ["2099-03-01T00:00:00Z", "2099-03-08T00:00:00Z"]) {
+      const p = await plans.createDutyPlanDraft(staff1);
+      madePlans.push(p);
+      await plans.setDraftStudentDuties(staff1, p, adaId, others);
+      await plans.schedulePlannedRound(staff1, { publishAt });
+    }
+
+    // Cy holds every other Duty by hand, so Tea is the emptiest and gets a slot.
+    const draftId = await plans.createDutyPlanDraft(staff1);
+    madePlans.push(draftId);
+    await plans.setDraftStudentDuties(staff1, draftId, cyId, others);
+    const added = await plans.fairAssignUnassignedDraftStudents(staff1, draftId, "last10");
+    expect(added).toContainEqual({ studentId: adaId, dutyTypeId: tea });
+  });
+
+  test("addFairStudentToDuty adds the fairest Student without a Duty, one per press, and Undo removes just that one", async () => {
+    const kitchen = await newDutyType("Kitchen plus");
+    const tea = await newDutyType("Tea plus");
+    const retired = await newDutyType("Retired plus");
+    await catalog.retireDutyType(admin, retired, true);
+    const rep = await newDutyType("Rep plus", "rep");
+
+    // Ada held Kitchen in the last published plan; Ben never did.
+    const r1 = await plans.createDutyPlanDraft(staff1);
+    madePlans.push(r1);
+    await plans.setDraftStudentDuties(staff1, r1, adaId, [kitchen]);
+    await plans.publishDutyPlanDraft(staff1);
+    const activeId = (await plans.activePlanMeta(staff1))!.id;
+
+    // Everyone else active in the Facility already has a Duty, so only Ada and Ben are candidates.
+    const draftId = await plans.createDutyPlanDraft(staff1);
+    madePlans.push(draftId);
+    const { students } = await plans.publishedRounds(staff1);
+    const others = students.filter((s) => s.isActive && s.id !== adaId && s.id !== benId);
+    await Promise.all(others.map((s) => plans.setDraftStudentDuties(staff1, draftId, s.id, [tea])));
+
+    expect((await failure(plans.addFairStudentToDuty(studentClient, draftId, kitchen, "last10"))).key).toBe(
+      "errors.forbidden",
+    );
+    expect((await failure(plans.addFairStudentToDuty(staff1, activeId, kitchen, "last10"))).key).toBe(
+      "duties.errors.noDraft",
+    );
+    expect((await failure(plans.addFairStudentToDuty(staff1, draftId, retired, "last10"))).key).toBe(
+      "duties.errors.cannotAssign",
+    );
+    expect((await failure(plans.addFairStudentToDuty(staff1, draftId, rep, "last10"))).key).toBe(
+      "duties.errors.cannotAssign",
+    );
+
+    const first = await plans.addFairStudentToDuty(staff2, draftId, kitchen, "last10");
+    expect(first).toEqual({ studentId: benId, dutyTypeId: kitchen });
+    const second = await plans.addFairStudentToDuty(staff1, draftId, kitchen, "last10");
+    expect(second).toEqual({ studentId: adaId, dutyTypeId: kitchen });
+    // Nobody left without a Duty.
+    expect(await plans.addFairStudentToDuty(staff1, draftId, kitchen, "last10")).toBeNull();
+
+    // Undo of the first press removes only Ben's Kitchen; Ada's later pick and a Tea given to Ben since stay.
+    await plans.setDraftStudentDuties(staff1, draftId, benId, [kitchen, tea]);
+    await plans.undoFairAssign(staff1, draftId, [first!]);
+    const after = await plans.draftPlan(staff1);
+    const mine = after?.assignments.filter((a) => a.studentId === adaId || a.studentId === benId);
+    expect(mine?.toSorted((a, b) => a.studentId - b.studentId)).toEqual(
+      [
+        { dutyTypeId: kitchen, studentId: adaId },
+        { dutyTypeId: tea, studentId: benId },
+      ].toSorted((a, b) => a.studentId - b.studentId),
+    );
+  });
+
+  test("two + presses on different Duty types at once never both give the same Student a Duty", async () => {
+    const kitchen = await newDutyType("Kitchen race");
+    const hall = await newDutyType("Hallway race");
+    const tea = await newDutyType("Tea race");
+
+    // Ben is the only active Student without a Duty, so both presses pick him.
+    const draftId = await plans.createDutyPlanDraft(staff1);
+    madePlans.push(draftId);
+    const { students } = await plans.publishedRounds(staff1);
+    const others = students.filter((s) => s.isActive && s.id !== benId);
+    await Promise.all(others.map((s) => plans.setDraftStudentDuties(staff1, draftId, s.id, [tea])));
+
+    const outcomes = await Promise.all(
+      [kitchen, hall].map((dutyTypeId, i) =>
+        plans
+          .addFairStudentToDuty(i === 0 ? staff1 : staff2, draftId, dutyTypeId, "last10")
+          .then((added) => (added ? "added" : "none"), (e: unknown) => (e instanceof UserError ? e.key : e)),
+      ),
+    );
+
+    expect(outcomes.filter((o) => o === "added")).toHaveLength(1);
+    expect(outcomes.filter((o) => o !== "added")).toEqual([
+      expect.stringMatching(/^(none|duties\.errors\.alreadyAssigned)$/),
+    ]);
+    const draft = await plans.draftPlan(staff1);
+    expect(draft?.assignments.filter((a) => a.studentId === benId)).toHaveLength(1);
   });
 });

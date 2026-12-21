@@ -2,6 +2,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, test, vi } from "vitest";
 import type { DutyType } from "@/modules/duties/duty-types-validation";
+import { asRep } from "@/modules/duties/test-fixtures";
 import { PlanReadout } from "./plan-readout";
 
 vi.mock("@/lib/i18n/client", async () => {
@@ -14,6 +15,7 @@ const KITCHEN: DutyType = {
   code: "KIT",
   name: "Kitchen",
   description: null,
+  kind: "duty",
   areaId: 1,
   areaName: "House",
   areaPosition: 0,
@@ -64,4 +66,21 @@ test("the arrow keys move between the two views", async () => {
   expect(screen.getByRole("tab", { name: "By student" }).getAttribute("aria-selected")).toBe("true");
   await user.keyboard("{ArrowLeft}");
   expect(screen.getByRole("tab", { name: "By duty" }).getAttribute("aria-selected")).toBe("true");
+});
+
+test("By duty shows Reps in their own section after the Duty areas", () => {
+  const rep = asRep({ ...KITCHEN, id: 2, code: "FR", name: "Floor rep" });
+  render(
+    <PlanReadout
+      dutyTypes={[rep, KITCHEN]}
+      assignments={[
+        { dutyTypeId: 1, studentId: 1 },
+        { dutyTypeId: 2, studentId: 2 },
+      ]}
+      students={[student(1, "Ada"), student(2, "Grace")]}
+      groups={[]}
+    />,
+  );
+  const headings = screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent);
+  expect(headings).toEqual(["House", "Reps"]);
 });

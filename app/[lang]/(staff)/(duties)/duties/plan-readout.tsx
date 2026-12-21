@@ -8,7 +8,7 @@ import { Tabs, TabsList, TabsPanel, TabsTab } from "@/components/ui/tabs";
 import type { GroupKind } from "@/lib/group-kind";
 import { useI18n } from "@/lib/i18n/client";
 import { DutyCode } from "@/modules/duties/duty-code";
-import { groupByDutyArea } from "@/modules/duties/duty-order";
+import { dutyAreaHeading, dutyAreaKey, groupByDutyArea } from "@/modules/duties/duty-order";
 import type { DutyType } from "@/modules/duties/duty-types-validation";
 import type { DutyAssignment, DutyPlanStudent } from "@/modules/duties/plans-model";
 import { projectRoundReadout } from "@/modules/duties/workspace-model";
@@ -117,8 +117,8 @@ export function PlanReadout({
         ) : groupedDutyRows.showHeaders ? (
           <div className="flex flex-col gap-4">
             {groupedDutyRows.groups.map((group) => (
-              <section key={group.areaId} className="flex flex-col gap-2">
-                <h2 className="px-1 text-xs font-bold text-mute">{group.areaName}</h2>
+              <section key={dutyAreaKey(group)} className="flex flex-col gap-2">
+                <h2 className="px-1 text-xs font-bold text-mute">{dutyAreaHeading(group, t)}</h2>
                 {renderDutyCards(group.items)}
               </section>
             ))}

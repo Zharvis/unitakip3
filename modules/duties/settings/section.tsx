@@ -24,7 +24,7 @@ import type { I18n } from "@/lib/i18n/core";
 import type { SettingsSectionProps } from "@/modules/registry";
 import { isFacilityAdminRole } from "@/lib/access";
 import { DutyCode } from "../duty-code";
-import { groupByDutyArea } from "../duty-order";
+import { dutyAreaKey, groupByDutyArea } from "../duty-order";
 import * as catalog from "../duty-types";
 import {
   addDutyArea,
@@ -55,6 +55,7 @@ export async function DutiesSettings({ supabase, i18n, viewer }: SettingsSection
   const defaultArea = areas.find((a) => a.isDefault) ?? areas[0];
   const dutyCountByArea = new Map<number, number>();
   for (const entry of types) {
+    if (entry.areaId === null) continue;
     dutyCountByArea.set(entry.areaId, (dutyCountByArea.get(entry.areaId) ?? 0) + 1);
   }
   const grouped = groupByDutyArea(types, (entry) => entry);
@@ -122,8 +123,12 @@ export async function DutiesSettings({ supabase, i18n, viewer }: SettingsSection
       <SettingsGroup id="types" title={t("duties.settings.types")} description={t("duties.settings.typesNote")}>
         {types.length === 0 && <SettingsEmpty>{t("duties.settings.noTypes")}</SettingsEmpty>}
         {grouped.groups.map((group) => (
-          <Fragment key={group.areaId}>
-            {areas.length > 1 && <SettingsSubheading>{group.areaName}</SettingsSubheading>}
+          <Fragment key={dutyAreaKey(group)}>
+            {group.areaId === null ? (
+              <SettingsSubheading>{t("duties.reps.heading")}</SettingsSubheading>
+            ) : (
+              areas.length > 1 && <SettingsSubheading>{group.areaName}</SettingsSubheading>
+            )}
             {group.items.map((entry, i) => {
               const retired = entry.retiredAt !== null;
               return (
@@ -133,7 +138,7 @@ export async function DutiesSettings({ supabase, i18n, viewer }: SettingsSection
                   editLabel={t("settings.editEntry", { name: entry.name })}
                   editor={adminOnly(
                     <>
-                      <DutyTypeForm entry={entry} areas={areas} defaultAreaId={defaultArea?.id ?? entry.areaId} />
+                      <DutyTypeForm entry={entry} areas={areas} />
                       <EditorActions>
                         <EditorMoveAction
                           action={moveDutyType}

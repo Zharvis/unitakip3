@@ -102,6 +102,31 @@ export async function fairAssignDraftUnassignedAction(
   };
 }
 
+/**
+ * Coverage's **+**: adds the fairest active Student without a Duty to `dutyTypeId` on the open
+ * draft, by the active Fairness window. Returns the assignment so the editor can name it in its
+ * toast and offer to undo it (`undoFairAssignAction` with that one pair); none when every active
+ * Student already has a Duty.
+ */
+export async function addFairStudentToDutyAction(
+  draftId: number,
+  dutyTypeId: number,
+  window: FairnessWindow,
+): Promise<ActionState & { added?: DutyAssignment }> {
+  let added: DutyAssignment | null = null;
+  const res = await runAction(async () => {
+    const { supabase } = await requireStaff();
+    if (!isFairnessWindow(window)) {
+      throw new UserError("errors.invalidSelection");
+    }
+    added = await plans.addFairStudentToDuty(supabase, idArg(draftId), idArg(dutyTypeId), window);
+    refresh();
+  });
+  if (res?.error) return res;
+  if (!added) return { ok: true, notice: { key: "duties.draft.fairAssignNone" } };
+  return { ok: true, added };
+}
+
 /** Undoes a fair-assign: removes from the open draft exactly the assignments it added. */
 export async function undoFairAssignAction(
   draftId: number,

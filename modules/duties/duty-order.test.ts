@@ -1,11 +1,13 @@
 import { describe, expect, test } from "vitest";
 import { compareDutyOrder, groupByDutyArea, sortByDutyOrder } from "./duty-order";
 import type { DutyType } from "./duty-types-validation";
+import { asRep } from "./test-fixtures";
 
 const dutyType = (overrides: Partial<DutyType> & { id: number }): DutyType => ({
   name: `Duty ${overrides.id}`,
   code: `D${overrides.id}`,
   description: null,
+  kind: "duty",
   areaId: 1,
   areaName: "General",
   areaPosition: 0,
@@ -60,6 +62,13 @@ describe("canonical Duty order", () => {
     expect(sortByDutyOrder([b, a])).toEqual([a, b]);
   });
 
+  test("puts Reps after every Duty area, in their own order", () => {
+    const rep = (id: number, position: number) => asRep(dutyType({ id, position }));
+    const lateArea = dutyType({ id: 1, areaId: 90, areaName: "Zebra", areaPosition: 99, position: 99 });
+
+    expect(ids(sortByDutyOrder([rep(4, 2), lateArea, rep(3, 1)]))).toEqual([1, 3, 4]);
+  });
+
   test("sorts wrapped items through an accessor without mutating the input", () => {
     const rows = [
       { dutyType: dutyType({ id: 3, areaId: 20, areaPosition: 2, position: 1 }) },
@@ -99,6 +108,18 @@ describe("groupByDutyArea", () => {
     ).toEqual([
       { areaName: "Kitchen", ids: [1, 2] },
       { areaName: "Hallway", ids: [4, 3] },
+    ]);
+  });
+
+  test("returns Reps as one final group with no Duty area", () => {
+    const rep = asRep(dutyType({ id: 5, position: 1 }));
+
+    const result = groupByDutyArea([rep, hallway(4, 1), kitchen(1, 1)], (item) => item);
+
+    expect(result.groups.map((g) => ({ areaId: g.areaId, ids: ids(g.items) }))).toEqual([
+      { areaId: 10, ids: [1] },
+      { areaId: 20, ids: [4] },
+      { areaId: null, ids: [5] },
     ]);
   });
 

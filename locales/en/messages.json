@@ -1398,6 +1398,7 @@
       "noPlan": "There's no active duty plan right now.",
       "noOwnDuty": "You have no duty in this plan.",
       "ownLabel": "{count, plural, one {Your duty} other {Your duties}}:",
+      "repLabel": "{count, plural, one {Your rep role} other {Your rep roles}}:",
       "withPartners": "(with {names})",
       "nobodyAssigned": "Nobody assigned",
       "you": "You"
@@ -1479,7 +1480,13 @@
       "summary": "{covered} of {total, plural, one {# duty} other {# duties}} covered",
       "unassignedBadge": "{count} unassigned",
       "assignedCount": "{count, plural, =0 {0 assigned} one {# student} other {# students}}",
-      "inactiveNote": "{count, plural, one {+ # inactive} other {+ # inactive}}"
+      "inactiveNote": "{count, plural, one {+ # inactive} other {+ # inactive}}",
+      "addFair": "Add a student fairly to {duty}",
+      "addFairNoneLeft": "Every active student already has a duty.",
+      "addFairWaitForSave": "Wait until your changes are saved.",
+      "retiredHeading": "Retired",
+      "retireType": "Retire {name}",
+      "restoreType": "Bring back {name}"
     },
     "currentRound": {
       "dutyColumn": "Duty",
@@ -1567,6 +1574,7 @@
       "fairAssignNone": "Every active student already has a duty in this draft.",
       "published": "{count, plural, =0 {Plan published · nobody notified} one {Plan published · # student notified} other {Plan published · # students notified}}",
       "fairAssignUndone": "Fair-assign undone.",
+      "addFairDone": "Added {student} to {duty}.",
       "pickerFairnessColumn": "This period",
       "pickerDraftColumn": "In draft",
       "pickerProgress": "Student {index} of {total}",
@@ -1652,7 +1660,11 @@
       "retired": "Retired",
       "retire": "Retire",
       "restore": "Bring back",
-      "delete": "Delete"
+      "delete": "Delete",
+      "kind": "Kind",
+      "kindDuty": "Duty",
+      "kindRep": "Rep",
+      "kindNote": "A rep is a standing responsibility, such as floor rep. Fair picks skip students who hold one. The kind can’t be changed later."
     },
     "errors": {
       "nameTaken": "Another duty type already has this name.",
@@ -1750,6 +1762,9 @@
       "title": "Duty plan",
       "noActivePlan": "No active plan",
       "nobody": "Nobody assigned"
+    },
+    "reps": {
+      "heading": "Reps"
     }
   },
   "studentHome": {

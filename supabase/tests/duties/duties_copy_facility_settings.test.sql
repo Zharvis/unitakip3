@@ -2,6 +2,7 @@
 -- 1. Privilege hygiene & parameter validation for duties_copy_facility_settings().
 -- 2. Copies all duty_areas in position order preserving is_default, name, position.
 -- 3. Copies active (retired_at is null) duty_types in position order mapped to newly created area_id.
+--    Active Reps (no Duty area) are copied too, keeping their kind and order.
 -- 4. Never copies retired duty_types, duty_plans, or duty_assignments.
 -- 5. Preserves protect_default_duty_area() in target and post-copy independence.
 
@@ -46,6 +47,9 @@ begin
   insert into public.duty_types (facility_id, area_id, name, code, description, position, retired_at)
   values (v_fac_src, v_area_kit_src, 'Old Chore', 'OLD', 'No longer used', 2, now())
   returning id into v_dt_retired;
+
+  insert into public.duty_types (facility_id, kind, name, code, description, position)
+  values (v_fac_src, 'rep', 'Floor rep', 'FR', 'Keeps the floor in order', 1);
 
   insert into public.duty_plans (facility_id, status, title)
   values (v_fac_src, 'draft', 'Week 1')
@@ -117,6 +121,16 @@ begin
       select 'Common Halls'::text, 'Vacuuming'::text,   'VAC'::text, 'Vacuum main corridor'::text, 1
     $$,
     'active duty_types copied mapped to newly created areas; retired excluded'
+  );
+
+  perform pg_temp.assert_rows(
+    format($$
+      select dt.kind, dt.name, dt.code, dt.description, dt.position, dt.area_id is null
+      from public.duty_types dt
+      where dt.facility_id = %s and dt.kind = 'rep'
+    $$, v_fac_dst),
+    $$ select 'rep'::text, 'Floor rep'::text, 'FR'::text, 'Keeps the floor in order'::text, 1, true $$,
+    'Reps copied with their kind and no Duty area'
   );
 
   -- Zero operational Duties data copied

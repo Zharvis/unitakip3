@@ -7,6 +7,7 @@ const type = (id: number, over: Partial<DutyType>): DutyType => ({
   name: `Duty ${id}`,
   code: `D${id}`,
   description: null,
+  kind: "duty",
   areaId: 1,
   areaName: "Kitchen",
   areaPosition: 1,

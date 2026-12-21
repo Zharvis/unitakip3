@@ -6,7 +6,8 @@ import type { DutyAssignment, DutyPlanStudent } from "./plans-model";
 
 export type BriefStudent = { id: number; name: string; isActive: boolean };
 export type BriefDuty = { dutyTypeId: number; name: string; students: BriefStudent[] };
-export type BriefArea = { areaId: number; areaName: string; duties: BriefDuty[] };
+/** `areaId` and `areaName` are null for the final group of Reps. */
+export type BriefArea = { areaId: number | null; areaName: string | null; duties: BriefDuty[] };
 
 export function dutyPlanBrief({
   dutyTypes,

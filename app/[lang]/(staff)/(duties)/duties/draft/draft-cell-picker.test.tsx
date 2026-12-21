@@ -17,6 +17,7 @@ const duty = (id: number, code: string, name: string, extra: Partial<DutyType> =
   code,
   name,
   description: null,
+  kind: "duty",
   areaId: 1,
   areaName: "House",
   areaPosition: 0,
@@ -42,6 +43,8 @@ const coverage = (dutyTypes: readonly DutyType[]): CoverageSummary => ({
   unassignedCount: 0,
   inactiveStudentCount: 0,
   gapCount: 0,
+  retired: [],
+  reps: [],
 });
 
 /** Whether the picker is a sheet (a phone) or a popover on its cell (a desktop). */

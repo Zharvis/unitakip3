@@ -17,6 +17,7 @@ const row = (dutyTypeId: number, assignees: unknown) => ({
   duty_type_id: dutyTypeId,
   duty_name: `Duty ${dutyTypeId}`,
   duty_description: null,
+  kind: "duty",
   area_id: 1,
   area_name: "General",
   plan_id: 1,
@@ -45,17 +46,19 @@ describe("dutyPlanOverview JSONB boundary sanitization", () => {
       planTitle: "Active Plan",
       publishedAt: "2026-12-01T10:00:00Z",
       ownDuties: [{ dutyTypeId: 3, dutyName: "Duty 3", partners: ["Ada Lovelace"] }],
+      ownReps: [],
       areas: [
         {
           areaId: 1,
           areaName: "General",
           duties: [
-            { dutyTypeId: 1, dutyName: "Duty 1", dutyDescription: null, assignees: [], isMine: false },
-            { dutyTypeId: 2, dutyName: "Duty 2", dutyDescription: null, assignees: [], isMine: false },
+            { dutyTypeId: 1, dutyName: "Duty 1", dutyDescription: null, kind: "duty", assignees: [], isMine: false },
+            { dutyTypeId: 2, dutyName: "Duty 2", dutyDescription: null, kind: "duty", assignees: [], isMine: false },
             {
               dutyTypeId: 3,
               dutyName: "Duty 3",
               dutyDescription: null,
+              kind: "duty",
               assignees: [
                 { name: "Ada Lovelace", isMe: false },
                 { name: "Ben Parker", isMe: true },

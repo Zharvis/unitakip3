@@ -1,6 +1,7 @@
 // Canonical Duty order (Ticket #159; see **Duty type** in docs/CONTEXT.md): Duty area order first, then Duty
-// type order within the area. Pure and client-safe. The SQL functions keep their own matching
-// ORDER BY (ar.position, ar.name, ar.id, dt.position, dt.name, dt.id); an integration test
+// type order within the area, then every Rep (no Duty area) in Rep order. Pure and client-safe. The SQL functions keep their own matching
+// ORDER BY (ar.position, ar.name, ar.id, dt.position, dt.name, dt.id), a left join to the area putting
+// Reps last (nulls last); an integration test
 // guards against drift.
 import type { DutyType } from "./duty-types-validation";
 
@@ -17,11 +18,18 @@ export type DutyAreaKey = Pick<DutyOrderKey, "areaId" | "areaName">;
 // by code unit. Positions rarely tie, so this only decides the edge cases.
 const compareText = new Intl.Collator("en-US").compare;
 
-/** Compares two Duty types by (area position, area name, area id, position, name, id). */
+/**
+ * Compares two Duty types by (area position, area name, area id, position, name, id), Reps (no
+ * Duty area) after every area.
+ */
 export function compareDutyOrder(a: DutyOrderKey, b: DutyOrderKey): number {
+  if (a.areaId === null || b.areaId === null) {
+    if (a.areaId !== b.areaId) return a.areaId === null ? 1 : -1;
+    return a.position - b.position || compareText(a.name, b.name) || a.id - b.id;
+  }
   return (
-    a.areaPosition - b.areaPosition ||
-    compareText(a.areaName, b.areaName) ||
+    (a.areaPosition ?? 0) - (b.areaPosition ?? 0) ||
+    compareText(a.areaName ?? "", b.areaName ?? "") ||
     a.areaId - b.areaId ||
     a.position - b.position ||
     compareText(a.name, b.name) ||
@@ -40,10 +48,21 @@ export function sortByDutyOrder<T>(
 }
 
 export type DutyAreaGroup<T> = {
-  areaId: number;
-  areaName: string;
+  /** Null for the final group of Reps. */
+  areaId: number | null;
+  areaName: string | null;
   items: readonly T[];
 };
+
+/** A Duty-area group's key, for React keys and element ids: its area id, or "reps" for the Reps. */
+export const dutyAreaKey = (group: Pick<DutyAreaKey, "areaId">): string =>
+  group.areaId === null ? "reps" : String(group.areaId);
+
+/** A Duty-area group's heading: its area's name, or the Reps heading for the Reps. */
+export const dutyAreaHeading = (
+  group: Pick<DutyAreaKey, "areaName">,
+  t: (key: "duties.reps.heading") => string,
+): string => group.areaName ?? t("duties.reps.heading");
 
 export type GroupedByDutyArea<T> = {
   groups: readonly DutyAreaGroup<T>[];
@@ -52,7 +71,8 @@ export type GroupedByDutyArea<T> = {
 };
 
 /**
- * Groups items by Duty area, omitting empty areas. Groups and items come out in canonical Duty
+ * Groups items by Duty area, omitting empty areas; Reps come out as one final group with a
+ * null area. Groups and items come out in canonical Duty
  * order whatever the input order. With `preserveInputOrder`, groups appear in first-seen order and
  * items keep the caller's order instead (so pre-ordered SQL rows or the Draft cell picker's search
  * ranking need only an area id and name). `showHeaders` is true only when 2+ Duty areas have items.
@@ -75,7 +95,7 @@ export function groupByDutyArea<T>(
   const ordered = options.preserveInputOrder
     ? items
     : sortByDutyOrder(items, getDutyType as (item: T) => DutyOrderKey);
-  const buckets = new Map<number, { areaId: number; areaName: string; items: T[] }>();
+  const buckets = new Map<number | null, { areaId: number | null; areaName: string | null; items: T[] }>();
   for (const item of ordered) {
     const { areaId, areaName } = getDutyType(item);
     let bucket = buckets.get(areaId);

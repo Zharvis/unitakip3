@@ -435,13 +435,14 @@ export type Database = {
       }
       duty_types: {
         Row: {
-          area_id: number
+          area_id: number | null
           code: string
           created_at: string
           created_by: string | null
           description: string | null
           facility_id: number
           id: number
+          kind: string
           name: string
           position: number
           retired_at: string | null
@@ -450,13 +451,14 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
-          area_id: number
+          area_id?: number | null
           code: string
           created_at?: string
           created_by?: string | null
           description?: string | null
           facility_id?: number
           id?: never
+          kind?: string
           name: string
           position?: number
           retired_at?: string | null
@@ -464,13 +466,14 @@ export type Database = {
           updated_by?: string | null
         }
         Update: {
-          area_id?: number
+          area_id?: number | null
           code?: string
           created_at?: string
           created_by?: string | null
           description?: string | null
           facility_id?: number
           id?: never
+          kind?: string
           name?: string
           position?: number
           retired_at?: string | null
@@ -2091,6 +2094,14 @@ export type Database = {
         }
         Returns: Json
       }
+      add_duty_fair_assignment: {
+        Args: {
+          p_draft_id: number
+          p_duty_type_id: number
+          p_student_id: number
+        }
+        Returns: undefined
+      }
       announcement_author_names: {
         Args: { p_announcement_ids: number[] }
         Returns: {
@@ -2274,6 +2285,7 @@ export type Database = {
           duty_description: string
           duty_name: string
           duty_type_id: number
+          kind: string
           plan_id: number
           plan_title: string
           published_at: string
@@ -2396,6 +2408,7 @@ export type Database = {
         Returns: {
           duty_name: string
           duty_type_id: number
+          kind: string
         }[]
       }
       my_rate_levels: {

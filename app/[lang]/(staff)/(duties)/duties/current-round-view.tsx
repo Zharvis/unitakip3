@@ -6,7 +6,7 @@ import { Badge, Card, Dot, Empty } from "@/components/ui";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsPanel, TabsTab } from "@/components/ui/tabs";
 import { useI18n } from "@/lib/i18n/client";
-import { groupByDutyArea } from "@/modules/duties/duty-order";
+import { dutyAreaHeading, dutyAreaKey, groupByDutyArea } from "@/modules/duties/duty-order";
 import { DutyCode } from "@/modules/duties/duty-code";
 import type { DutyType } from "@/modules/duties/duty-types-validation";
 import type { DutyAssignment, DutyPlanStudent } from "@/modules/duties/plans-model";
@@ -366,9 +366,9 @@ export function CurrentRoundView({
         ) : groupedDutyRows.showHeaders ? (
           <div className="flex flex-col gap-4">
             {groupedDutyRows.groups.map((group) => (
-              <section key={group.areaId} className="flex flex-col gap-2">
+              <section key={dutyAreaKey(group)} className="flex flex-col gap-2">
                 <h3 className="px-1 text-xs font-bold text-mute">
-                  {group.areaName}
+                  {dutyAreaHeading(group, t)}
                 </h3>
                 {renderDutyGrid(group.items)}
               </section>

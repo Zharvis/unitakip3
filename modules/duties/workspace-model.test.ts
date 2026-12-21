@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { DutyType } from "./duty-types-validation";
+import { asRep } from "./test-fixtures";
 import type {
   DraftRoundColumn,
   DutyPlanMeta,
@@ -42,12 +43,16 @@ const dutyType = (
   name,
   code,
   description: opts.description ?? null,
+  kind: "duty",
   areaId: opts.areaId ?? 1,
   areaName: opts.areaName ?? "General",
   areaPosition: opts.areaPosition ?? 0,
   position: opts.position ?? id,
   retiredAt: opts.retiredAt ?? null,
 });
+
+const repType = (id: number, code: string, name: string, position = id): DutyType =>
+  asRep(dutyType(id, code, name, { position }));
 
 const student = (
   id: number,
@@ -107,9 +112,82 @@ describe("buildCoverage", () => {
     expect(cov.inactiveStudentCount).toBe(1);
     expect(cov.gapCount).toBe(3); // 2 unassigned duties + 1 distinct inactive student
   });
+
+  it("lists retired Duty types in canonical order for the Retired section, outside every count", () => {
+    const types = [
+      dutyType(1, "KI", "Kitchen", { areaId: 1, areaName: "Kitchen", areaPosition: 1, position: 1 }),
+      dutyType(5, "WI", "Winter", { areaId: 2, areaName: "Hall", areaPosition: 2, position: 1, retiredAt: "2026-03-01T00:00:00Z" }),
+      dutyType(4, "SU", "Summer", { areaId: 1, areaName: "Kitchen", areaPosition: 1, position: 2, retiredAt: "2026-09-01T00:00:00Z" }),
+    ];
+
+    const cov = buildCoverage(types, [{ dutyTypeId: 4, studentId: 10 }], new Set([10]));
+
+    expect(cov.retired.map((d) => d.code)).toEqual(["SU", "WI"]);
+    expect(cov.rows.map((r) => r.dutyType.code)).toEqual(["KI"]);
+    expect(cov.totalDutyTypes).toBe(1);
+  });
+
+  it("keeps Reps out of every Duty count and lists them in Rep order with how many hold each", () => {
+    const types = [
+      repType(7, "CR", "Class rep", 2),
+      dutyType(1, "KI", "Kitchen"),
+      repType(6, "FR", "Floor rep", 1),
+    ];
+    const assignments = [
+      { dutyTypeId: 1, studentId: 10 },
+      { dutyTypeId: 7, studentId: 10 },
+      { dutyTypeId: 7, studentId: 11 },
+    ];
+
+    const cov = buildCoverage(types, assignments, new Set([10, 11]));
+
+    expect(cov.rows.map((r) => r.dutyType.code)).toEqual(["KI"]);
+    expect(cov.reps.map((r) => [r.dutyType.code, r.activeCount])).toEqual([
+      ["FR", 0],
+      ["CR", 2],
+    ]);
+    expect([cov.totalDutyTypes, cov.coveredCount, cov.unassignedCount, cov.gapCount]).toEqual([1, 1, 0, 0]);
+  });
 });
 
 describe("projectDutiesWorkspace", () => {
+  it("gives Reps no Fairness tally column and counts Rep holders as assigned, never as a gap", () => {
+    const ki = dutyType(1, "KI", "Kitchen");
+    const fr = repType(2, "FR", "Floor rep");
+    const ada = student(10, "Ada", "Alpha");
+    const ben = student(20, "Ben", "Beta");
+
+    const ws = projectDutiesWorkspace({
+      rounds: [
+        {
+          roundNumber: 1,
+          plan: planMeta(1, "active", "2026-10-01T10:00:00Z"),
+          assignments: [
+            { dutyTypeId: fr.id, studentId: ada.id },
+            { dutyTypeId: ki.id, studentId: ben.id },
+          ],
+        },
+      ],
+      draft: { plan: planMeta(2, "draft", null), assignments: [{ dutyTypeId: fr.id, studentId: ada.id }] },
+      dutyTypes: [fr, ki],
+      students: [ada, ben],
+      filter: emptyFilter,
+      roundWindow: "recent",
+      fairnessWindow: "last10",
+      fairnessSort: null,
+      locale: enLocale,
+    });
+
+    expect(ws.fairness.columns.map((c) => c.dutyType.code)).toEqual(["KI"]);
+    expect(ws.fairness.rows.map((r) => [r.student.firstName, r.total])).toEqual([
+      ["Ada", 0],
+      ["Ben", 1],
+    ]);
+    expect(ws.fairnessMap.get(ada.id)?.get(fr.id)).toBeUndefined();
+    expect(ws.publishSummary?.unassignedActiveStudentCount).toBe(1);
+    expect(ws.publishSummary?.unassignedDutyTypes.map((d) => d.code)).toEqual(["KI"]);
+  });
+
   it("flags an inactive Student who is only on a Planned round, so staff see the gap before it publishes", () => {
     const ki = dutyType(1, "KI", "Kitchen");
     const gone = student(20, "Gone", "Beta", { isActive: false });
@@ -561,9 +639,70 @@ describe("projectRoundReadout", () => {
     expect(readout.byStudent.totalEligibleCount).toBe(2);
     expect(readout.byStudent.rows.map((r) => r.student.firstName)).toEqual(["Old"]);
   });
+
+  it("shows a Rep's code next to its holder like a Duty code, and lists Reps after every Duty area", () => {
+    const fr = repType(5, "FR", "Floor rep", 1);
+    const readout = projectRoundReadout({
+      round: {
+        assignments: [
+          { dutyTypeId: fr.id, studentId: ada.id },
+          { dutyTypeId: st.id, studentId: ada.id },
+          { dutyTypeId: ab.id, studentId: ben.id },
+        ],
+      },
+      dutyTypes: [fr, st, ab],
+      students: [ben, ada],
+      filter: emptyFilter,
+      locale: enLocale,
+    });
+
+    expect(readout.byStudent.rows.map((r) => [r.student.firstName, r.duties.map((d) => d.code)])).toEqual([
+      ["Ada", ["ST", "FR"]],
+      ["Ben", ["AB"]],
+    ]);
+    expect(readout.byDuty.rows.map((r) => r.dutyType.code)).toEqual(["AB", "ST", "FR"]);
+  });
+
+  it("never shows an unheld Rep as Unassigned, nor lists it under unassigned only", () => {
+    const fr = repType(5, "FR", "Floor rep", 1);
+    const round = { assignments: [{ dutyTypeId: ab.id, studentId: ada.id }] };
+    const input = { round, dutyTypes: [fr, st, ab], students: [ada, ben], locale: enLocale };
+
+    const readout = projectRoundReadout({ ...input, filter: emptyFilter });
+    const filtered = projectRoundReadout({ ...input, filter: { ...emptyFilter, unassignedOnly: true } });
+
+    expect(readout.byDuty.rows.map((r) => [r.dutyType.code, r.isUnassigned])).toEqual([
+      ["AB", false],
+      ["ST", true],
+      ["FR", false],
+    ]);
+    expect([readout.byDuty.coveredCount, readout.byDuty.unassignedCount]).toEqual([1, 1]);
+    expect(filtered.byDuty.rows.map((r) => r.dutyType.code)).toEqual(["ST"]);
+  });
 });
 
 describe("buildDraftPickerOptions", () => {
+  it("offers Reps by hand after every Duty area, with their holders, never flagged unassigned", () => {
+    const types = [repType(6, "FR", "Floor rep"), repType(7, "CR", "Class rep"), dutyType(1, "KI", "Kitchen")];
+    const draft = [{ dutyTypeId: 7, studentId: 10 }];
+
+    const options = buildDraftPickerOptions({
+      dutyTypes: types,
+      coverage: buildCoverage(types, draft, new Set([10, 20])),
+      fairnessMap: new Map(),
+      studentId: 20,
+      currentDutyIds: [],
+      query: "",
+      locale: "en",
+    });
+
+    expect(options.map((o) => [o.dutyType.code, o.draftCount, o.isUnassigned])).toEqual([
+      ["KI", 0, true],
+      ["FR", 0, false],
+      ["CR", 1, false],
+    ]);
+  });
+
   it("ranks exact code, code prefix, and area/name matches while grouping contiguously by Duty area", () => {
     const duties = [
       dutyType(1, "S1", "Sink", { areaId: 10, areaName: "Kitchen", areaPosition: 1, position: 1 }),

@@ -40,13 +40,37 @@ One entry in the Facility's ordered chore catalog managed by Facility admins in 
 readable by all staff): a unique trimmed name (1–120 characters, case-insensitive trimmed
 uniqueness), a required unique short **code** (1–4 uppercase alphanumeric characters without spaces,
 case-insensitive uniqueness across active and retired Duty types, auto-suggested from the name on
-creation), optional plain-text instructions (up to 1,000 characters), a required **Duty area**
+creation), optional plain-text instructions (up to 1,000 characters), a required **Duty area** (a Rep has none)
 (defaulting to the default Duty area on creation, changeable during creation and afterwards,
 evaluated live across active, draft, and archived views), manual display order within its Duty area
 (canonical display order is Duty area order, then Duty type order within that area, owned in code by
 `modules/duties/duty-order.ts`), and retire/restore state. Deleting a Duty type is blocked once
 referenced by any active, draft, or archived plan. Retiring one removes its assignments from the
 active plan (notifying affected active Students) and from any open draft, while leaving archived plans intact.
+Retiring is also how a Duty type needed only at some times of the year is switched off and on:
+besides Administration, Facility admins can retire one from its Coverage row in the draft, and
+Coverage ends with a collapsed **Retired** list offering **Restore** (other staff see the list
+without the actions). A retired Duty type drops out of the Fairness tally; restoring it brings its
+history back.
+
+### Rep
+
+A Duty type created as a Rep ("Başkan"), for a Student's standing responsibility (such as floor
+rep, "Kat başkanı"), which frees them from ordinary Duties. Facility admins choose Duty or Rep when
+creating a Duty type, and it can't be switched afterwards. A Rep has a name, code, instructions,
+retire state and its own manual order among Reps, but no Duty area. Staff assign it by hand like
+any Duty, and a Student may also hold ordinary Duties by hand. A Student holding a Rep counts as
+having a Duty, so fairness (per Duty or Fair-assign) skips them, and never hands a Rep out. A Rep
+has no **+** in Coverage, no column in the Fairness tally, and is never a gap: nobody holding it
+shows no Warn chip and adds nothing to the needs-attention count or the Duties badge. An inactive
+Student still holding a Rep is a gap like any inactive Student on the plan, and blocks publishing.
+
+Reps are recognisable on every published plan: every view by Duty (the Duties page, a Student
+account's Duties page, Print, staff Home) lists them under a **Reps** heading ("Başkanlar") after
+the last Duty area, and views by Student (By student, the Plan matrix, the draft) show the Rep's
+code like any Duty code. A Student account's top line names its Rep on a line of its own ("Your
+rep role: <Rep>", "Vazifeniz: <Rep>"), apart from "Your duty". Reps are copied with **From the
+last plan** and notify Students on publish like any Duty.
 
 ### Duty plan
 
@@ -80,8 +104,23 @@ confirmation names the plan (`#N`) and warns that later plans will be renumbered
 
 Publishing (the draft, or a Scheduled plan's **Publish now**) lands on the Duties page with a
 toast: "Plan published · N students notified" (`?published=N`, dropped from the address at once).
-A fair-fill says how many Students it assigned, with an **Undo** that removes exactly the
-assignments it added (a Duty given to one of them since stays). The draft cell picker heads its
+**Fairness** decides who is next for a Duty type, in this order: the fewest times on that Duty
+type in the Fairness window (per Duty type, never the total); then the longest since they last
+held it, over all plans ("never" first, a Scheduled plan the most recent); then at random among
+Students still tied. It counts exactly what the Fairness tally shows: published plans in the
+window plus Scheduled plans. Only active Students with no Duty in the draft are ever picked, and
+retired Duty types and Reps are never handed out. Drafting offers two ways to use it:
+
+- **Per Duty**: each active Duty type's row in Coverage has a **+** that adds one Student to it,
+  the fairest by the order above; pressing again adds the next. It is disabled, with a hint, once
+  every active Student has a Duty and while cell edits are still saving.
+- **Fair-assign**: gives every active Student still without a Duty exactly one, filling the Duty
+  types with the fewest Students in the draft first (counting those already placed, by hand or per
+  Duty), then choosing who goes where by the order above, weighting repeats on the same Duty type
+  more than proportionally so nobody gets one three times while others never have.
+
+A fair-fill (either way) says whom or how many Students it assigned, with an **Undo** that removes
+exactly the assignments it added (a Duty given to one of them since stays). The draft cell picker heads its
 two numbers per Duty type: **This period** (the Student's count in the Fairness window) and **In
 draft** (how many Students hold it in the draft). On a phone the picker is a sheet that moves on: a tap assigns the Duty and the sheet goes to the next Student, saying which one of how many it is on (with steps back and ahead), until **Done**, its close button or a swipe closes it. The active plan's title and publish line show
 once, in the Duties page's header. Print gives one A4 sheet to hang on the wall, in the view on

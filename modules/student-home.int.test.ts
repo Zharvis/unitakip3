@@ -294,8 +294,8 @@ describe("a Student account's Duties on Home", () => {
 
     expect(await dutiesOn(ctx)).toEqual({
       duties: [
-        { dutyTypeId: kitchen.id, dutyName: kitchen.name },
-        { dutyTypeId: tea.id, dutyName: tea.name },
+        { dutyTypeId: kitchen.id, dutyName: kitchen.name, kind: "duty" },
+        { dutyTypeId: tea.id, dutyName: tea.name, kind: "duty" },
       ],
       empty: null,
     });
