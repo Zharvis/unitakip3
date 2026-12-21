@@ -95,6 +95,10 @@ export const isRep = (entry: Pick<DutyType, "kind">): boolean => entry.kind === 
 export const rotatingDutyTypes = (list: readonly DutyType[]): DutyType[] =>
   list.filter((entry) => entry.retiredAt === null && !isRep(entry));
 
+/** True when `dutyTypeId` names one of `list`'s rotating Duty types (an active Duty, not a Rep). */
+export const isRotatingDutyType = (list: readonly DutyType[], dutyTypeId: number): boolean =>
+  rotatingDutyTypes(list).some((d) => d.id === dutyTypeId);
+
 /** Normalises and validates a Duty area's name (1–120 trimmed characters). */
 export function validateDutyAreaInput(input: DutyAreaInput): ValidatedDutyAreaInput {
   const name = input.name.replace(/\r\n?/g, "\n").trim();
