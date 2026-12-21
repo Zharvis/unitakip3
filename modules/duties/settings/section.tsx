@@ -24,7 +24,7 @@ import type { I18n } from "@/lib/i18n/core";
 import type { SettingsSectionProps } from "@/modules/registry";
 import { isFacilityAdminRole } from "@/lib/access";
 import { DutyCode } from "../duty-code";
-import { groupByDutyArea } from "../duty-order";
+import { dutyAreaKey, groupByDutyArea } from "../duty-order";
 import * as catalog from "../duty-types";
 import {
   addDutyArea,
@@ -123,7 +123,7 @@ export async function DutiesSettings({ supabase, i18n, viewer }: SettingsSection
       <SettingsGroup id="types" title={t("duties.settings.types")} description={t("duties.settings.typesNote")}>
         {types.length === 0 && <SettingsEmpty>{t("duties.settings.noTypes")}</SettingsEmpty>}
         {grouped.groups.map((group) => (
-          <Fragment key={group.areaId ?? "reps"}>
+          <Fragment key={dutyAreaKey(group)}>
             {group.areaId === null ? (
               <SettingsSubheading>{t("duties.reps.heading")}</SettingsSubheading>
             ) : (
@@ -138,7 +138,7 @@ export async function DutiesSettings({ supabase, i18n, viewer }: SettingsSection
                   editLabel={t("settings.editEntry", { name: entry.name })}
                   editor={adminOnly(
                     <>
-                      <DutyTypeForm entry={entry} areas={areas} defaultAreaId={defaultArea?.id ?? entry.areaId ?? 0} />
+                      <DutyTypeForm entry={entry} areas={areas} />
                       <EditorActions>
                         <EditorMoveAction
                           action={moveDutyType}

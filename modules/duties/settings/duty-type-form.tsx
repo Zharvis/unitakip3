@@ -32,7 +32,8 @@ export function DutyTypeForm({
 }: {
   entry?: DutyType;
   areas: readonly DutyArea[];
-  defaultAreaId: number;
+  /** The Duty area preselected when adding; an existing Duty keeps its own. */
+  defaultAreaId?: number;
   existingCodes?: readonly string[];
 }) {
   const { t } = useI18n();
@@ -96,7 +97,7 @@ export function DutyTypeForm({
       {kind === "duty" && (
         <Field className="!min-w-40">
           <FieldLabel>{t("duties.settings.area")}</FieldLabel>
-          <Select name="areaId" items={areaItems} defaultValue={String(entry?.areaId ?? defaultAreaId)}>
+          <Select name="areaId" items={areaItems} defaultValue={String(entry?.areaId ?? defaultAreaId ?? "")}>
             <SelectTrigger />
             <SelectContent>
               {areaItems.map((area) => (
