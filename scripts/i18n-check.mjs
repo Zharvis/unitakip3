@@ -21,6 +21,7 @@ const TERMS = {
     { word: "kulüb", use: "Birim" },
     { word: "öğrenci", use: "talebe" },
     { word: "yayınla", use: "yayımla" },
+    { word: "özel görev", use: "başkan" },
     ...["sen", "seni", "sana", "senin", "sende", "senden"].map((word) => ({ word, whole: true, use: "the formal siz" })),
   ],
 };

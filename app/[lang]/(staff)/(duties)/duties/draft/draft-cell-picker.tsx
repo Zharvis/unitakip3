@@ -431,9 +431,11 @@ function PickerBody({
       )}
       <CommandList {...tipHandlers} className="flex min-h-0 flex-1 flex-col gap-0.5 pe-0.5">
         {groupedOptions.groups.map((group, groupIdx) => (
-          <CommandGroup key={group.areaId} className="flex flex-col gap-0.5">
+          <CommandGroup key={group.areaId ?? "reps"} className="flex flex-col gap-0.5">
             {groupedOptions.showHeaders && (
-              <CommandGroupLabel className={groupIdx === 0 ? "pt-0.5" : "pt-2"}>{group.areaName}</CommandGroupLabel>
+              <CommandGroupLabel className={groupIdx === 0 ? "pt-0.5" : "pt-2"}>
+                {group.areaName ?? t("duties.reps.heading")}
+              </CommandGroupLabel>
             )}
             {group.items.map((opt) => {
               const fairnessTitle = t("duties.draft.pickerFairnessTitle", {

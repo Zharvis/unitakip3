@@ -14,6 +14,7 @@ const KITCHEN: DutyType = {
   code: "KIT",
   name: "Kitchen",
   description: null,
+  kind: "duty",
   areaId: 1,
   areaName: "House",
   areaPosition: 0,

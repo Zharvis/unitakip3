@@ -6,7 +6,7 @@
 import { groupSections } from "@/lib/group-sections";
 import { zonedParts } from "@/lib/time";
 import { compareDutyOrder, groupByDutyArea, sortByDutyOrder } from "./duty-order";
-import { activeDutyTypes, type DutyType } from "./duty-types-validation";
+import { activeDutyTypes, isRep, rotatingDutyTypes, type DutyType } from "./duty-types-validation";
 import {
   formatRoundTitle,
   type DraftRoundColumn,
@@ -127,6 +127,8 @@ export type CoverageSummary = {
   gapCount: number;
   /** Retired Duty types in canonical order, for Coverage's Retired section (outside every count). */
   retired: readonly DutyType[];
+  /** Active Reps in Rep order with their holders: outside every count, never a gap. */
+  reps: readonly CoverageRow[];
 };
 
 export type FairnessHeatTier = "neutral" | 0 | 1 | 2 | 3 | 4;
@@ -169,8 +171,8 @@ export type FairnessRow = {
 };
 
 export type FairnessAreaGroup = {
-  areaId: number;
-  areaName: string;
+  areaId: number | null;
+  areaName: string | null;
   startIndex: number;
   colSpan: number;
 };
@@ -334,7 +336,7 @@ export type DraftPickerOption = {
   dutyType: DutyType;
   /** Live active-Student count assigned to this Duty type in the shared draft. */
   draftCount: number;
-  /** True when zero active Students are assigned (`draftCount === 0`). */
+  /** True when zero active Students are assigned (`draftCount === 0`); never for a Rep. */
   isUnassigned: boolean;
   /** This Student's live fairness count for this Duty type in the current Fairness window. */
   fairnessCount: number;
@@ -591,7 +593,9 @@ function summarizeDraftPublishInternal(
 /**
  * Computes the Coverage (`Verteilung`) summary across active (non-retired) Duty types in canonical
  * order, counting live active-Student assignees per Duty type plus distinct inactive Students on
- * active Duty types (`gapCount = unassignedCount + inactiveStudentCount`).
+ * active Duty types (`gapCount = unassignedCount + inactiveStudentCount`). Active Reps get rows of
+ * their own in `reps`: they count toward no total, covered or unassigned count, so an unheld Rep is
+ * never a gap (an inactive Student holding one still is, as it blocks publishing).
  *
  * Reused by the Duties workspace, Draft editor, and Duties' Home tile / guide badge (`hub-summary.ts`).
  */
@@ -619,14 +623,21 @@ export function buildCoverage(
   let coveredCount = 0;
   let unassignedCount = 0;
 
-  const rows: CoverageRow[] = activeTypes.map((dutyType) => {
+  const rows: CoverageRow[] = [];
+  const reps: CoverageRow[] = [];
+  for (const dutyType of activeTypes) {
     const activeCount = activeCounts.get(dutyType.id) ?? 0;
     const inactiveCount = inactiveCounts.get(dutyType.id) ?? 0;
     const isUnassigned = activeCount === 0;
+    const row = { dutyType, activeCount, inactiveCount, isUnassigned };
+    if (isRep(dutyType)) {
+      reps.push(row);
+      continue;
+    }
     if (isUnassigned) unassignedCount += 1;
     else coveredCount += 1;
-    return { dutyType, activeCount, inactiveCount, isUnassigned };
-  });
+    rows.push(row);
+  }
 
   const inactiveStudentCount = inactiveStudentIds.size;
   return {
@@ -637,12 +648,13 @@ export function buildCoverage(
     inactiveStudentCount,
     gapCount: unassignedCount + inactiveStudentCount,
     retired: sortByDutyOrder(dutyTypes.filter((d) => d.retiredAt !== null)),
+    reps,
   };
 }
 
 /**
  * Builds a `studentId -> dutyTypeId -> count` map over the selected published window plus optional
- * live open-draft assignments (active Duty types only). Reused by `projectDutiesWorkspace` and
+ * live open-draft assignments (active Duties only: Reps rotate nowhere). Reused by `projectDutiesWorkspace` and
  * `planFairDraftAssignments` so fairness badges, the heatmap, and fair-assign stay in exact sync.
  */
 export function buildStudentFairnessMap(input: {
@@ -653,7 +665,7 @@ export function buildStudentFairnessMap(input: {
   window: FairnessWindow;
 }): StudentFairnessMap {
   const { rounds, planned = [], draft = null, dutyTypes, window } = input;
-  const activeTypeIds = new Set(activeDutyTypes(dutyTypes).map((d) => d.id));
+  const activeTypeIds = new Set(rotatingDutyTypes(dutyTypes).map((d) => d.id));
   const selectedRounds = selectFairnessRounds(rounds, window);
 
   const countsByStudent = new Map<number, Map<number, number>>();
@@ -765,7 +777,8 @@ export function projectDutiesWorkspace(input: DutiesWorkspaceInput): DutiesWorks
   const compareNames = makeCompareNames(locale);
 
   const activeRound = rounds.find((r) => r.plan.status === "active") ?? null;
-  const activeTypes = sortByDutyOrder(activeDutyTypes(dutyTypes));
+  // Reps get no Fairness tally column and are never an unassigned Duty type on publish.
+  const rotatingTypes = sortByDutyOrder(rotatingDutyTypes(dutyTypes));
   const dutyById = new Map(dutyTypes.map((d) => [d.id, d]));
 
   // One eligible-Student pass shared by Round Matrix and Fairness Tally.
@@ -908,12 +921,12 @@ export function projectDutiesWorkspace(input: DutiesWorkspaceInput): DutiesWorks
     rounds,
     planned,
     draft,
-    dutyTypes: activeTypes,
+    dutyTypes: rotatingTypes,
     window: fairnessWindow,
   });
 
   const visibleActive = filtered.filter(({ student }) => student.isActive);
-  const fairnessColumns: FairnessColumn[] = activeTypes.map((dutyType) => {
+  const fairnessColumns: FairnessColumn[] = rotatingTypes.map((dutyType) => {
     if (visibleActive.length === 0) {
       return { dutyType, min: null, max: null };
     }
@@ -1015,7 +1028,7 @@ export function projectDutiesWorkspace(input: DutiesWorkspaceInput): DutiesWorks
   const publishSummary = draft
     ? summarizeDraftPublishInternal(
         dutyTypes,
-        activeTypes,
+        rotatingTypes,
         activeRound?.assignments ?? null,
         draft.assignments,
         students,
@@ -1259,7 +1272,7 @@ export function buildDraftPickerOptions(
 ): DraftPickerOption[] {
   const { dutyTypes, coverage, fairnessMap, studentId, currentDutyIds, query, locale } = input;
   const activeTypes = sortByDutyOrder(activeDutyTypes(dutyTypes));
-  const coverageById = new Map(coverage.rows.map((r) => [r.dutyType.id, r]));
+  const coverageById = new Map([...coverage.rows, ...coverage.reps].map((r) => [r.dutyType.id, r]));
   const selectedSet = new Set(currentDutyIds);
   const needle = query.trim().toLocaleLowerCase(locale);
 
@@ -1270,7 +1283,7 @@ export function buildDraftPickerOptions(
   for (const dutyType of activeTypes) {
     const codeLower = dutyType.code.toLocaleLowerCase(locale);
     const nameLower = dutyType.name.toLocaleLowerCase(locale);
-    const areaLower = dutyType.areaName.toLocaleLowerCase(locale);
+    const areaLower = (dutyType.areaName ?? "").toLocaleLowerCase(locale);
 
     let bucket: DraftPickerOption[] | null = null;
     if (needle.length === 0) {
@@ -1294,7 +1307,7 @@ export function buildDraftPickerOptions(
     bucket.push({
       dutyType,
       draftCount,
-      isUnassigned: draftCount === 0,
+      isUnassigned: draftCount === 0 && !isRep(dutyType),
       fairnessCount: fairnessCountFor(fairnessMap, studentId, dutyType.id),
       isSelected: selectedSet.has(dutyType.id),
     });

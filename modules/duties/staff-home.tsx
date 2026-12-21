@@ -44,7 +44,7 @@ function DutyPlanPartView({ data, ctx: { i18n } }: { data: DutyPlanPart; ctx: St
       ) : (
         <DutyAreas
           areas={data.areas}
-          labels={{ inactive: t("duties.badges.inactive"), nobody: t("duties.home.nobody") }}
+          labels={{ inactive: t("duties.badges.inactive"), nobody: t("duties.home.nobody"), reps: t("duties.reps.heading") }}
         />
       )}
     </SummaryCard>

@@ -8,7 +8,7 @@ import { cache } from "react";
 import { UserError, check, idArg, parsePublicId, throwFor } from "@/lib/action";
 import type { Supabase } from "@/lib/supabase";
 import { dutyTypes } from "./duty-types";
-import { activeDutyTypes, type DutyType } from "./duty-types-validation";
+import { rotatingDutyTypes, type DutyType } from "./duty-types-validation";
 import { pickFairStudentForDuty, planFairDraftAssignments, type FairAssignInput } from "./fair-assign";
 import { notifyChangedDutyStudents } from "./notifications";
 import {
@@ -859,7 +859,7 @@ export async function fairAssignUnassignedDraftStudents(
 
 /**
  * Coverage's **+**: adds the fairest active Student with no Duty in the open draft to the active
- * Duty type `dutyTypeId`, picked from current state by the same fairness order as Fair-assign.
+ * Duty type `dutyTypeId` (never a Rep), picked from current state by the same fairness order as Fair-assign.
  * Returns the assignment (for Undo through `undoFairAssign`), or null when every active Student
  * already has a Duty. A concurrent press that picked the same Student surfaces as
  * `duties.errors.alreadyAssigned`.
@@ -873,7 +873,7 @@ export async function addFairStudentToDuty(
   const validDraftId = idArg(draftId);
   const validDutyTypeId = idArg(dutyTypeId);
   const input = await fairnessInput(supabase, validDraftId, window);
-  if (!activeDutyTypes(input.dutyTypes).some((d) => d.id === validDutyTypeId)) {
+  if (!rotatingDutyTypes(input.dutyTypes).some((d) => d.id === validDutyTypeId)) {
     throw new UserError("duties.errors.cannotAssign");
   }
 

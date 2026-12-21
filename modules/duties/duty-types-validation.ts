@@ -25,17 +25,28 @@ export type ValidatedDutyAreaInput = {
   name: string;
 };
 
-/** One entry of the Duty types catalog. A retired one (`retiredAt` set) is kept for archives and History. */
+/**
+ * A Duty type's kind, fixed at creation: a rotating chore (`duty`) in a Duty area, or a Rep
+ * (`rep`, "Başkan"), a standing responsibility with no Duty area that fairness never hands out
+ * (ADR 0020).
+ */
+export type DutyKind = "duty" | "rep";
+
+/**
+ * One entry of the Duty types catalog. A retired one (`retiredAt` set) is kept for archives and
+ * History. A Rep (`kind: "rep"`) has no Duty area: its area fields are null.
+ */
 export type DutyType = {
   id: number;
   name: string;
   code: string;
   description: string | null;
-  areaId: number;
-  areaName: string;
+  kind: DutyKind;
+  areaId: number | null;
+  areaName: string | null;
   /** The Duty area's position, so any subset of Duty types sorts canonically (see duty-order.ts). */
-  areaPosition: number;
-  /** Position within the Duty area, not across the catalog. */
+  areaPosition: number | null;
+  /** Position within the Duty area (among Reps for a Rep), not across the catalog. */
   position: number;
   retiredAt: string | null;
 };
@@ -44,6 +55,9 @@ export type DutyTypeInput = {
   name: string;
   code: string;
   description?: string | null;
+  /** Only read when adding: the kind can't change afterwards. Defaults to `duty`. */
+  kind?: DutyKind;
+  /** Ignored for a Rep. */
   areaId?: number;
 };
 
@@ -70,6 +84,16 @@ export type DutyTypeAssignmentCounts = Record<number, { active: number; draft: n
 /** The Duty types active planning offers: non-retired entries, in display order. */
 export const activeDutyTypes = (list: readonly DutyType[]): DutyType[] =>
   list.filter((entry) => entry.retiredAt === null);
+
+/** True for a Rep, which rotates nowhere: no fairness, Fairness tally, **+** or gap. */
+export const isRep = (entry: Pick<DutyType, "kind">): boolean => entry.kind === "rep";
+
+/**
+ * The Duty types that rotate: active Duties, Reps left out. Fairness (per-Duty **+**, Fair-assign),
+ * the Fairness tally and Coverage's gap counts read only these.
+ */
+export const rotatingDutyTypes = (list: readonly DutyType[]): DutyType[] =>
+  list.filter((entry) => entry.retiredAt === null && !isRep(entry));
 
 /** Normalises and validates a Duty area's name (1–120 trimmed characters). */
 export function validateDutyAreaInput(input: DutyAreaInput): ValidatedDutyAreaInput {

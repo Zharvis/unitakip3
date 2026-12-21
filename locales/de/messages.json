@@ -1658,7 +1658,11 @@
       "retired": "Ausgemustert",
       "retire": "Ausmustern",
       "restore": "Zurückholen",
-      "delete": "Löschen"
+      "delete": "Löschen",
+      "kind": "Art",
+      "kindDuty": "Dienst",
+      "kindRep": "Sprecher",
+      "kindNote": "Ein Sprecher ist eine feste Verantwortung, etwa Etagensprecher. Faire Zuteilung überspringt Studenten, die einen haben. Die Art lässt sich später nicht ändern."
     },
     "errors": {
       "nameTaken": "Eine andere Dienstart hat bereits diesen Namen.",
@@ -1756,6 +1760,9 @@
       "title": "Dienstplan",
       "noActivePlan": "Kein aktiver Plan",
       "nobody": "Niemand eingeteilt"
+    },
+    "reps": {
+      "heading": "Sprecher"
     }
   },
   "studentHome": {

@@ -80,6 +80,7 @@ const duty = (id: number, code: string, name: string): DutyType => ({
   code,
   name,
   description: null,
+  kind: "duty",
   areaId: 1,
   areaName: "House",
   areaPosition: 0,

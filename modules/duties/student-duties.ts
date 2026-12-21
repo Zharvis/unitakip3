@@ -35,8 +35,9 @@ export type OverviewDuty = {
 };
 
 export type OverviewArea = {
-  areaId: number;
-  areaName: string;
+  /** Null for the final group of Reps. */
+  areaId: number | null;
+  areaName: string | null;
   duties: readonly OverviewDuty[];
 };
 
