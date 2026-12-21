@@ -315,7 +315,7 @@ export type RoundDutyRow = {
   assignees: readonly DutyPlanStudent[];
   activeAssigneeCount: number;
   inactiveAssigneeCount: number;
-  /** True when zero active Students are assigned to this Duty type in this round. */
+  /** True when zero active Students are assigned to this Duty type in this round (never for a Rep). */
   isUnassigned: boolean;
 };
 
@@ -323,6 +323,7 @@ export type RoundDutyReadout = {
   rows: readonly RoundDutyRow[];
   /** Total included Duty types before shared filters. */
   totalDutyCount: number;
+  /** Duty types with an active assignee; Reps count toward neither this nor `unassignedCount`. */
   coveredCount: number;
   unassignedCount: number;
 };
@@ -1194,9 +1195,11 @@ export function projectRoundReadout(input: RoundReadoutInput): RoundReadoutModel
     for (const s of rawAssignees) {
       if (s.isActive) totalActiveCount += 1;
     }
-    const isUnassigned = totalActiveCount === 0;
+    // A Rep nobody holds is never a gap, so it is never Unassigned.
+    const rep = isRep(dutyType);
+    const isUnassigned = !rep && totalActiveCount === 0;
     const isUnassignedInTarget = targetActiveCountsByDuty
-      ? !isRetired && (targetActiveCountsByDuty.get(dutyType.id) ?? 0) === 0
+      ? !rep && !isRetired && (targetActiveCountsByDuty.get(dutyType.id) ?? 0) === 0
       : isUnassigned;
 
     const visibleAssignees = (
@@ -1230,7 +1233,7 @@ export function projectRoundReadout(input: RoundReadoutInput): RoundReadoutModel
     }
 
     if (isUnassigned) dutyUnassignedCount += 1;
-    else dutyCoveredCount += 1;
+    else if (!rep) dutyCoveredCount += 1;
 
     dutyRows.push({
       dutyType,
