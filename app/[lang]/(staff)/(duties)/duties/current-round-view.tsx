@@ -366,9 +366,9 @@ export function CurrentRoundView({
         ) : groupedDutyRows.showHeaders ? (
           <div className="flex flex-col gap-4">
             {groupedDutyRows.groups.map((group) => (
-              <section key={group.areaId} className="flex flex-col gap-2">
+              <section key={group.areaId ?? "reps"} className="flex flex-col gap-2">
                 <h3 className="px-1 text-xs font-bold text-mute">
-                  {group.areaName}
+                  {group.areaName ?? t("duties.reps.heading")}
                 </h3>
                 {renderDutyGrid(group.items)}
               </section>

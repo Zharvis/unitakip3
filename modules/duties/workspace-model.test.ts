@@ -646,6 +646,29 @@ describe("projectRoundReadout", () => {
     expect(readout.byStudent.totalEligibleCount).toBe(2);
     expect(readout.byStudent.rows.map((r) => r.student.firstName)).toEqual(["Old"]);
   });
+
+  it("shows a Rep's code next to its holder like a Duty code, and lists Reps after every Duty area", () => {
+    const fr = repType(5, "FR", "Floor rep", 1);
+    const readout = projectRoundReadout({
+      round: {
+        assignments: [
+          { dutyTypeId: fr.id, studentId: ada.id },
+          { dutyTypeId: st.id, studentId: ada.id },
+          { dutyTypeId: ab.id, studentId: ben.id },
+        ],
+      },
+      dutyTypes: [fr, st, ab],
+      students: [ben, ada],
+      filter: emptyFilter,
+      locale: enLocale,
+    });
+
+    expect(readout.byStudent.rows.map((r) => [r.student.firstName, r.duties.map((d) => d.code)])).toEqual([
+      ["Ada", ["ST", "FR"]],
+      ["Ben", ["AB"]],
+    ]);
+    expect(readout.byDuty.rows.map((r) => r.dutyType.code)).toEqual(["AB", "ST", "FR"]);
+  });
 });
 
 describe("buildDraftPickerOptions", () => {

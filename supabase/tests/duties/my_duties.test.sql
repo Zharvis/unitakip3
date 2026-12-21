@@ -266,3 +266,40 @@ select pg_temp.assert_eq((select count(*) from public.duty_plan_overview()), 0::
 select pg_temp.act_as(:'admin1'::uuid);
 select pg_temp.assert_eq((select count(*) from public.my_duties()), 0::bigint, 'admin user receives zero rows from my_duties()');
 select pg_temp.assert_eq((select count(*) from public.duty_plan_overview()), 0::bigint, 'admin user receives zero rows from duty_plan_overview()');
+
+-- 10. Reps (#367): both RPCs return the kind; a Rep has no Duty area and comes after every Duty
+--     area whatever its position, and Student accounts still see only the same columns.
+select pg_temp.act_as_owner();
+select pg_temp.unique_name('Class rep') as rep_name \gset
+insert into public.duty_types (facility_id, name, code, kind, position)
+  values (pg_temp.default_facility_id(), :'rep_name', 'CR1', 'rep', 1);
+select pg_temp.remember('rep', (select max(id) from public.duty_types));
+
+select pg_temp.act_as(:'staff1'::uuid);
+select pg_temp.remember('plan3', public.create_duty_plan_draft(null, 'Spring Rota'));
+insert into public.duty_assignments (duty_plan_id, duty_type_id, student_id) values
+  (pg_temp.fx('plan3'), pg_temp.fx('rep'),     pg_temp.fx('ada')),
+  (pg_temp.fx('plan3'), pg_temp.fx('hallway'), pg_temp.fx('ada'));
+select public.publish_duty_plan_draft();
+
+select pg_temp.act_as(:'ada_user'::uuid);
+select pg_temp.assert_eq(
+  (select array_agg(format('%s:%s', duty_type_id, kind)) from public.my_duties()),
+  array[format('%s:duty', pg_temp.fx('hallway')), format('%s:rep', pg_temp.fx('rep'))],
+  'my_duties() returns the kind, the Rep after every Duty'
+);
+select pg_temp.assert_eq(
+  (select (array_agg(duty_type_id))[count(*)] from public.duty_plan_overview()),
+  pg_temp.fx('rep'),
+  'duty_plan_overview() puts the Rep after every Duty area'
+);
+select pg_temp.assert_eq(
+  (select count(*) from public.duty_plan_overview() where kind = 'duty'),
+  (select count(*) from public.duty_plan_overview() where area_id is not null),
+  'duty_plan_overview() returns every Duty with kind duty and its Duty area'
+);
+select pg_temp.assert_rows(
+  $$ select kind, area_id, area_name, assignees from public.duty_plan_overview() where duty_type_id = pg_temp.fx('rep') $$,
+  $$ values ('rep', null::bigint, null::text, '[{"first_name": "Ada", "last_name": "Lovelace", "is_me": true}]'::jsonb) $$,
+  'duty_plan_overview() returns the Rep with its kind, no Duty area, and its holders'
+);

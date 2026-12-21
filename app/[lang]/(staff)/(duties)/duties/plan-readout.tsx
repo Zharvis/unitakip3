@@ -117,8 +117,8 @@ export function PlanReadout({
         ) : groupedDutyRows.showHeaders ? (
           <div className="flex flex-col gap-4">
             {groupedDutyRows.groups.map((group) => (
-              <section key={group.areaId} className="flex flex-col gap-2">
-                <h2 className="px-1 text-xs font-bold text-mute">{group.areaName}</h2>
+              <section key={group.areaId ?? "reps"} className="flex flex-col gap-2">
+                <h2 className="px-1 text-xs font-bold text-mute">{group.areaName ?? t("duties.reps.heading")}</h2>
                 {renderDutyCards(group.items)}
               </section>
             ))}

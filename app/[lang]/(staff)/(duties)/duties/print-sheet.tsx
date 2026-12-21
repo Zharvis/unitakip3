@@ -65,10 +65,10 @@ export function PrintSheet({
           ) : (
             <div className="columns-2 gap-8">
               {areas.groups.map((group) => (
-                <section key={group.areaId} className="mb-3 break-inside-avoid">
+                <section key={group.areaId ?? "reps"} className="mb-3 break-inside-avoid">
                   {areas.showHeaders && (
                     <h2 className="mb-1 border-b border-line pb-0.5 text-[11pt] font-bold text-ink-strong">
-                      {group.areaName}
+                      {group.areaName ?? t("duties.reps.heading")}
                     </h2>
                   )}
                   <ul>

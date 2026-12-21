@@ -156,17 +156,17 @@ describe("myDuties server-only DAL", () => {
     await plans.setDraftStudentDuties(staff, plan1Id, eveId, [hallway]);
     await plans.publishDutyPlanDraft(staff);
 
-    // Home tile reads strictly dutyTypeId and dutyName (no partners or plan metadata).
+    // Home tile reads strictly dutyTypeId, dutyName and kind (no partners or plan metadata).
     const adaDuties = await myDuties(adaClient);
     expect(adaDuties).toEqual([
-      { dutyTypeId: kitchen, dutyName: kitchenName },
-      { dutyTypeId: tea, dutyName: teaName },
+      { dutyTypeId: kitchen, dutyName: kitchenName, kind: "duty" },
+      { dutyTypeId: tea, dutyName: teaName, kind: "duty" },
     ]);
     for (const d of adaDuties) {
-      expect(Object.keys(d).sort()).toEqual(["dutyName", "dutyTypeId"]);
+      expect(Object.keys(d).sort()).toEqual(["dutyName", "dutyTypeId", "kind"]);
     }
 
-    expect(await myDuties(eveClient)).toEqual([{ dutyTypeId: hallway, dutyName: hallwayName }]);
+    expect(await myDuties(eveClient)).toEqual([{ dutyTypeId: hallway, dutyName: hallwayName, kind: "duty" }]);
 
     // Deactivating Dana empties Dana's own myDuties().
     await fx.db.from("students").update({ is_active: false }).eq("id", dana.id);
@@ -178,7 +178,7 @@ describe("myDuties server-only DAL", () => {
     await plans.setDraftStudentDuties(staff, plan2Id, adaId, [hallway]);
     await plans.publishDutyPlanDraft(staff);
 
-    expect(await myDuties(adaClient)).toEqual([{ dutyTypeId: hallway, dutyName: hallwayName }]);
+    expect(await myDuties(adaClient)).toEqual([{ dutyTypeId: hallway, dutyName: hallwayName, kind: "duty" }]);
     expect(await myDuties(eveClient)).toEqual([]);
   });
 
@@ -317,7 +317,7 @@ describe("dutyPlanOverview server-only DAL", () => {
     await plans.publishDutyPlanDraft(staff);
 
     const afterPlan2 = await dutyPlanOverview(adaClient, i18nEn);
-    expect(afterPlan2).toMatchObject({ planTitle: "Winter Plan", ownDuties: [] });
+    expect(afterPlan2).toMatchObject({ planTitle: "Winter Plan", ownDuties: [], ownReps: [] });
     expect(dutiesOf(afterPlan2, [kitchen])[0]).toMatchObject({ assignees: [], isMine: false });
   });
 
@@ -384,6 +384,35 @@ describe("dutyPlanOverview server-only DAL", () => {
     const areaIds = overview!.areas.map((a) => a.areaId);
     expect(new Set(areaIds).size).toBe(areaIds.length);
     expect(overview!.areas.find((a) => a.areaId === late)!.duties.map((d) => d.dutyTypeId)).toEqual([late1, late2]);
+  });
+
+  test("lists Reps last as their own group with no Duty area, and names the caller's Rep apart from its Duties", async () => {
+    const kitchen = await newDutyType("Kitchen");
+    const repId = await catalog.addDutyType(admin, { name: uniqueName("Class rep"), code: uniqueDutyTypeCode(), kind: "rep" });
+    madeDutyTypes.push(repId);
+
+    const planId = await plans.createDutyPlanDraft(staff, { title: "Rep Plan" });
+    madePlans.push(planId);
+    await plans.setDraftStudentDuties(staff, planId, adaId, [repId, kitchen]);
+    await plans.setDraftStudentDuties(staff, planId, ben.id, [repId]);
+    await plans.publishDutyPlanDraft(staff);
+
+    const overview = await dutyPlanOverview(adaClient, i18nEn);
+    const last = overview!.areas.at(-1)!;
+    expect(last).toMatchObject({ areaId: null, areaName: null });
+    expect(last.duties.map((d) => d.dutyTypeId)).toContain(repId);
+    expect(overview!.areas.filter((a) => a.areaId === null)).toHaveLength(1);
+
+    const repName = dutiesOf(overview, [repId])[0].dutyName;
+    expect(overview!.ownReps).toEqual([
+      { dutyTypeId: repId, dutyName: repName, partners: [`${ben.first_name} ${ben.last_name}`] },
+    ]);
+    expect(overview!.ownDuties.map((d) => d.dutyTypeId)).toEqual([kitchen]);
+
+    expect(await myDuties(adaClient)).toEqual([
+      { dutyTypeId: kitchen, dutyName: dutiesOf(overview, [kitchen])[0].dutyName, kind: "duty" },
+      { dutyTypeId: repId, dutyName: repName, kind: "rep" },
+    ]);
   });
 
   test("returns null for staff, admin and pending callers", async () => {

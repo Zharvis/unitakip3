@@ -66,3 +66,20 @@ test("the arrow keys move between the two views", async () => {
   await user.keyboard("{ArrowLeft}");
   expect(screen.getByRole("tab", { name: "By duty" }).getAttribute("aria-selected")).toBe("true");
 });
+
+test("By duty shows Reps in their own section after the Duty areas", () => {
+  const rep: DutyType = { ...KITCHEN, id: 2, code: "FR", name: "Floor rep", kind: "rep", areaId: null, areaName: null, areaPosition: null };
+  render(
+    <PlanReadout
+      dutyTypes={[rep, KITCHEN]}
+      assignments={[
+        { dutyTypeId: 1, studentId: 1 },
+        { dutyTypeId: 2, studentId: 2 },
+      ]}
+      students={[student(1, "Ada"), student(2, "Grace")]}
+      groups={[]}
+    />,
+  );
+  const headings = screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent);
+  expect(headings).toEqual(["House", "Reps"]);
+});

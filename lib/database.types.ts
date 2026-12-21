@@ -2277,6 +2277,7 @@ export type Database = {
           duty_description: string
           duty_name: string
           duty_type_id: number
+          kind: string
           plan_id: number
           plan_title: string
           published_at: string
@@ -2399,6 +2400,7 @@ export type Database = {
         Returns: {
           duty_name: string
           duty_type_id: number
+          kind: string
         }[]
       }
       my_rate_levels: {

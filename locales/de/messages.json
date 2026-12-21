@@ -1398,6 +1398,7 @@
       "noPlan": "Derzeit gibt es keinen aktiven Dienstplan.",
       "noOwnDuty": "Du hast in diesem Plan keinen Dienst.",
       "ownLabel": "{count, plural, one {Dein Dienst} other {Deine Dienste}}:",
+      "repLabel": "{count, plural, one {Deine Sprecherrolle} other {Deine Sprecherrollen}}:",
       "withPartners": "(mit {names})",
       "nobodyAssigned": "Niemand eingeteilt",
       "you": "Du"

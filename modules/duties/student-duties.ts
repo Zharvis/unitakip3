@@ -12,11 +12,13 @@ import { check } from "@/lib/action";
 import type { I18n } from "@/lib/i18n/core";
 import type { Supabase } from "@/lib/supabase";
 import { groupByDutyArea } from "./duty-order";
+import type { DutyKind } from "./duty-types-validation";
 
 /** One of the caller's own active Duties, for the Student Home tile. */
 export type MyDuty = {
   dutyTypeId: number;
   dutyName: string;
+  kind: DutyKind;
 };
 
 /** One formatted active Student assigned to a Duty on `/me/duties`. */
@@ -30,6 +32,7 @@ export type OverviewDuty = {
   dutyTypeId: number;
   dutyName: string;
   dutyDescription: string | null;
+  kind: DutyKind;
   assignees: readonly OverviewAssignee[];
   isMine: boolean;
 };
@@ -41,7 +44,7 @@ export type OverviewArea = {
   duties: readonly OverviewDuty[];
 };
 
-/** One of the caller's own Duties for the line atop `/me/duties`, with the others on it. */
+/** One of the caller's own Duties (or Reps) for the lines atop `/me/duties`, with the others on it. */
 export type OwnDuty = {
   dutyTypeId: number;
   dutyName: string;
@@ -52,8 +55,10 @@ export type OwnDuty = {
 export type DutyPlanOverview = {
   planTitle: string | null;
   publishedAt: string | null;
-  /** The caller's Duties in canonical order; empty when they hold none. */
+  /** The caller's Duties in canonical order, Reps excluded; empty when they hold none. */
   ownDuties: readonly OwnDuty[];
+  /** The caller's Reps in Rep order, for their own line; empty when they hold none. */
+  ownReps: readonly OwnDuty[];
   areas: readonly OverviewArea[];
 };
 
@@ -93,6 +98,9 @@ function formatAssignees(
     .toSorted((a, b) => f.compare(a.name, b.name));
 }
 
+/** The database's `kind` text as a Duty kind (anything but `rep` reads as a Duty). */
+const toKind = (kind: string): DutyKind => (kind === "rep" ? "rep" : "duty");
+
 /**
  * The signed-in active Student account's active Duties in canonical Duty order, or an empty array
  * when no active Duty plan exists, the Student has no Duties, or the caller is not a linked active
@@ -103,6 +111,7 @@ export async function myDuties(supabase: Supabase): Promise<MyDuty[]> {
   return (data ?? []).map((row) => ({
     dutyTypeId: Number(row.duty_type_id),
     dutyName: row.duty_name,
+    kind: toKind(row.kind),
   }));
 }
 
@@ -120,7 +129,7 @@ export async function dutyPlanOverview(
 
   const { groups } = groupByDutyArea(
     rows,
-    (row) => ({ areaId: Number(row.area_id), areaName: row.area_name }),
+    (row) => ({ areaId: row.area_id === null ? null : Number(row.area_id), areaName: row.area_name }),
     { preserveInputOrder: true },
   );
 
@@ -133,24 +142,25 @@ export async function dutyPlanOverview(
         dutyTypeId: Number(row.duty_type_id),
         dutyName: row.duty_name,
         dutyDescription: row.duty_description ?? null,
+        kind: toKind(row.kind),
         assignees,
         isMine: assignees.some((a) => a.isMe),
       };
     }),
   }));
 
+  const own = areas.flatMap((area) => area.duties.filter((duty) => duty.isMine));
+  const toOwn = (duty: OverviewDuty): OwnDuty => ({
+    dutyTypeId: duty.dutyTypeId,
+    dutyName: duty.dutyName,
+    partners: duty.assignees.filter((a) => !a.isMe).map((a) => a.name),
+  });
+
   return {
     planTitle: rows[0].plan_title ?? null,
     publishedAt: rows[0].published_at ?? null,
-    ownDuties: areas.flatMap((area) =>
-      area.duties
-        .filter((duty) => duty.isMine)
-        .map((duty) => ({
-          dutyTypeId: duty.dutyTypeId,
-          dutyName: duty.dutyName,
-          partners: duty.assignees.filter((a) => !a.isMe).map((a) => a.name),
-        })),
-    ),
+    ownDuties: own.filter((duty) => duty.kind === "duty").map(toOwn),
+    ownReps: own.filter((duty) => duty.kind === "rep").map(toOwn),
     areas,
   };
 }
