@@ -16,6 +16,7 @@ const calls = vi.hoisted(() => ({
   forms: [] as { action: string; form: Record<string, FormDataEntryValue> }[],
   duties: [] as unknown[][],
   undone: [] as unknown[][],
+  plus: [] as unknown[][],
   /** While set, a cell's save waits for it: the edit stays pending. */
   hold: null as Promise<void> | null,
   /** While set, a cell's save gets no answer, as offline. */
@@ -38,6 +39,10 @@ vi.mock("../actions", () => {
         { studentId: 2, dutyTypeId: 2 },
       ],
     }),
+    addFairStudentToDutyAction: async (...args: unknown[]) => {
+      calls.plus.push(args);
+      return { ok: true, added: { studentId: 2, dutyTypeId: args[1] } };
+    },
     undoFairAssignAction: async (...args: unknown[]) => {
       calls.undone.push(args);
       return { ok: true, notice: { key: "duties.draft.fairAssignUndone" } };
@@ -58,6 +63,7 @@ beforeEach(() => {
   calls.forms.length = 0;
   calls.duties.length = 0;
   calls.undone.length = 0;
+  calls.plus.length = 0;
   calls.hold = null;
   calls.offline = false;
   // A desktop: the picker is a popover on its cell, Coverage a sidebar.
@@ -93,12 +99,12 @@ const DRAFT: DutyPlanMeta = {
 };
 const student = (id: number, firstName: string) => ({ id, firstName, lastName: "Lovelace", isActive: true, groupIds: [] });
 
-function setup() {
+function setup(draftAssignments: { studentId: number; dutyTypeId: number }[] = []) {
   render(
     <PageActionsProvider>
       <DraftEditor
         draft={DRAFT}
-        draftAssignments={[]}
+        draftAssignments={draftAssignments}
         rounds={[]}
         planned={[]}
         upcomingCycles={[]}
@@ -222,6 +228,23 @@ test("fair-assign says what it did and undoes exactly that in one step", async (
     ]),
   );
   await screen.findByText("Fair-assign undone.");
+});
+
+test("a Duty's + adds the fairest Student, names them in the toast, and Undo takes back just that one", async () => {
+  const user = setup();
+  await user.click(screen.getByRole("button", { name: "Add a student fairly to Kitchen" }));
+  await waitFor(() => expect(calls.plus).toEqual([[77, 1, "last10"]]));
+  await screen.findByText("Added Grace Lovelace to Kitchen.");
+  await user.click(await screen.findByRole("button", { name: "Undo" }));
+  await waitFor(() => expect(calls.undone).toEqual([[77, [{ studentId: 2, dutyTypeId: 1 }]]]));
+});
+
+test("the + is disabled once every active Student has a Duty", () => {
+  setup([
+    { studentId: 1, dutyTypeId: 1 },
+    { studentId: 2, dutyTypeId: 2 },
+  ]);
+  expect(screen.getByRole("button", { name: "Add a student fairly to Kitchen" }).getAttribute("aria-disabled")).toBe("true");
 });
 
 test("on a phone a handful of page actions, each a verb; the title edits from the title itself", async () => {

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Settings, X } from "lucide-react";
+import { Plus, Settings, X } from "lucide-react";
 import { Badge, Empty, btn } from "@/components/ui";
 import { Button } from "@/components/ui/button";
 import { Toggle } from "@/components/ui/toggle";
@@ -18,7 +18,8 @@ import { DUTY_TYPES_HREF } from "@/modules/duties/links";
  * Clicking any Duty row toggles cross-highlighting across the Round Matrix.
  *
  * Rendered inside `DutiesDrawer` on `/duties` (#149) and reused inline beside the matrix on
- * `/duties/draft` (#152).
+ * `/duties/draft` (#152). With `addFair` (the draft) each row has a **+** that adds the fairest
+ * Student to that Duty; `disabledHint` disables it and says why.
  */
 export function CoveragePanel({
   coverage,
@@ -27,6 +28,7 @@ export function CoveragePanel({
   onClearHighlight,
   compact = false,
   showSettingsLink = true,
+  addFair,
 }: {
   coverage: CoverageSummary;
   highlightedDutyTypeId: number | null;
@@ -34,6 +36,7 @@ export function CoveragePanel({
   onClearHighlight?: () => void;
   compact?: boolean;
   showSettingsLink?: boolean;
+  addFair?: { onAdd: (dutyTypeId: number) => void; disabled?: boolean; disabledHint: string | null };
 }) {
   const { t, f } = useI18n();
 
@@ -60,16 +63,35 @@ export function CoveragePanel({
 
   const grouped = groupByDutyArea(coverage.rows, (row) => row.dutyType);
 
+  const renderAddFair = (dutyType: CoverageSummary["rows"][number]["dutyType"]) => {
+    const label = t("duties.coverage.addFair", { duty: dutyType.name });
+    const hint = addFair?.disabledHint ?? null;
+    const disabled = hint !== null || addFair?.disabled === true;
+    return (
+      <Tip label={hint ?? label} describe={hint !== null}>
+        <Button
+          aria-label={label}
+          disabled={disabled}
+          focusableWhenDisabled
+          onClick={() => addFair?.onAdd(dutyType.id)}
+          className="inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-mute hover:bg-surface-hover hover:text-ink aria-disabled:cursor-not-allowed aria-disabled:opacity-40 aria-disabled:hover:bg-transparent"
+        >
+          <Plus className="size-4" aria-hidden />
+        </Button>
+      </Tip>
+    );
+  };
+
   const renderRows = (rows: typeof coverage.rows) => (
     <ul className="flex flex-col divide-y divide-line">
       {rows.map((row) => {
         const isHighlighted = highlightedDutyTypeId === row.dutyType.id;
         return (
-          <li key={row.dutyType.id} className="py-1 first:pt-0 last:pb-0">
+          <li key={row.dutyType.id} className="flex items-center gap-1 py-1 first:pt-0 last:pb-0">
             <Toggle
               pressed={isHighlighted}
               onPressedChange={() => onToggleHighlight(row.dutyType.id)}
-              className={`flex w-full items-center gap-2.5 rounded-xl px-2.5 ${
+              className={`flex min-w-0 flex-1 items-center gap-2.5 rounded-xl px-2.5 ${
                 compact ? "py-1.5" : "py-2"
               } text-start transition-colors ${
                 isHighlighted
@@ -110,6 +132,7 @@ export function CoveragePanel({
                 </span>
               </span>
             </Toggle>
+            {addFair && renderAddFair(row.dutyType)}
           </li>
         );
       })}

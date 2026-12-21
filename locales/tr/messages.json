@@ -1479,7 +1479,9 @@
       "summary": "{covered}/{total} temizlik atanmış",
       "unassignedBadge": "{count} atanmamış",
       "assignedCount": "{count, plural, =0 {0 atanmış} one {# talebe} other {# talebe}}",
-      "inactiveNote": "{count, plural, one {+ # pasif} other {+ # pasif}}"
+      "inactiveNote": "{count, plural, one {+ # pasif} other {+ # pasif}}",
+      "addFair": "{duty} için adil bir talebe ekle",
+      "addFairNoneLeft": "Tüm aktif talebelerin zaten bir temizliği var."
     },
     "currentRound": {
       "dutyColumn": "Temizlik",
@@ -1567,6 +1569,7 @@
       "fairAssignNone": "Bu taslakta tüm aktif talebelerin zaten bir temizliği var.",
       "published": "{count, plural, =0 {Plan yayımlandı · kimseye bildirim gönderilmedi} other {Plan yayımlandı · # talebeye bildirim gönderildi}}",
       "fairAssignUndone": "Adil dağıtım geri alındı.",
+      "addFairDone": "{student}, {duty} için eklendi.",
       "pickerFairnessColumn": "Bu dönem",
       "pickerDraftColumn": "Taslakta",
       "pickerProgress": "Talebe {index} / {total}",

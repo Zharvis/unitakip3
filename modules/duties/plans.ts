@@ -8,8 +8,8 @@ import { cache } from "react";
 import { UserError, check, idArg, parsePublicId, throwFor } from "@/lib/action";
 import type { Supabase } from "@/lib/supabase";
 import { dutyTypes } from "./duty-types";
-import type { DutyType } from "./duty-types-validation";
-import { planFairDraftAssignments } from "./fair-assign";
+import { activeDutyTypes, type DutyType } from "./duty-types-validation";
+import { pickFairStudentForDuty, planFairDraftAssignments, type FairAssignInput } from "./fair-assign";
 import { notifyChangedDutyStudents } from "./notifications";
 import {
   DEFAULT_FAIRNESS_WINDOW,
@@ -800,6 +800,37 @@ export async function setDraftStudentDuties(
 }
 
 /**
+ * What fairness decides from, read fresh from current state for the open draft `draftId`: published
+ * plans, Scheduled plans, all Duty types and the Students. Staff only.
+ */
+async function fairnessInput(
+  supabase: Supabase,
+  draftId: number,
+  window: FairnessWindow,
+): Promise<FairAssignInput> {
+  const { data: staff } = check(await supabase.rpc("is_staff"));
+  if (!staff) throw new UserError("errors.forbidden");
+
+  const draft = await draftPlan(supabase);
+  if (!draft || draft.plan.id !== draftId) {
+    throw new UserError("duties.errors.noDraft");
+  }
+
+  const [allDutyTypes, { rounds, students }, { planned }] = await Promise.all([
+    dutyTypes(supabase),
+    publishedRounds(supabase),
+    plannedRoundDetails(supabase),
+  ]);
+  return { rounds, planned, draft, dutyTypes: allDutyTypes, students, window };
+}
+
+const INSERT_ASSIGNMENT_ERRORS = {
+  "23505": "duties.errors.alreadyAssigned",
+  "22023": "duties.errors.cannotAssign",
+  "23503": "errors.invalidSelection",
+} as const;
+
+/**
  * Fairly assigns one active Duty to every active Student who currently has no assignment in the
  * open draft by the fairness order over what the Fairness tally counts (published plans in the
  * window, `last10` / `last20` / `all`, plus Scheduled plans), balancing live Coverage across
@@ -812,28 +843,7 @@ export async function fairAssignUnassignedDraftStudents(
   window: FairnessWindow = DEFAULT_FAIRNESS_WINDOW,
 ): Promise<DutyAssignment[]> {
   const validDraftId = idArg(draftId);
-  const { data: staff } = check(await supabase.rpc("is_staff"));
-  if (!staff) throw new UserError("errors.forbidden");
-
-  const draft = await draftPlan(supabase);
-  if (!draft || draft.plan.id !== validDraftId) {
-    throw new UserError("duties.errors.noDraft");
-  }
-
-  const [allDutyTypes, { rounds, students }, { planned: scheduled }] = await Promise.all([
-    dutyTypes(supabase),
-    publishedRounds(supabase),
-    plannedRoundDetails(supabase),
-  ]);
-
-  const planned = planFairDraftAssignments({
-    rounds,
-    planned: scheduled,
-    draft,
-    dutyTypes: allDutyTypes,
-    students,
-    window,
-  });
+  const planned = planFairDraftAssignments(await fairnessInput(supabase, validDraftId, window));
   if (planned.length === 0) return [];
 
   const { error } = await supabase.from("duty_assignments").insert(
@@ -843,12 +853,40 @@ export async function fairAssignUnassignedDraftStudents(
       student_id: a.studentId,
     })),
   );
-  throwFor(error, {
-    "23505": "duties.errors.alreadyAssigned",
-    "22023": "duties.errors.cannotAssign",
-    "23503": "errors.invalidSelection",
-  });
+  throwFor(error, INSERT_ASSIGNMENT_ERRORS);
   return planned;
+}
+
+/**
+ * Coverage's **+**: adds the fairest active Student with no Duty in the open draft to the active
+ * Duty type `dutyTypeId`, picked from current state by the same fairness order as Fair-assign.
+ * Returns the assignment (for Undo through `undoFairAssign`), or null when every active Student
+ * already has a Duty. A concurrent press that picked the same Student surfaces as
+ * `duties.errors.alreadyAssigned`.
+ */
+export async function addFairStudentToDuty(
+  supabase: Supabase,
+  draftId: number,
+  dutyTypeId: number,
+  window: FairnessWindow = DEFAULT_FAIRNESS_WINDOW,
+): Promise<DutyAssignment | null> {
+  const validDraftId = idArg(draftId);
+  const validDutyTypeId = idArg(dutyTypeId);
+  const input = await fairnessInput(supabase, validDraftId, window);
+  if (!activeDutyTypes(input.dutyTypes).some((d) => d.id === validDutyTypeId)) {
+    throw new UserError("duties.errors.cannotAssign");
+  }
+
+  const picked = pickFairStudentForDuty({ ...input, dutyTypeId: validDutyTypeId });
+  if (!picked) return null;
+
+  const { error } = await supabase.from("duty_assignments").insert({
+    duty_plan_id: validDraftId,
+    duty_type_id: picked.dutyTypeId,
+    student_id: picked.studentId,
+  });
+  throwFor(error, INSERT_ASSIGNMENT_ERRORS);
+  return picked;
 }
 
 /**

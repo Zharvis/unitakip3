@@ -46,6 +46,7 @@ import {
   type RoundSource,
 } from "@/modules/duties/workspace-model";
 import {
+  addFairStudentToDutyAction,
   fairAssignDraftUnassignedAction,
   saveDraftTitle,
   undoFairAssignAction,
@@ -335,6 +336,40 @@ export function DraftEditor({
     });
   };
 
+  // Coverage's +: the server picks from current state, so a press never waits on a stale one.
+  const addFairDisabled = unassignedActiveCount === 0 || fairAssignPending || pendingEdits.hasPendingEdits;
+  const handleAddFair = (dutyTypeId: number) => {
+    if (addFairDisabled) return;
+    handleClosePicker(false);
+    setMutationError(null);
+    startFairAssignTransition(async () => {
+      const res = await callAction(() => addFairStudentToDutyAction(draft.id, dutyTypeId, ws.fairnessWindow));
+      if (res?.error) {
+        setMutationError(res.error);
+        pushErrorToast(res.error);
+      } else if (res?.added) {
+        const added = res.added;
+        const student = students.find((s) => s.id === added.studentId);
+        const dutyType = dutyTypes.find((d) => d.id === added.dutyTypeId);
+        pushToast(
+          "ok",
+          {
+            key: "duties.draft.addFairDone",
+            values: { student: student ? fullName(student) : "", duty: dutyType?.name ?? "" },
+          },
+          () => undoFairAssign([added]),
+        );
+      } else if (res?.notice) {
+        pushToast("ok", res.notice);
+      }
+    });
+  };
+  const addFair = {
+    onAdd: handleAddFair,
+    disabled: addFairDisabled,
+    disabledHint: unassignedActiveCount === 0 ? t("duties.coverage.addFairNoneLeft") : null,
+  };
+
   const handleToggleFairness = () => {
     ws.setFairnessOpen((open) => {
       if (!open) {
@@ -595,6 +630,7 @@ export function DraftEditor({
               <Button
                 onClick={handleFairAssignUnassigned}
                 disabled={fairAssignDisabled}
+                focusableWhenDisabled
                 variant="secondary"
               >
                 {fairAssignPending ? (
@@ -659,6 +695,7 @@ export function DraftEditor({
                 onToggleHighlight={ws.toggleHighlight}
                 onClearHighlight={ws.clearHighlight}
                 compact
+                addFair={addFair}
               />
             </Card>
           )}
@@ -691,6 +728,7 @@ export function DraftEditor({
                 onToggleHighlight={ws.toggleHighlight}
                 onClearHighlight={ws.clearHighlight}
                 compact
+                addFair={addFair}
               />
             </ScrollArea>
           </aside>
@@ -738,6 +776,7 @@ export function DraftEditor({
             highlightedDutyTypeId={ws.highlightedDutyTypeId}
             onToggleHighlight={ws.toggleHighlight}
             onClearHighlight={ws.clearHighlight}
+            addFair={addFair}
           />
           {/* On a phone the way to Fairness and Preview, which are not page actions of their own. */}
           <div className="mt-4 flex flex-wrap gap-2 border-t border-line pt-4">
