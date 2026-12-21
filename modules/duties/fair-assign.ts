@@ -11,13 +11,80 @@ import type {
 } from "./plans-model";
 import { buildStudentFairnessMap, fairnessCountFor } from "./workspace-model";
 
+/** Returns a number in [0, 1), like `Math.random`. Tests pass a seeded one. */
+export type RandomSource = () => number;
+
 export type FairAssignInput = {
+  /** Published plans, oldest first (`#1..#N`). */
   rounds: readonly PublishedRound[];
+  /** Scheduled plans (ADR 0018): counted like the Fairness tally does, and as the most recent. */
+  planned?: readonly DraftRoundColumn[];
   draft: DraftRoundColumn;
   dutyTypes: readonly DutyType[];
   students: readonly DutyPlanStudent[];
   window: FairnessWindow;
+  random?: RandomSource;
 };
+
+/** Where a Student stands for one Duty type in the fairness order. */
+export type FairnessStanding = {
+  /** Times on that Duty type in the Fairness window, Scheduled plans included. */
+  count: number;
+  /** Plans since they last held it, over all plans (0 = the most recent); `Infinity` for never. */
+  plansSince: number;
+};
+
+/**
+ * The fairness order (docs/modules/duties.md, Fairness): fewest times on the Duty type in the
+ * window first, then longest since they last held it ("never" first). Returns < 0 when `a` is
+ * fairer; 0 means tied, which callers break at random.
+ */
+export function compareFairness(a: FairnessStanding, b: FairnessStanding): number {
+  if (a.count !== b.count) return a.count - b.count;
+  if (a.plansSince === b.plansSince) return 0;
+  return a.plansSince > b.plansSince ? -1 : 1;
+}
+
+/**
+ * Builds the lookup behind the fairness order from exactly what the Fairness tally counts:
+ * published plans in the window plus Scheduled plans (the draft itself is not history).
+ */
+export function fairnessStandings(
+  input: Pick<FairAssignInput, "rounds" | "planned" | "dutyTypes" | "window">,
+): (studentId: number, dutyTypeId: number) => FairnessStanding {
+  const { rounds, planned = [], dutyTypes, window } = input;
+  const fairnessMap = buildStudentFairnessMap({ rounds, planned, draft: null, dutyTypes, window });
+
+  const timeline = [...rounds, ...sortByPublishTime(planned)];
+  const lastHeld = new Map<string, number>();
+  timeline.forEach((round, idx) => {
+    for (const a of round.assignments) lastHeld.set(`${a.studentId}:${a.dutyTypeId}`, idx);
+  });
+
+  return (studentId, dutyTypeId) => {
+    const last = lastHeld.get(`${studentId}:${dutyTypeId}`);
+    return {
+      count: fairnessCountFor(fairnessMap, studentId, dutyTypeId),
+      plansSince: last === undefined ? Infinity : timeline.length - 1 - last,
+    };
+  };
+}
+
+function sortByPublishTime(planned: readonly DraftRoundColumn[]): DraftRoundColumn[] {
+  return [...planned].sort(
+    (a, b) => Date.parse(a.plan.publishedAt ?? "") - Date.parse(b.plan.publishedAt ?? "") || a.plan.id - b.plan.id,
+  );
+}
+
+/** Fisher-Yates shuffle into a new array. */
+function shuffled<T>(items: readonly T[], random: RandomSource): T[] {
+  const out = [...items];
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1));
+    [out[i], out[j]] = [out[j], out[i]];
+  }
+  return out;
+}
 
 /**
  * Exact O(n^3) Hungarian algorithm for square minimum-cost assignment.
@@ -83,37 +150,33 @@ function solveMinCostAssignment(costs: readonly (readonly number[])[]): number[]
 /**
  * Computes one fair Duty assignment per active Student currently unassigned in `draft`.
  *
- * Balances live coverage across active Duty types (filling 0-count Duties first), then solves
- * minimum-cost assignment using each Student's Fairness Tally counts in `window` (convex cost so
- * balanced turns beat skewed turns) while leaving already-assigned Students, inactive Students,
- * and retired Duty types untouched.
+ * Allocates one slot per unassigned Student, filling the active Duty types with the lowest live
+ * draft coverage first, then solves minimum-cost assignment by the fairness order. Costs are
+ * lexicographic: the convex count term (count × (count + 1), so repeats weigh more than
+ * proportionally) dominates the recency term, and remaining ties fall to the shuffled order of
+ * Students and slots. Already-assigned and inactive Students and retired Duty types are untouched.
  */
 export function planFairDraftAssignments(input: FairAssignInput): DutyAssignment[] {
-  const { rounds, draft, dutyTypes, students, window } = input;
+  const { draft, dutyTypes, students, random = Math.random } = input;
   const activeTypes = activeDutyTypes(dutyTypes);
   if (activeTypes.length === 0) return [];
 
   const assignedStudentIds = new Set(draft.assignments.map((a) => a.studentId));
-  const activeStudentsById = new Map<number, DutyPlanStudent>();
+  const activeStudentIds = new Set<number>();
   const unassignedStudents: DutyPlanStudent[] = [];
   for (const s of students) {
     if (!s.isActive) continue;
-    activeStudentsById.set(s.id, s);
-    if (!assignedStudentIds.has(s.id)) {
-      unassignedStudents.push(s);
-    }
+    activeStudentIds.add(s.id);
+    if (!assignedStudentIds.has(s.id)) unassignedStudents.push(s);
   }
   if (unassignedStudents.length === 0) return [];
-  unassignedStudents.sort((a, b) => a.id - b.id);
 
   // Start from current live coverage of active Students on each active Duty type.
   const coverageCounts = new Map<number, number>(activeTypes.map((d) => [d.id, 0]));
   for (const a of draft.assignments) {
-    if (!activeStudentsById.has(a.studentId)) continue;
+    if (!activeStudentIds.has(a.studentId)) continue;
     const current = coverageCounts.get(a.dutyTypeId);
-    if (current !== undefined) {
-      coverageCounts.set(a.dutyTypeId, current + 1);
-    }
+    if (current !== undefined) coverageCounts.set(a.dutyTypeId, current + 1);
   }
 
   // Allocate one balanced Duty slot per unassigned Student, always filling lowest coverage first.
@@ -133,36 +196,26 @@ export function planFairDraftAssignments(input: FairAssignInput): DutyAssignment
     coverageCounts.set(bestDutyId, bestCount + 1);
   }
 
-  const fairnessMap = buildStudentFairnessMap({ rounds, draft: null, dutyTypes, window });
+  const standing = fairnessStandings(input);
+  const plansTotal = input.rounds.length + (input.planned?.length ?? 0);
 
-  // Track each Student's Duties from the most recent published round so equal fairness ties avoid
-  // immediate back-to-back repeats without ever overriding a strictly fairer count.
-  const previousRound = rounds.length > 0 ? rounds[rounds.length - 1] : null;
-  const previousDutiesByStudent = new Map<number, Set<number>>();
-  if (previousRound) {
-    for (const a of previousRound.assignments) {
-      let set = previousDutiesByStudent.get(a.studentId);
-      if (!set) {
-        set = new Set<number>();
-        previousDutiesByStudent.set(a.studentId, set);
-      }
-      set.add(a.dutyTypeId);
-    }
-  }
+  // Randomness enters only through the order the solver sees, so it settles exact ties alone.
+  const rows = shuffled(unassignedStudents, random);
+  const cols = shuffled(slots, random);
 
-  const fairnessWeight = unassignedStudents.length + 1;
-  const costs = unassignedStudents.map((s) => {
-    const prevDuties = previousDutiesByStudent.get(s.id);
-    return slots.map((dutyTypeId) => {
-      const count = fairnessCountFor(fairnessMap, s.id, dutyTypeId);
-      const repeatPenalty = prevDuties?.has(dutyTypeId) ? 1 : 0;
-      return count * (count + 1) * fairnessWeight + repeatPenalty;
-    });
-  });
+  // Recency cost per cell is 0 (never) .. plansTotal (held in the most recent plan); the count
+  // weight exceeds any sum of them, so no recency ever overrides a strictly lower count.
+  const countWeight = rows.length * plansTotal + 1;
+  const costs = rows.map((s) =>
+    cols.map((dutyTypeId) => {
+      const { count, plansSince } = standing(s.id, dutyTypeId);
+      const recencyCost = plansSince === Infinity ? 0 : plansTotal - plansSince;
+      return count * (count + 1) * countWeight + recencyCost;
+    }),
+  );
 
-  const chosenSlots = solveMinCostAssignment(costs);
-  return unassignedStudents.map((s, idx) => ({
-    studentId: s.id,
-    dutyTypeId: slots[chosenSlots[idx]],
-  }));
+  const chosen = solveMinCostAssignment(costs);
+  return rows
+    .map((s, idx) => ({ studentId: s.id, dutyTypeId: cols[chosen[idx]] }))
+    .sort((a, b) => a.studentId - b.studentId);
 }

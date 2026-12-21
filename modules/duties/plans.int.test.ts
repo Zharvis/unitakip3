@@ -1370,4 +1370,26 @@ describe("Duty plans DAL lifecycle", () => {
     expect(afterMany?.assignments.some((a) => a.studentId === benId)).toBe(false);
     expect(afterMany?.assignments).toEqual(expect.arrayContaining([{ dutyTypeId: kitchen, studentId: cyId }]));
   });
+
+  test("fairAssignUnassignedDraftStudents counts Scheduled plans like the Fairness tally does", async () => {
+    const tea = await newDutyType("Tea sched");
+    const others = (await catalog.dutyTypes(staff1))
+      .filter((d) => d.retiredAt === null && d.id !== tea)
+      .map((d) => d.id);
+
+    // Nothing published: Ada held every active Duty but Tea, only in Scheduled plans.
+    for (const publishAt of ["2099-03-01T00:00:00Z", "2099-03-08T00:00:00Z"]) {
+      const p = await plans.createDutyPlanDraft(staff1);
+      madePlans.push(p);
+      await plans.setDraftStudentDuties(staff1, p, adaId, others);
+      await plans.schedulePlannedRound(staff1, { publishAt });
+    }
+
+    // Cy holds every other Duty by hand, so Tea is the emptiest and gets a slot.
+    const draftId = await plans.createDutyPlanDraft(staff1);
+    madePlans.push(draftId);
+    await plans.setDraftStudentDuties(staff1, draftId, cyId, others);
+    const added = await plans.fairAssignUnassignedDraftStudents(staff1, draftId, "last10");
+    expect(added).toContainEqual({ studentId: adaId, dutyTypeId: tea });
+  });
 });
