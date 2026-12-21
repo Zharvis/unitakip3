@@ -1481,7 +1481,10 @@
       "assignedCount": "{count, plural, =0 {0 besetzt} one {# Student} other {# Studenten}}",
       "inactiveNote": "{count, plural, one {+ # inaktiv} other {+ # inaktiv}}",
       "addFair": "{duty}: fair einen Studenten hinzufügen",
-      "addFairNoneLeft": "Alle aktiven Studenten haben bereits einen Dienst."
+      "addFairNoneLeft": "Alle aktiven Studenten haben bereits einen Dienst.",
+      "retiredHeading": "Ausgemustert",
+      "retireType": "{name} ausmustern",
+      "restoreType": "{name} zurückholen"
     },
     "currentRound": {
       "dutyColumn": "Dienst",

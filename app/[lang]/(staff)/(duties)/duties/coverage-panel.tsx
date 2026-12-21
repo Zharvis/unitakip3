@@ -1,9 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { Plus, Settings, X } from "lucide-react";
+
+import { ArchiveRestore, ChevronRight, Plus, Settings, X } from "lucide-react";
+import { ActionForm, SubmitButton } from "@/components/action-form";
 import { Badge, Empty, btn } from "@/components/ui";
 import { Button } from "@/components/ui/button";
+import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Toggle } from "@/components/ui/toggle";
 import { useI18n } from "@/lib/i18n/client";
 import { DutyCode } from "@/modules/duties/duty-code";
@@ -11,11 +14,16 @@ import { groupByDutyArea } from "@/modules/duties/duty-order";
 import type { CoverageSummary } from "@/modules/duties/workspace-model";
 import { Tip } from "@/components/ui/tooltip";
 import { DUTY_TYPES_HREF } from "@/modules/duties/links";
+import type { DutyTypeAssignmentCounts } from "@/modules/duties/duty-types-validation";
+import { retireDutyType } from "@/modules/duties/settings/actions";
+import { RetireDutyTypeButton } from "@/modules/duties/settings/retire-button";
 
 /**
  * Reusable Coverage (`Verteilung`) panel showing live active-Student counts per active Duty type
  * in canonical order (flagging `0` as unassigned, omitting retired types and target headcounts).
- * Clicking any Duty row toggles cross-highlighting across the Round Matrix.
+ * Clicking any Duty row toggles cross-highlighting across the Round Matrix. A collapsed Retired list
+ * follows; with `retire` (Facility admins) rows can be retired and retired ones brought back, through
+ * Administration's action and confirmation (`counts` are its active and draft assignment counts).
  *
  * Rendered inside `DutiesDrawer` on `/duties` (#149) and reused inline beside the matrix on
  * `/duties/draft` (#152). With `addFair` (the draft) each row has a **+** that adds the fairest
@@ -29,6 +37,7 @@ export function CoveragePanel({
   compact = false,
   showSettingsLink = true,
   addFair,
+  retire,
 }: {
   coverage: CoverageSummary;
   highlightedDutyTypeId: number | null;
@@ -37,8 +46,41 @@ export function CoveragePanel({
   compact?: boolean;
   showSettingsLink?: boolean;
   addFair?: { onAdd: (dutyTypeId: number) => void; disabled?: boolean; disabledHint: string | null };
+  retire?: { counts: DutyTypeAssignmentCounts };
 }) {
   const { t, f } = useI18n();
+
+  const retiredList = coverage.retired.length > 0 && (
+    <Collapsible className="border-t border-line pt-2">
+      <CollapsibleTrigger className="group flex w-full items-center gap-2 px-1 py-1 text-start text-xs font-bold text-mute select-none hover:text-ink">
+        <ChevronRight
+          aria-hidden
+          className="size-4 shrink-0 transition-transform duration-200 group-data-open:rotate-90 motion-reduce:transition-none rtl:rotate-180 rtl:group-data-open:rotate-90"
+        />
+        <span>{t("duties.coverage.retiredHeading")}</span>
+        <Badge>{f.number(coverage.retired.length)}</Badge>
+      </CollapsibleTrigger>
+      <CollapsiblePanel>
+        <ul className="mt-1 flex flex-col divide-y divide-line">
+          {coverage.retired.map((dutyType) => (
+            <li key={dutyType.id} className="flex items-center gap-2.5 px-2.5 py-1">
+              <DutyCode code={dutyType.code} tone="retired" />
+              <span className="min-w-0 flex-1 truncate text-sm text-mute">{dutyType.name}</span>
+              {retire && (
+                <ActionForm action={retireDutyType} className="shrink-0">
+                  <input type="hidden" name="id" value={dutyType.id} />
+                  <input type="hidden" name="retired" value="false" />
+                  <SubmitButton variant="ghostIcon" title={t("duties.coverage.restoreType", { name: dutyType.name })}>
+                    <ArchiveRestore aria-hidden />
+                  </SubmitButton>
+                </ActionForm>
+              )}
+            </li>
+          ))}
+        </ul>
+      </CollapsiblePanel>
+    </Collapsible>
+  );
 
   if (coverage.rows.length === 0) {
     return (
@@ -52,6 +94,7 @@ export function CoveragePanel({
             </Link>
           </div>
         )}
+        {retiredList}
       </div>
     );
   }
@@ -133,6 +176,18 @@ export function CoveragePanel({
               </span>
             </Toggle>
             {addFair && renderAddFair(row.dutyType)}
+            {retire && (
+              <ActionForm action={retireDutyType} className="shrink-0">
+                <input type="hidden" name="id" value={row.dutyType.id} />
+                <input type="hidden" name="retired" value="true" />
+                <RetireDutyTypeButton
+                  name={row.dutyType.name}
+                  activeCount={retire.counts[row.dutyType.id]?.active ?? 0}
+                  draftCount={retire.counts[row.dutyType.id]?.draft ?? 0}
+                  label={t("duties.coverage.retireType", { name: row.dutyType.name })}
+                />
+              </ActionForm>
+            )}
           </li>
         );
       })}
@@ -189,6 +244,8 @@ export function CoveragePanel({
       ) : (
         renderRows(coverage.rows)
       )}
+
+      {retiredList}
     </div>
   );
 }

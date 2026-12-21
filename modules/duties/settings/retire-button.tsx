@@ -4,21 +4,24 @@ import { useRef, useState } from "react";
 import { Archive } from "lucide-react";
 import { ConfirmDialog } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
+import { Tip } from "@/components/ui/tooltip";
 import { useI18n } from "@/lib/i18n/client";
 
 /**
  * A Duty type editor's Retire button, inside the form that retires it: asks first, stating how
  * many active and draft assignments will be removed (and noting that archived plans stay
- * untouched); confirming submits that form.
+ * untouched); confirming submits that form. With `label` it is an icon button named by it (Coverage).
  */
 export function RetireDutyTypeButton({
   name,
   activeCount,
   draftCount,
+  label,
 }: {
   name: string;
   activeCount: number;
   draftCount: number;
+  label?: string;
 }) {
   const { t } = useI18n();
   const [open, setOpen] = useState(false);
@@ -27,10 +30,12 @@ export function RetireDutyTypeButton({
 
   return (
     <>
-      <Button ref={opener} variant="ghost" onClick={() => setOpen(true)}>
-        <Archive aria-hidden />
-        {t("duties.settings.retire")}
-      </Button>
+      <Tip label={label}>
+        <Button ref={opener} variant={label ? "ghostIcon" : "ghost"} aria-label={label} onClick={() => setOpen(true)}>
+          <Archive aria-hidden />
+          {!label && t("duties.settings.retire")}
+        </Button>
+      </Tip>
 
       {open && (
         <ConfirmDialog

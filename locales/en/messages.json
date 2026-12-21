@@ -1481,7 +1481,10 @@
       "assignedCount": "{count, plural, =0 {0 assigned} one {# student} other {# students}}",
       "inactiveNote": "{count, plural, one {+ # inactive} other {+ # inactive}}",
       "addFair": "Add a student fairly to {duty}",
-      "addFairNoneLeft": "Every active student already has a duty."
+      "addFairNoneLeft": "Every active student already has a duty.",
+      "retiredHeading": "Retired",
+      "retireType": "Retire {name}",
+      "restoreType": "Bring back {name}"
     },
     "currentRound": {
       "dutyColumn": "Duty",

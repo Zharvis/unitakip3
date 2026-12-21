@@ -125,6 +125,8 @@ export type CoverageSummary = {
   inactiveStudentCount: number;
   /** Unassigned active Duty types plus distinct inactive Students on active Duty types. */
   gapCount: number;
+  /** Retired Duty types in canonical order, for Coverage's Retired section (outside every count). */
+  retired: readonly DutyType[];
 };
 
 export type FairnessHeatTier = "neutral" | 0 | 1 | 2 | 3 | 4;
@@ -634,6 +636,7 @@ export function buildCoverage(
     unassignedCount,
     inactiveStudentCount,
     gapCount: unassignedCount + inactiveStudentCount,
+    retired: sortByDutyOrder(dutyTypes.filter((d) => d.retiredAt !== null)),
   };
 }
 
@@ -897,7 +900,7 @@ export function projectDutiesWorkspace(input: DutiesWorkspaceInput): DutiesWorks
     if (s.isActive) activeStudentIds.add(s.id);
   }
   const coverageAssignments = draft ? draft.assignments : (activeRound?.assignments ?? []);
-  const coverage = buildCoverage(activeTypes, coverageAssignments, activeStudentIds);
+  const coverage = buildCoverage(dutyTypes, coverageAssignments, activeStudentIds);
 
   // 3. Fairness Tally + shared fairnessMap
   const selectedFairnessRounds = selectFairnessRounds(rounds, fairnessWindow);
