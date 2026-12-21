@@ -18,7 +18,7 @@ const areas = [
     ],
   },
 ];
-const labels = { inactive: "Inactive", nobody: "Nobody assigned" };
+const labels = { inactive: "Inactive", nobody: "Nobody assigned", reps: "Reps" };
 test("lists every area open, with its Duty types and flagged students, and nothing to collapse", () => {
   render(<DutyAreas areas={areas} labels={labels} />);
   const kitchen = within(screen.getByRole("region", { name: "Kitchen" }));

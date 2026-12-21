@@ -85,6 +85,31 @@ describe("Duty types catalog", () => {
     expect(all.at(-1)?.id).toBe(second);
   });
 
+  test("an admin adds Reps with no Duty area, listed after every Duty area and reordered among Reps", async () => {
+    const duty = await newDutyType("Hall sweep");
+    const add = async (name: string) => {
+      const id = await catalog.addDutyType(admin, {
+        name: uniqueName(name),
+        code: uniqueDutyTypeCode(),
+        kind: "rep",
+        areaId: (await catalog.dutyAreas(admin))[0].id,
+      });
+      made.push(id);
+      return id;
+    };
+    const floor = await add("Floor rep");
+    const klass = await add("Class rep");
+
+    expect(await catalog.moveDutyType(admin, klass, true)).toBe(true);
+    await catalog.updateDutyType(admin, floor, { name: "Floor rep renamed", code: uniqueDutyTypeCode(), areaId: 1 });
+
+    const all = await catalog.dutyTypes(staff);
+    expect(all.find((d) => d.id === floor)).toMatchObject({ kind: "rep", areaId: null, areaName: null });
+    expect(all.find((d) => d.id === duty)).toMatchObject({ kind: "duty" });
+    expect(ids(all, [floor, klass, duty])).toEqual([duty, klass, floor]);
+    expect(all.at(-1)?.kind).toBe("rep");
+  });
+
   test("an admin edits name, short code, and instructions in place and reorders entries", async () => {
     const codeA = uniqueDutyTypeCode();
     const codeB = uniqueDutyTypeCode();
@@ -369,7 +394,7 @@ describe("Duty areas catalog", () => {
     const mine = list.filter((d) => [a1, a2, b1].includes(d.id));
 
     for (const entry of mine) {
-      expect(entry.areaPosition).toBe(positionOf(entry.areaId));
+      expect(entry.areaPosition).toBe(positionOf(entry.areaId!));
     }
     expect(mine.map((d) => d.id)).toEqual([b1, a1, a2]);
     expect(sortByDutyOrder([...mine].reverse()).map((d) => d.id)).toEqual([b1, a1, a2]);

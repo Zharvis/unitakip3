@@ -20,6 +20,7 @@ const dutyType = (
   name,
   code,
   description: null,
+  kind: "duty",
   areaId: 1,
   areaName: "General",
   areaPosition: 0,
@@ -136,6 +137,26 @@ describe("planFairDraftAssignments", () => {
         window: "last10",
       }),
     ).toEqual([]);
+  });
+
+  test("never slots a Rep and leaves Students holding one alone", () => {
+    const ab = dutyType(1, "Abwasch", "AB", 0);
+    const floorRep = { ...dutyType(2, "Floor rep", "FR", 0), kind: "rep" as const, areaId: null, areaName: null, areaPosition: null };
+
+    // Ada holds the Rep. Were the Rep a slot, it would tie with AB once Ben took AB, and win the tie
+    // by coming first.
+    expect(
+      planFairDraftAssignments({
+        rounds: [],
+        draft: { plan: planMeta(50, "draft", null), assignments: [{ dutyTypeId: floorRep.id, studentId: 10 }] },
+        dutyTypes: [floorRep, ab],
+        students: [student(10, "Ada", "A"), student(20, "Ben", "B"), student(30, "Cy", "C")],
+        window: "last10",
+      }),
+    ).toEqual([
+      { studentId: 20, dutyTypeId: ab.id },
+      { studentId: 30, dutyTypeId: ab.id },
+    ]);
   });
 
   test("optimizes fairness counts globally with convex cost rather than greedy order", () => {
@@ -447,6 +468,24 @@ describe("pickFairStudentForDuty", () => {
         ],
       }),
     ).toBeNull();
+  });
+
+  test("never picks for a Rep, and skips Students holding one", () => {
+    const floorRep = { ...dutyType(3, "Floor rep", "FR", 0), kind: "rep" as const, areaId: null, areaName: null, areaPosition: null };
+    const withRep = (dutyTypeId: number, draft: DutyAssignment[]) =>
+      pickFairStudentForDuty({
+        rounds: historyRounds([{ round: 12, dutyTypeId: AB, studentId: ADA }]),
+        draft: { plan: planMeta(50, "draft", null), assignments: draft },
+        dutyTypes: [...types, floorRep],
+        students: [student(ADA, "Ada", "A"), student(BEN, "Ben", "B")],
+        window: "last10",
+        dutyTypeId,
+        random: seeded(1),
+      });
+
+    expect(withRep(floorRep.id, [])).toBeNull();
+    // Ben is fairest for AB but holds the Rep.
+    expect(withRep(AB, [{ dutyTypeId: floorRep.id, studentId: BEN }])).toEqual({ studentId: ADA, dutyTypeId: AB });
   });
 
   test("breaks remaining ties with the random source: one seed reproduces, different seeds can differ", () => {

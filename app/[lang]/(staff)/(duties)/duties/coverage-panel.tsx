@@ -27,7 +27,8 @@ import { RetireDutyTypeButton } from "@/modules/duties/settings/retire-button";
  *
  * Rendered inside `DutiesDrawer` on `/duties` (#149) and reused inline beside the matrix on
  * `/duties/draft` (#152). With `addFair` (the draft) each row has a **+** that adds the fairest
- * Student to that Duty; `disabledHint` disables it and says why.
+ * Student to that Duty; `disabledHint` disables it and says why. Reps follow under their own
+ * heading with how many hold each: never flagged unassigned, and with no **+**.
  */
 export function CoveragePanel({
   coverage,
@@ -82,7 +83,7 @@ export function CoveragePanel({
     </Collapsible>
   );
 
-  if (coverage.rows.length === 0) {
+  if (coverage.rows.length === 0 && coverage.reps.length === 0) {
     return (
       <div className="flex flex-col gap-3">
         <Empty>{t("duties.active.noActiveTypes")}</Empty>
@@ -102,7 +103,7 @@ export function CoveragePanel({
   const highlightedRow =
     highlightedDutyTypeId === null
       ? null
-      : (coverage.rows.find((row) => row.dutyType.id === highlightedDutyTypeId) ?? null);
+      : ([...coverage.rows, ...coverage.reps].find((row) => row.dutyType.id === highlightedDutyTypeId) ?? null);
 
   const grouped = groupByDutyArea(coverage.rows, (row) => row.dutyType);
 
@@ -125,10 +126,11 @@ export function CoveragePanel({
     );
   };
 
-  const renderRows = (rows: typeof coverage.rows) => (
+  const renderRows = (rows: typeof coverage.rows, { reps = false } = {}) => (
     <ul className="flex flex-col divide-y divide-line">
       {rows.map((row) => {
         const isHighlighted = highlightedDutyTypeId === row.dutyType.id;
+        const isGap = row.isUnassigned && !reps;
         return (
           <li key={row.dutyType.id} className="flex items-center gap-1 py-1 first:pt-0 last:pb-0">
             <Toggle
@@ -144,7 +146,7 @@ export function CoveragePanel({
             >
               <DutyCode
                 code={row.dutyType.code}
-                tone={isHighlighted ? "selected" : row.isUnassigned ? "unassigned" : "default"}
+                tone={isHighlighted ? "selected" : isGap ? "unassigned" : "default"}
               />
 
               <span
@@ -163,7 +165,7 @@ export function CoveragePanel({
                 )}
                 <span
                   className={`inline-flex min-w-7 items-center justify-center rounded-full px-2 py-0.5 text-xs font-bold ${
-                    row.isUnassigned
+                    isGap
                       ? "bg-warn-soft text-warn"
                       : isHighlighted
                         ? "bg-pine/15 text-pine"
@@ -175,7 +177,7 @@ export function CoveragePanel({
                 </span>
               </span>
             </Toggle>
-            {addFair && renderAddFair(row.dutyType)}
+            {addFair && !reps && renderAddFair(row.dutyType)}
             {retire && (
               <ActionForm action={retireDutyType} className="shrink-0">
                 <input type="hidden" name="id" value={row.dutyType.id} />
@@ -232,7 +234,9 @@ export function CoveragePanel({
         </div>
       )}
 
-      {grouped.showHeaders ? (
+      {coverage.rows.length === 0 ? (
+        <Empty>{t("duties.active.noActiveTypes")}</Empty>
+      ) : grouped.showHeaders ? (
         <div className="flex flex-col gap-3">
           {grouped.groups.map((group) => (
             <section key={group.areaId} className="flex flex-col gap-1">
@@ -243,6 +247,13 @@ export function CoveragePanel({
         </div>
       ) : (
         renderRows(coverage.rows)
+      )}
+
+      {coverage.reps.length > 0 && (
+        <section aria-label={t("duties.reps.heading")} className="flex flex-col gap-1 border-t border-line pt-2">
+          <h4 className="px-1 text-xs font-bold text-mute">{t("duties.reps.heading")}</h4>
+          {renderRows(coverage.reps, { reps: true })}
+        </section>
       )}
 
       {retiredList}

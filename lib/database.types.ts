@@ -435,13 +435,14 @@ export type Database = {
       }
       duty_types: {
         Row: {
-          area_id: number
+          area_id: number | null
           code: string
           created_at: string
           created_by: string | null
           description: string | null
           facility_id: number
           id: number
+          kind: string
           name: string
           position: number
           retired_at: string | null
@@ -450,13 +451,14 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
-          area_id: number
+          area_id?: number | null
           code: string
           created_at?: string
           created_by?: string | null
           description?: string | null
           facility_id?: number
           id?: never
+          kind?: string
           name: string
           position?: number
           retired_at?: string | null
@@ -464,13 +466,14 @@ export type Database = {
           updated_by?: string | null
         }
         Update: {
-          area_id?: number
+          area_id?: number | null
           code?: string
           created_at?: string
           created_by?: string | null
           description?: string | null
           facility_id?: number
           id?: never
+          kind?: string
           name?: string
           position?: number
           retired_at?: string | null

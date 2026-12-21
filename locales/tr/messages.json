@@ -1658,7 +1658,11 @@
       "retired": "Kullanım dışı",
       "retire": "Kullanımdan kaldır",
       "restore": "Yeniden kullanıma al",
-      "delete": "Sil"
+      "delete": "Sil",
+      "kind": "Tür",
+      "kindDuty": "Temizlik",
+      "kindRep": "Başkan",
+      "kindNote": "Başkan, kat başkanı gibi sürekli bir sorumluluktur. Adil dağıtım, başkanlığı olan talebeleri atlar. Tür sonradan değiştirilemez."
     },
     "errors": {
       "nameTaken": "Bu adda başka bir temizlik türü zaten var.",
@@ -1756,6 +1760,9 @@
       "title": "Temizlik planı",
       "noActivePlan": "Aktif plan yok",
       "nobody": "Kimse atanmadı"
+    },
+    "reps": {
+      "heading": "Başkanlar"
     }
   },
   "studentHome": {

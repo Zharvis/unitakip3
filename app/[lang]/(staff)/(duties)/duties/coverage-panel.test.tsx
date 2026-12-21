@@ -20,6 +20,7 @@ const duty = (id: number, code: string, name: string, retiredAt: string | null =
   code,
   name,
   description: null,
+  kind: "duty",
   areaId: 1,
   areaName: "House",
   areaPosition: 0,
@@ -37,6 +38,7 @@ const COVERAGE: CoverageSummary = {
   inactiveStudentCount: 0,
   gapCount: 1,
   retired: [duty(3, "WIN", "Winter yard", "2026-03-01T00:00:00Z")],
+  reps: [],
 };
 
 function setup(highlightedDutyTypeId: number | null) {
@@ -103,6 +105,35 @@ test.each<{ name: string; disabledHint: string | null }>([
   } else {
     expect(onAdd).toHaveBeenCalledExactlyOnceWith(2);
   }
+});
+
+test("Reps sit under their own heading with how many hold each, and get no +", () => {
+  const rep = (id: number, code: string, name: string): DutyType => ({
+    ...duty(id, code, name),
+    kind: "rep",
+    areaId: null,
+    areaName: null,
+    areaPosition: null,
+  });
+  render(
+    <CoveragePanel
+      coverage={{
+        ...COVERAGE,
+        reps: [
+          { dutyType: rep(5, "FR", "Floor rep"), activeCount: 0, inactiveCount: 0, isUnassigned: true },
+          { dutyType: rep(6, "CR", "Class rep"), activeCount: 1, inactiveCount: 0, isUnassigned: false },
+        ],
+      }}
+      highlightedDutyTypeId={null}
+      onToggleHighlight={vi.fn()}
+      addFair={{ onAdd: vi.fn(), disabledHint: null }}
+    />,
+  );
+  const reps = within(screen.getByRole("region", { name: "Reps" }));
+  expect(reps.getAllByRole("button").map((b) => b.textContent)).toEqual(["FRFloor rep0", "CRClass rep1"]);
+  expect(reps.getByLabelText("1 student")).toBeTruthy();
+  expect(screen.queryByRole("button", { name: /^Add a student fairly to (Floor|Class) rep/ })).toBeNull();
+  expect(screen.getByRole("button", { name: "Add a student fairly to Hallway" })).toBeTruthy();
 });
 
 test("without addFair there is no +", () => {

@@ -1658,7 +1658,11 @@
       "retired": "Retired",
       "retire": "Retire",
       "restore": "Bring back",
-      "delete": "Delete"
+      "delete": "Delete",
+      "kind": "Kind",
+      "kindDuty": "Duty",
+      "kindRep": "Rep",
+      "kindNote": "A rep is a standing responsibility, such as floor rep. Fair picks skip students who hold one. The kind can’t be changed later."
     },
     "errors": {
       "nameTaken": "Another duty type already has this name.",
@@ -1756,6 +1760,9 @@
       "title": "Duty plan",
       "noActivePlan": "No active plan",
       "nobody": "Nobody assigned"
+    },
+    "reps": {
+      "heading": "Reps"
     }
   },
   "studentHome": {

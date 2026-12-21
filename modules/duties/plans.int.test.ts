@@ -77,9 +77,9 @@ afterAll(async () => {
   }
 });
 
-async function newDutyType(name: string) {
+async function newDutyType(name: string, kind: catalog.DutyKind = "duty") {
   const code = uniqueDutyTypeCode();
-  const id = await catalog.addDutyType(admin, { name: uniqueName(name), code });
+  const id = await catalog.addDutyType(admin, { name: uniqueName(name), code, kind });
   madeDutyTypes.push(id);
   return id;
 }
@@ -1398,6 +1398,7 @@ describe("Duty plans DAL lifecycle", () => {
     const tea = await newDutyType("Tea plus");
     const retired = await newDutyType("Retired plus");
     await catalog.retireDutyType(admin, retired, true);
+    const rep = await newDutyType("Rep plus", "rep");
 
     // Ada held Kitchen in the last published plan; Ben never did.
     const r1 = await plans.createDutyPlanDraft(staff1);
@@ -1420,6 +1421,9 @@ describe("Duty plans DAL lifecycle", () => {
       "duties.errors.noDraft",
     );
     expect((await failure(plans.addFairStudentToDuty(staff1, draftId, retired, "last10"))).key).toBe(
+      "duties.errors.cannotAssign",
+    );
+    expect((await failure(plans.addFairStudentToDuty(staff1, draftId, rep, "last10"))).key).toBe(
       "duties.errors.cannotAssign",
     );
 

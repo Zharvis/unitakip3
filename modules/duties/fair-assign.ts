@@ -1,7 +1,7 @@
 // Pure minimum-cost fair-assign solver for unassigned active Students on an open Draft Duty plan.
 // Imported only on the server by `modules/duties/plans.ts` (and its unit tests) so the Hungarian
 // assignment solver stays out of the client bundle.
-import { activeDutyTypes, type DutyType } from "./duty-types-validation";
+import { rotatingDutyTypes, type DutyType } from "./duty-types-validation";
 import type {
   DraftRoundColumn,
   DutyAssignment,
@@ -79,11 +79,12 @@ function sortByPublishTime(planned: readonly DraftRoundColumn[]): DraftRoundColu
 /**
  * The per-Duty pick behind Coverage's **+** (docs/modules/duties.md, Per Duty): the one active
  * Student with no Duty in `draft` who is fairest for `dutyTypeId`, ties broken by `random`.
- * Returns null when every active Student already has a Duty or the Duty type isn't active.
+ * A Student holding any assignment, a Rep included, counts as having a Duty. Returns null when
+ * every active Student already has a Duty or the Duty type isn't an active Duty (retired, or a Rep).
  */
 export function pickFairStudentForDuty(input: FairAssignInput & { dutyTypeId: number }): DutyAssignment | null {
   const { draft, dutyTypes, students, dutyTypeId, random = Math.random } = input;
-  if (!activeDutyTypes(dutyTypes).some((d) => d.id === dutyTypeId)) return null;
+  if (!rotatingDutyTypes(dutyTypes).some((d) => d.id === dutyTypeId)) return null;
 
   const assignedStudentIds = new Set(draft.assignments.map((a) => a.studentId));
   const candidates = students.filter((s) => s.isActive && !assignedStudentIds.has(s.id));
@@ -184,11 +185,12 @@ function solveMinCostAssignment(costs: readonly (readonly number[])[]): number[]
  * draft coverage first, then solves minimum-cost assignment by the fairness order. Costs are
  * lexicographic: the convex count term (count × (count + 1), so repeats weigh more than
  * proportionally) dominates the recency term, and remaining ties fall to the shuffled order of
- * Students and slots. Already-assigned and inactive Students and retired Duty types are untouched.
+ * Students and slots. Already-assigned (a Rep counts) and inactive Students, retired Duty types and
+ * Reps are untouched: a Rep is never a slot.
  */
 export function planFairDraftAssignments(input: FairAssignInput): DutyAssignment[] {
   const { draft, dutyTypes, students, random = Math.random } = input;
-  const activeTypes = activeDutyTypes(dutyTypes);
+  const activeTypes = rotatingDutyTypes(dutyTypes);
   if (activeTypes.length === 0) return [];
 
   const assignedStudentIds = new Set(draft.assignments.map((a) => a.studentId));

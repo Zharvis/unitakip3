@@ -16,6 +16,7 @@ const dutyTypeInput = (form: FormData) => ({
   name: String(form.get("name") ?? ""),
   code: String(form.get("code") ?? ""),
   description: String(form.get("description") ?? ""),
+  kind: str(form, "kind") === "rep" ? ("rep" as const) : ("duty" as const),
   areaId: form.get("areaId") ? idField(form, "areaId") : undefined,
 });
 
