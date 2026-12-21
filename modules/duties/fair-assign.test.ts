@@ -2,6 +2,7 @@ import { describe, expect, test } from "vitest";
 import type { DutyType } from "./duty-types-validation";
 import { planFairDraftAssignments } from "./fair-assign";
 import type {
+  DraftRoundColumn,
   DutyAssignment,
   DutyPlanMeta,
   DutyPlanStudent,
@@ -166,44 +167,12 @@ describe("planFairDraftAssignments", () => {
     ]);
   });
 
-  test("breaks equal fairness ties by avoiding the immediately preceding round and honors the selected fairness window", () => {
+  test("honors the selected fairness window", () => {
     const ab = dutyType(1, "Abwasch", "AB", 0);
     const lo = dutyType(2, "Lounge", "LO", 1);
     const ada = student(10, "Ada", "A");
     const ben = student(20, "Ben", "B");
     const draftPlan = planMeta(50, "draft", null);
-
-    const repeatTieRounds: PublishedRound[] = [
-      {
-        roundNumber: 1,
-        plan: planMeta(1, "archived", "2026-10-01T10:00:00Z"),
-        assignments: [
-          { dutyTypeId: lo.id, studentId: ada.id },
-          { dutyTypeId: ab.id, studentId: ben.id },
-        ],
-      },
-      {
-        roundNumber: 2,
-        plan: planMeta(2, "active", "2026-10-02T10:00:00Z"),
-        assignments: [
-          { dutyTypeId: ab.id, studentId: ada.id },
-          { dutyTypeId: lo.id, studentId: ben.id },
-        ],
-      },
-    ];
-
-    expect(
-      planFairDraftAssignments({
-        rounds: repeatTieRounds,
-        draft: { plan: draftPlan, assignments: [] },
-        dutyTypes: [ab, lo],
-        students: [ada, ben],
-        window: "last10",
-      }),
-    ).toEqual([
-      { studentId: ada.id, dutyTypeId: lo.id },
-      { studentId: ben.id, dutyTypeId: ab.id },
-    ]);
 
     const windowRounds: PublishedRound[] = Array.from({ length: 12 }, (_, idx) => {
       const n = idx + 1;
@@ -296,5 +265,107 @@ describe("planFairDraftAssignments", () => {
     expect([...counts.values()].sort((a, b) => a - b)).toEqual([1, 2, 2]);
     expect(counts.get(lo.id)).toBeGreaterThanOrEqual(1);
     expect(counts.get(yk.id)).toBeGreaterThanOrEqual(1);
+  });
+
+  // Twelve published rounds (only #3..#12 in `last10`) plus Scheduled plans, two Duties, two
+  // Students. Each row places history so exactly one step of the fairness order decides.
+  type History = { round: number; dutyTypeId: number; studentId: number }[];
+  const AB = 1;
+  const LO = 2;
+  const ADA = 10;
+  const BEN = 20;
+  const historyRounds = (history: History): PublishedRound[] =>
+    Array.from({ length: 12 }, (_, idx) => {
+      const n = idx + 1;
+      return {
+        roundNumber: n,
+        plan: planMeta(300 + n, n === 12 ? "active" : "archived", `2026-10-${String(n).padStart(2, "0")}T10:00:00Z`),
+        assignments: history
+          .filter((h) => h.round === n)
+          .map(({ dutyTypeId, studentId }) => ({ dutyTypeId, studentId })),
+      };
+    });
+  const scheduledPlans = (history: History): DraftRoundColumn[] =>
+    [...new Set(history.map((h) => h.round))].map((n) => ({
+      plan: planMeta(400 + n, "planned", `2099-01-${String(n).padStart(2, "0")}T10:00:00Z`),
+      assignments: history
+        .filter((h) => h.round === n)
+        .map(({ dutyTypeId, studentId }) => ({ dutyTypeId, studentId })),
+    }));
+
+  test.each<{ name: string; published: History; scheduled?: History; adaGets: number }>([
+    {
+      name: "equal counts go to whoever held that Duty longest ago, looking past the window",
+      // Outside the window: Ada held AB in #2 and LO in #1; Ben held AB in #1 and LO in #2.
+      published: [
+        { round: 1, dutyTypeId: LO, studentId: ADA },
+        { round: 1, dutyTypeId: AB, studentId: BEN },
+        { round: 2, dutyTypeId: AB, studentId: ADA },
+        { round: 2, dutyTypeId: LO, studentId: BEN },
+      ],
+      adaGets: LO,
+    },
+    {
+      name: "never comes before held long ago",
+      // Outside the window: Ada held AB, Ben held LO; neither ever held the other.
+      published: [
+        { round: 1, dutyTypeId: AB, studentId: ADA },
+        { round: 1, dutyTypeId: LO, studentId: BEN },
+      ],
+      adaGets: LO,
+    },
+    {
+      name: "recency never overrides a strictly lower count",
+      // Ada held AB once, in the latest round; Ben held it twice, long ago. Nobody held LO.
+      published: [
+        { round: 3, dutyTypeId: AB, studentId: BEN },
+        { round: 4, dutyTypeId: AB, studentId: BEN },
+        { round: 12, dutyTypeId: AB, studentId: ADA },
+      ],
+      adaGets: AB,
+    },
+    {
+      name: "Scheduled plans count, and count as the most recent",
+      // Ada held AB in the latest published round, Ben in a Scheduled plan: equal counts, Ben's later.
+      published: [{ round: 12, dutyTypeId: AB, studentId: ADA }],
+      scheduled: [{ round: 1, dutyTypeId: AB, studentId: BEN }],
+      adaGets: AB,
+    },
+  ])("$name", ({ published, scheduled = [], adaGets }) => {
+    const planned = planFairDraftAssignments({
+      rounds: historyRounds(published),
+      planned: scheduledPlans(scheduled),
+      draft: { plan: planMeta(50, "draft", null), assignments: [] },
+      dutyTypes: [dutyType(AB, "Abwasch", "AB", 0), dutyType(LO, "Lounge", "LO", 1)],
+      students: [student(ADA, "Ada", "A"), student(BEN, "Ben", "B")],
+      window: "last10",
+    });
+    expect(planned).toEqual([
+      { studentId: ADA, dutyTypeId: adaGets },
+      { studentId: BEN, dutyTypeId: adaGets === AB ? LO : AB },
+    ]);
+  });
+
+  test("breaks remaining ties with the random source: one seed reproduces, different seeds can differ", () => {
+    const seeded = (seed: number) => () => {
+      // mulberry32
+      seed = (seed + 0x6d2b79f5) | 0;
+      let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+    const run = (seed: number) =>
+      planFairDraftAssignments({
+        rounds: [],
+        draft: { plan: planMeta(50, "draft", null), assignments: [] },
+        dutyTypes: [dutyType(AB, "Abwasch", "AB", 0), dutyType(LO, "Lounge", "LO", 1)],
+        students: [student(ADA, "Ada", "A"), student(BEN, "Ben", "B")],
+        window: "last10",
+        random: seeded(seed),
+      });
+
+    expect(run(7)).toEqual(run(7));
+    const adaDuties = new Set(Array.from({ length: 10 }, (_, seed) => run(seed).find((a) => a.studentId === ADA)?.dutyTypeId));
+    expect(adaDuties).toEqual(new Set([AB, LO]));
   });
 });

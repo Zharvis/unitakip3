@@ -801,8 +801,9 @@ export async function setDraftStudentDuties(
 
 /**
  * Fairly assigns one active Duty to every active Student who currently has no assignment in the
- * open draft, using the live Fairness Tally window (`last10` / `last20` / `all`) and balancing
- * live Coverage across active Duty types. Existing draft assignments, inactive Students, and
+ * open draft by the fairness order over what the Fairness tally counts (published plans in the
+ * window, `last10` / `last20` / `all`, plus Scheduled plans), balancing live Coverage across
+ * active Duty types. Existing draft assignments, inactive Students, and
  * retired Duty types are untouched.
  */
 export async function fairAssignUnassignedDraftStudents(
@@ -819,13 +820,15 @@ export async function fairAssignUnassignedDraftStudents(
     throw new UserError("duties.errors.noDraft");
   }
 
-  const [allDutyTypes, { rounds, students }] = await Promise.all([
+  const [allDutyTypes, { rounds, students }, { planned: scheduled }] = await Promise.all([
     dutyTypes(supabase),
     publishedRounds(supabase),
+    plannedRoundDetails(supabase),
   ]);
 
   const planned = planFairDraftAssignments({
     rounds,
+    planned: scheduled,
     draft,
     dutyTypes: allDutyTypes,
     students,
