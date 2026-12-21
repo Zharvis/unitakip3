@@ -54,6 +54,16 @@ export type DutyAreaGroup<T> = {
   items: readonly T[];
 };
 
+/** A Duty-area group's key, for React keys and element ids: its area id, or "reps" for the Reps. */
+export const dutyAreaKey = (group: Pick<DutyAreaKey, "areaId">): string =>
+  group.areaId === null ? "reps" : String(group.areaId);
+
+/** A Duty-area group's heading: its area's name, or the Reps heading for the Reps. */
+export const dutyAreaHeading = (
+  group: Pick<DutyAreaKey, "areaName">,
+  t: (key: "duties.reps.heading") => string,
+): string => group.areaName ?? t("duties.reps.heading");
+
 export type GroupedByDutyArea<T> = {
   groups: readonly DutyAreaGroup<T>[];
   /** True only when 2+ distinct Duty areas have items (hides headers on single-area views). */

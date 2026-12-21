@@ -4,6 +4,7 @@ import { Badge, Card, Empty, PageHeader } from "@/components/ui";
 import { requireStudent } from "@/lib/auth";
 import { getI18n, pageTitle } from "@/lib/i18n/server";
 import { dutyPlanOverview, type OwnDuty } from "@/modules/duties/student-duties";
+import { dutyAreaKey, dutyAreaHeading } from "@/modules/duties/duty-order";
 
 export const generateMetadata = pageTitle("duties.my.title");
 
@@ -64,9 +65,9 @@ async function DutiesContent() {
       )}
 
       {areas.map((area) => (
-        <section key={area.areaId ?? "reps"} aria-labelledby={`duty-area-${area.areaId ?? "reps"}`} className="flex flex-col gap-3">
-          <h2 id={`duty-area-${area.areaId ?? "reps"}`} className="text-base font-bold text-ink-strong">
-            {area.areaName ?? t("duties.reps.heading")}
+        <section key={dutyAreaKey(area)} aria-labelledby={`duty-area-${dutyAreaKey(area)}`} className="flex flex-col gap-3">
+          <h2 id={`duty-area-${dutyAreaKey(area)}`} className="text-base font-bold text-ink-strong">
+            {dutyAreaHeading(area, t)}
           </h2>
           {area.duties.map((duty) => (
             <Card
