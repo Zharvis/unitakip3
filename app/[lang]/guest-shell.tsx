@@ -4,6 +4,7 @@ import { AppShell, ShellSessionSync } from "@/components/app-shell";
 import { NotificationBell } from "@/components/notification-bell";
 import { PushLocaleSync } from "@/components/push-locale-sync";
 import { UserMenu } from "@/components/user-menu";
+import { INBOX_HREF } from "@/lib/module-manifest";
 import { getVapidPublicKey, unreadCount } from "@/lib/notifications-server";
 import { manifests, shellLanding } from "@/modules/registry";
 
@@ -27,7 +28,7 @@ export function GuestShell({ children }: { children: React.ReactNode }) {
         </Suspense>
       }
       bell={
-        <Suspense fallback={<NotificationBell href="/guest/inbox" initialCount={0} live={false} />}>
+        <Suspense fallback={<NotificationBell href={INBOX_HREF.guest} initialCount={0} live={false} />}>
           <GuestNotificationBell />
         </Suspense>
       }
@@ -67,7 +68,7 @@ async function GuestSessionBridge() {
 
 async function GuestNotificationBell() {
   const { unread } = await loadGuest();
-  return <NotificationBell href="/guest/inbox" initialCount={unread} />;
+  return <NotificationBell href={INBOX_HREF.guest} initialCount={unread} />;
 }
 
 async function GuestMenu() {

@@ -15,8 +15,12 @@ export type Shell = "staff" | "student" | "guest";
  */
 export type Grant = "rollCallTaker";
 
+/** Each shell's Home; Guests have none (ADR 0021). */
+export const HOME_HREF = { staff: "/home", student: "/me", guest: null } as const satisfies Record<Shell, string | null>;
+
 /** Each shell's inbox page. */
-export type InboxPath = "/inbox" | "/me/inbox" | "/guest/inbox";
+export const INBOX_HREF = { staff: "/inbox", student: "/me/inbox", guest: "/guest/inbox" } as const satisfies Record<Shell, string>;
+export type InboxPath = (typeof INBOX_HREF)[Shell];
 
 /** An icon as an element (`<Users />`), so a manifest can pass from a Server to a Client Component. */
 export type ManifestIcon = ReactElement<LucideProps>;
@@ -292,10 +296,6 @@ export function shellNav<M extends ModuleManifest>(
     areaTabs: areaTabsOf(shell, path, navigation.areas, modules.flatMap(sectionsOf)),
   };
 }
-
-/** Each shell's Home; Guests have none (ADR 0021). */
-const HOME_HREF: Record<Shell, string | null> = { staff: "/home", student: "/me", guest: null };
-const INBOX_HREF: Record<Shell, InboxPath> = { staff: "/inbox", student: "/me/inbox", guest: "/guest/inbox" };
 
 /**
  * The areas the staff tab bar has a tab for, after Home; each tab goes to the area's first page.

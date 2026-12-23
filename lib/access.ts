@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { Constants, type Database } from "@/lib/database.types";
-import { ADMINISTRATION_HREF, administrationCategoryHref, type Grant, type Shell } from "@/lib/module-manifest";
+import { ADMINISTRATION_HREF, HOME_HREF, administrationCategoryHref, type Grant, type Shell } from "@/lib/module-manifest";
 import { check } from "@/lib/action";
 
 /** Pages under these prefixes are public: sign-in (with its OAuth callback) and the legal pages. */
@@ -63,7 +63,7 @@ export function shellOf(user: LandingInput): Shell | null {
 export function homePath(user: LandingInput) {
   if (user.role === "system_admin") return "/system";
   const shell = shellOf(user);
-  return shell === null ? "/waiting" : ({ staff: "/home", student: "/me", guest: "/guest" } as const)[shell];
+  return shell === null ? "/waiting" : (HOME_HREF[shell] ?? "/guest");
 }
 
 /**

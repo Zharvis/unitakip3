@@ -16,6 +16,7 @@ import { inPageOrder, type StudentHomeContext, type StudentHomePart } from "@/li
 import { pinnedAnnouncementsPart, staffPinnedAnnouncementsPart } from "@/components/pinned-announcements-part";
 import { needsAttentionPart } from "@/components/needs-attention-part";
 import {
+  HOME_HREF,
   findModule,
   guestLanding,
   supportsGuests,
@@ -161,7 +162,7 @@ export function landingPath(user: LandingInput, modules: readonly ModuleManifest
  * Where the wordmark of `shell` goes: staff's and a Student account's Home. Guests have none: "/",
  * which the proxy turns into their landing page.
  */
-export const shellLanding = (shell: Shell): string => ({ staff: "/home", student: "/me", guest: "/" })[shell];
+export const shellLanding = (shell: Shell): string => HOME_HREF[shell] ?? "/";
 
 /** The Modules with a Settings section, in display order, each with its section. */
 export const settingsSections = registry.flatMap((e) =>

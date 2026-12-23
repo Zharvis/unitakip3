@@ -5,8 +5,8 @@ import { SettingSummary, SettingsGroup, SettingsGroups } from "@/components/sett
 import { ListSkeleton } from "@/components/skeleton";
 import { ThemePicker } from "@/components/theme-picker";
 import { PageHeader } from "@/components/ui";
-import { hasAppAccess, isFacilityAdminRole } from "@/lib/access";
-import { requireGuest, requireStudent, requireUser } from "@/lib/auth";
+import { isFacilityAdminRole, shellOf } from "@/lib/access";
+import { requireStudent, requireUser } from "@/lib/auth";
 import { getI18n, pageTitle } from "@/lib/i18n/server";
 import { buildNotificationSettingsGroups } from "@/lib/notifications";
 import { getVapidPublicKey, listNotificationPreferences } from "@/lib/notifications-server";
@@ -36,17 +36,14 @@ export default async function SettingsPage() {
 async function Sections() {
   const [{ supabase, user }, i18n] = await Promise.all([requireUser(), getI18n()]);
   const { t } = i18n;
-  const isSystemAdmin = user.role === "system_admin";
-  const staff = hasAppAccess(user.role);
-  const isGuest = user.role === "guest";
-  // An account without access leaves: a Guest like from any Guest page, everyone else like from any Student page.
-  if (isGuest) await requireGuest();
-  else if (!isSystemAdmin && !staff) await requireStudent();
-  const groups = isSystemAdmin
+  const shell = shellOf(user);
+  // An account without access leaves, like from any Student page.
+  if (shell === null && user.role !== "system_admin") await requireStudent();
+  const groups = shell === null
     ? null
     : buildNotificationSettingsGroups(
         notifications,
-        staff ? "staff" : isGuest ? "guest" : "student",
+        shell,
         await listNotificationPreferences(supabase),
         i18n,
         { facilityAdmin: isFacilityAdminRole(user.role), moduleAccess: user.moduleAccess },

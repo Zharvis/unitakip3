@@ -10,6 +10,7 @@ import { announcementSettleKey } from "@/lib/announcements";
 import { listAnnouncements } from "@/lib/announcements-server";
 import { requireGuest, requireStaff, requireStudent } from "@/lib/auth";
 import { getI18n } from "@/lib/i18n/server";
+import { INBOX_HREF, type Shell } from "@/lib/module-manifest";
 import { ANNOUNCEMENT_POSTED_KIND, type InboxItemView } from "@/lib/notifications";
 import {
   listInbox,
@@ -31,24 +32,11 @@ type AnnouncementActions = {
   onDelete: (prev: ActionState, form: FormData) => Promise<ActionState>;
 };
 
-const SHELL_CONFIG = {
-  staff: {
-    basePath: "/inbox",
-    requireViewer: requireStaff,
-  },
-  student: {
-    basePath: "/me/inbox",
-    requireViewer: requireStudent,
-  },
-  guest: {
-    basePath: "/guest/inbox",
-    requireViewer: requireGuest,
-  },
-} as const;
+const REQUIRE_VIEWER = { staff: requireStaff, student: requireStudent, guest: requireGuest } as const;
 
 type SharedInboxPageProps = {
   searchParams: SearchParams;
-  shell: keyof typeof SHELL_CONFIG;
+  shell: Shell;
   headerAction?: ReactNode;
   announcementActions?: AnnouncementActions;
 };
@@ -71,12 +59,11 @@ async function SharedInboxContent({
   shell,
   announcementActions,
 }: SharedInboxPageProps) {
-  const { basePath, requireViewer } = SHELL_CONFIG[shell];
   const sp = await searchParams;
   const filter: InboxFilter = firstParam(sp.filter) === "unread" ? "unread" : "all";
   const page = Math.max(1, Number.parseInt(firstParam(sp.page) ?? "1", 10) || 1);
 
-  const [{ supabase }, i18n] = await Promise.all([requireViewer(), getI18n()]);
+  const [{ supabase }, i18n] = await Promise.all([REQUIRE_VIEWER[shell](), getI18n()]);
   // On every page: their Notifications are left out of the list, as each is pinned above it.
   // Guests read no Announcements (ADR 0021).
   const announcements = shell === "guest" ? [] : await listAnnouncements(supabase, { student: shell === "student" });
@@ -115,7 +102,7 @@ async function SharedInboxContent({
 
   return (
     <InboxView
-      basePath={basePath}
+      basePath={INBOX_HREF[shell]}
       filter={filter}
       page={page}
       hasNext={hasNext}
