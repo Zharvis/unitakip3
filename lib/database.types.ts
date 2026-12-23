@@ -2354,6 +2354,14 @@ export type Database = {
       }
       generate_public_id: { Args: Record<PropertyKey, never>; Returns: string }
       get_facility_code: { Args: Record<PropertyKey, never>; Returns: string }
+      guest_reads_notification: {
+        Args: { p_link: string; p_module: string; p_user_id: string }
+        Returns: boolean
+      }
+      has_any_module_access: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
       has_module_access: { Args: { p_module: string }; Returns: boolean }
       holiday_at: {
         Args: { p_at?: string }
@@ -2492,6 +2500,8 @@ export type Database = {
           p_entity_id?: number
           p_exclude_user_id?: string
           p_facility_id?: number
+          p_link?: string
+          p_module?: string
           p_user_id?: string
         }
         Returns: {
@@ -2865,6 +2875,10 @@ export type Database = {
           changed_at: string
           student_id: number
         }[]
+      }
+      unread_notification_count: {
+        Args: { p_facility_id: number; p_user_id: string }
+        Returns: number
       }
       unschedule_planned_round: {
         Args: { p_expected_updated_at: string; p_plan_id: number }

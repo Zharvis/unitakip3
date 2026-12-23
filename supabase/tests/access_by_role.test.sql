@@ -69,13 +69,18 @@ begin
   values (v_facility_id, 'For everyone', 'Not for Guests', 'everyone');
   insert into public.cycles (facility_id, first_day, last_day) values (v_facility_id, '2097-05-01', '2097-05-15');
   insert into public.holiday_periods (facility_id, first_day, last_day) values (v_facility_id, '2097-05-01', '2097-05-15');
-  insert into public.notifications (facility_id, user_id, module, kind, link)
-  values (v_facility_id, pg_temp.create_user('staff'), 'core', 'test', '/home');
   insert into public.uni_plan_submissions (facility_id, student_id) values (v_facility_id, v_student)
   returning id into v_submission;
   insert into public.uni_plan_submission_entries (facility_id, submission_id, weekday, start_time, end_time)
   values (v_facility_id, v_submission, 1, '09:00', '10:00');
 end $$;
+-- Another Guest's, of a Module this one has too: only whose they are keeps them back.
+insert into public.notifications (facility_id, user_id, module, kind, link)
+values (pg_temp.default_facility_id(), :'other_guest', 'laundry', 'test', '/guest/laundry');
+insert into public.notification_preferences (user_id, module, kind, push_enabled)
+values (:'other_guest', 'laundry', 'test', false);
+insert into public.push_subscriptions (user_id, endpoint, p256dh, auth, locale)
+values (:'other_guest', 'https://push.example/other-guest', 'k', 'a', 'en');
 
 select pg_temp.act_as(:'guest');
 select pg_temp.assert_rows('select id from public.profiles', format('select %L::uuid', :'guest'),
@@ -219,6 +224,7 @@ select pg_temp.assert_eq(
         'duty_type_backfill_code',
         'generate_facility_join_code',
         'generate_public_id',
+        'guest_reads_notification',
         'lock_duty_plan_round_order',
         'purge_old_notifications',
         'resolve_notification_audience',
@@ -233,6 +239,7 @@ select pg_temp.assert_eq(
         'settle_notifications',
         'store_roll_call_blocks',
         'student_group_id',
+        'unread_notification_count',
         'withdraw_pending_uni_plan_submission'
       )
       and (
