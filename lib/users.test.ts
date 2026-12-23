@@ -86,6 +86,13 @@ describe("parseRoleChanges", () => {
     expect(parseRoleChanges(guest(["laundry", "laundry"]), ACTOR, ["laundry"])).toEqual([
       { id: U1, role: "guest", studentId: null, modules: ["laundry"] },
     ]);
+    // Only an explicit `true` restores a Guest without Modules.
+    expect(parseRoleChanges([{ ...guest([])[0], restore: true }], ACTOR, ["laundry"])).toEqual([
+      { id: U1, role: "guest", studentId: null, modules: [], restore: true },
+    ]);
+    expect(parseRoleChanges([{ ...guest([])[0], restore: "yes" }], ACTOR, ["laundry"])).toEqual([
+      { id: U1, role: "guest", studentId: null, modules: [] },
+    ]);
     expect(() => parseRoleChanges(guest(["laundry"]), ACTOR)).toThrow(failsWith("errors.moduleNotForGuests"));
     expect(() => parseRoleChanges(guest(undefined), ACTOR, ["laundry"])).toThrow(failsWith("errors.pickGuestModule"));
   });

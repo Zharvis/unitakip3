@@ -2714,7 +2714,7 @@ export type Database = {
         Returns: undefined
       }
       set_guest_modules: {
-        Args: { p_modules: string[]; p_user_id: string }
+        Args: { p_modules: string[]; p_restore?: boolean; p_user_id: string }
         Returns: undefined
       }
       set_guest_name: {
