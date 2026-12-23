@@ -50,6 +50,17 @@ select pg_temp.assert_eq(
   'undo leaves a plan that is not the draft alone'
 );
 
+-- A Guest's call on the draft changes nothing.
+select pg_temp.create_guest() as guest \gset
+select pg_temp.act_as(:'guest');
+select public.undo_duty_fair_assign(pg_temp.fx('draft'), array[pg_temp.fx('ada')]::bigint[], array[pg_temp.fx('hallway')]::bigint[]);
+select pg_temp.act_as_owner();
+select pg_temp.assert_eq(
+  (select count(*) from public.duty_assignments where duty_plan_id = pg_temp.fx('draft')),
+  2::bigint,
+  'a Guest cannot undo a fair-assign'
+);
+
 -- Signed-out callers can't run it.
 select pg_temp.act_as_anon();
 select pg_temp.assert_raises(

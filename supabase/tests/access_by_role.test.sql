@@ -136,7 +136,9 @@ select pg_temp.assert(not public.is_staff() and not public.is_facility_admin() a
 select pg_temp.assert(public.student_notes(:student) is null and public.student_is_active(:student) is null,
   'a Guest learns nothing about one Student');
 
--- Staff, Student and System admin commands refuse them.
+-- Staff, Student and System admin commands refuse them. Those that only answer as if there were no
+-- such row are called with real ids in the Modules' tests: attendance/attendance_tenant_isolation,
+-- schedules/uni_plan_submission and duties/undo_fair_assign.
 do $$
 declare
   v_call text;
@@ -146,6 +148,10 @@ begin
     'set_student_group(''{}'', null)', 'set_student_clubs(1, ''{}'')', 'get_facility_code()', 'regenerate_facility_code()',
     'remove_pending_user_from_facility(gen_random_uuid())', 'leave_facility()', 'join_facility_by_code(''X'')',
     'system_list_facilities()', 'system_list_facility_users(1)', 'system_list_admins_and_unassigned()',
+    'system_get_facility(''x'')', 'system_rename_facility(1, ''X'')', 'system_set_facility_active(1, false)',
+    'system_regenerate_facility_code(1)', 'system_set_facility_user_role(1, auth.uid(), ''promote_admin'')',
+    'system_set_system_admin_role(auth.uid(), true)', 'system_delete_unassigned_pending_user(auth.uid())',
+    'create_facility(''X'')',
     -- Schedules
     'activate_group_plan_archive(1)', 'archive_group_plan(1)', 'confirm_uni_plan_submission(1)',
     'reject_uni_plan_submission(1)', 'submit_uni_plan(''[]'')', 'uni_plan_last_changed(1)',
