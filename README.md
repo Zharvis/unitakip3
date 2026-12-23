@@ -18,8 +18,9 @@ Needs Docker and the PostgreSQL client (`psql`).
    ```bash
    pnpm dev:setup
    ```
-   This verifies Docker is running, starts the local Supabase stack (`pnpm db:start`, Studio at
-   http://127.0.0.1:54323, first run pulls images and loads `supabase/seed.sql`), writes
+   This verifies Docker is running, starts the local Supabase stack (`pnpm db:start`, first
+   run pulls images and loads `supabase/seed.sql`; services the app doesn't use, Studio included, are
+   off in `supabase/config.toml`), writes
    `.env.development.local` and `.env.test.local` from `supabase status` (preserving existing files
    unless `--force` is passed), and reports optional tool checks (`psql`, `gh`, remote Supabase link).
 2. `pnpm db:reset` rebuilds the local database from the migrations and loads `supabase/seed.sql`:
