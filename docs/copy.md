@@ -26,6 +26,7 @@ The users are boarding-school staff and students, addressed formally.
   | Publish | yayımla | yayınla (that is "broadcast") |
   | Cycle | Döngü | dönem (that is a holiday period) |
   | Facility admin | Yurt yöneticisi | admin |
+  | Guest | misafir | |
   | Duty plan menu | Taslak / Aktif plan / Arşiv | |
   | Seeded marks | Var / Yok / İzinli | |
   | Working on (a Roll call) | üzerinde çalışan ("Şu an üzerinde çalışan: Ayşe ve Fatma") | bakıyor, açık tutuyor |

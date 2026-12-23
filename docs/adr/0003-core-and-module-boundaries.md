@@ -23,7 +23,8 @@ The rules a Module follows:
   and snapshot rules, and adds its kinds to the one History, which gains a Module filter.
 - **Roles.** There are no Module roles or per-Module grants: `pending`, `student`, `staff` and
   `admin` stay the only roles, and each Module states its permissions in terms of them.
-  (One exception since then: the Roll call taker grant, ADR 0008.)
+  (Exceptions since then: the Roll call taker grant, ADR 0008, and Guests' Module access,
+  ADR 0021.)
 - **Inactive Students.** A Module keeps an inactive Student's existing records but creates no new
   ones for them; their Student account stays in the waiting room everywhere.
 - **No switch.** A Module exists once it is shipped; admins cannot turn one on or off.
