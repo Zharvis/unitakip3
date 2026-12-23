@@ -1,6 +1,6 @@
-// Shared Server Components for the Staff (/inbox) and Student (/me/inbox) inbox routes
-// (notification settings are a section of Settings, /settings#notifications). Each shell's route paths and page guard (`requireStaff` /
-// `requireStudent`) are derived from `shell`; mutations go through `app/[lang]/inbox-actions.ts`.
+// Shared Server Components for the Staff (/inbox), Student (/me/inbox) and Guest (/guest/inbox) inbox
+// routes (notification settings are a section of Settings, /settings#notifications). Each shell's route
+// path and page guard (`requireStaff` / `requireStudent` / `requireGuest`) are derived from `shell`; mutations go through `app/[lang]/inbox-actions.ts`.
 import Link from "next/link";
 import { Suspense, type ReactNode } from "react";
 import { Settings } from "lucide-react";
@@ -8,7 +8,7 @@ import type { ActionState } from "@/lib/action";
 import { dismissAnnouncementAction } from "@/lib/announcement-actions";
 import { announcementSettleKey } from "@/lib/announcements";
 import { listAnnouncements } from "@/lib/announcements-server";
-import { requireStaff, requireStudent } from "@/lib/auth";
+import { requireGuest, requireStaff, requireStudent } from "@/lib/auth";
 import { getI18n } from "@/lib/i18n/server";
 import { ANNOUNCEMENT_POSTED_KIND, type InboxItemView } from "@/lib/notifications";
 import {
@@ -39,6 +39,10 @@ const SHELL_CONFIG = {
   student: {
     basePath: "/me/inbox",
     requireViewer: requireStudent,
+  },
+  guest: {
+    basePath: "/guest/inbox",
+    requireViewer: requireGuest,
   },
 } as const;
 
@@ -74,7 +78,8 @@ async function SharedInboxContent({
 
   const [{ supabase }, i18n] = await Promise.all([requireViewer(), getI18n()]);
   // On every page: their Notifications are left out of the list, as each is pinned above it.
-  const announcements = await listAnnouncements(supabase, { student: shell === "student" });
+  // Guests read no Announcements (ADR 0021).
+  const announcements = shell === "guest" ? [] : await listAnnouncements(supabase, { student: shell === "student" });
   const [{ items, hasNext }, unreadTotal] = await Promise.all([
     listInbox(supabase, { filter, page, except: announcements.map((a) => announcementSettleKey(a.id)) }),
     unreadCount(supabase),
@@ -97,7 +102,7 @@ async function SharedInboxContent({
 
   const pinned =
     // Kept on page 1 with none left, so removing the last one finishes in place.
-    page === 1 ? (
+    page === 1 && shell !== "guest" ? (
       <PinnedAnnouncements
         announcements={announcements}
         now={now}

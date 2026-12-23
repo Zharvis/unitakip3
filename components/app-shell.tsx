@@ -124,8 +124,7 @@ export type AppShellProps = {
   roster?: RosterArea;
   /** Streamed server bridge that calls <ShellSessionSync /> inside Suspense. */
   sessionBridge?: React.ReactNode;
-  /** Left out where the shell has no inbox yet (Guests). */
-  bell?: React.ReactNode;
+  bell: React.ReactNode;
   account: React.ReactNode;
   children: React.ReactNode;
 };
@@ -137,8 +136,8 @@ export type AppShellProps = {
  * - Phone (`< md`): a floating tab bar of five fixed icon-only tabs, the last one the account
  *   menu; on Home a header with the bell (and search for staff); and the floating action button
  *   with the page's actions (`usePageAction`), above the tab bar.
- * - For a Guest the same frame with only their Modules (`moduleAccess`) and the account menu: no
- *   Home, so no header on a phone, and a tab bar as short as their list of Modules.
+ * - For a Guest the same frame with only their Modules (`moduleAccess`), the inbox and the account
+ *   menu: no Home, so no header on a phone, whose tab bar has a tab per Module and the inbox instead.
  * - For staff (`searchHref`), the search palette: ⌘K/Ctrl+K opens it, as does `useSearchPalette()`.
  */
 export function AppShell(props: AppShellProps) {
@@ -353,7 +352,7 @@ function ShellChrome({
   };
 
   /** The bell and the account menu, each once in the whole page: at the bottom of the sidebar, or on a phone in Home's header and the tab bar. */
-  const bellNode = bell !== undefined && (
+  const bellNode = (
     <span data-tour="bell" className="inline-flex">
       {bell}
     </span>

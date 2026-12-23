@@ -68,8 +68,8 @@ describe("a Guest's Navigation", () => {
   });
   const laundry = guestModule("laundry", [["", "nav.board"]]);
   const rooms = guestModule("rooms", [["", "nav.myWeek"], ["/past", "nav.uniPlan"]]);
-  const guestNav = (path: string, moduleAccess?: string[]) =>
-    shellNav([demo, laundry, rooms], { shell: "guest", path, moduleAccess });
+  const guestNav = (path: string, moduleAccess?: string[], unread?: number) =>
+    shellNav([demo, laundry, rooms], { shell: "guest", path, moduleAccess, unread });
 
   it("is only the Modules they have access to, in registry order, a Module with one page as a plain link", () => {
     const { navigation, areaTabs } = guestNav("/guest/rooms/past", ["rooms", "laundry", "demo"]);
@@ -82,12 +82,17 @@ describe("a Guest's Navigation", () => {
     expect(areaTabs).toBeNull();
   });
 
-  it("has a tab per Module and the account menu on a phone, and no Home", () => {
-    expect(guestNav("/guest/rooms/past", ["laundry", "rooms"]).tabBar.map((t) => [t.href, t.label, t.current])).toEqual([
-      ["/guest/laundry", "nav.board", false],
-      ["/guest/rooms", "nav.myWeek", true],
-      [null, "nav.account", false],
+  it("has a tab per Module, the inbox and the account menu on a phone, and no Home", () => {
+    const tabs = (path: string, unread?: number) =>
+      guestNav(path, ["laundry", "rooms"], unread).tabBar.map((t) => [t.href, t.label, t.current, t.dot]);
+
+    expect(tabs("/guest/rooms/past")).toEqual([
+      ["/guest/laundry", "nav.board", false, false],
+      ["/guest/rooms", "nav.myWeek", true, false],
+      ["/guest/inbox", "inbox.title", false, false],
+      [null, "nav.account", false, false],
     ]);
+    expect(tabs("/guest/inbox", 2)[2]).toEqual(["/guest/inbox", "inbox.title", true, true]);
   });
 
   it("shows no Module without access, also before the access is known", () => {

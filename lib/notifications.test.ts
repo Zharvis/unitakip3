@@ -334,6 +334,22 @@ describe("buildNotificationSettingsGroups", () => {
     ]);
   });
 
+  it("lists for a Guest only the Guest kinds of the Modules they have access to", () => {
+    const guestSource = (id: string): NotificationSource => ({
+      ...sampleModule,
+      id,
+      notifications: [...sampleModule.notifications, { ...sampleModule.notifications[1], id: "ready", shell: "guest" }],
+      renderers: { ...sampleModule.renderers, ready: () => ({ title: "ready" }) },
+    });
+    const catalog = notificationCatalog(coreNotifications, [guestSource("laundry"), guestSource("rooms")]);
+    const kinds = (moduleAccess?: readonly string[]) =>
+      buildNotificationSettingsGroups(catalog, "guest", [], i18nEn, { moduleAccess }).map((g) => [g.id, g.kinds.map((k) => k.kind)]);
+
+    expect(kinds(["rooms"])).toEqual([["rooms", ["ready"]]]);
+    expect(kinds(["rooms", "laundry"])).toEqual([["laundry", ["ready"]], ["rooms", ["ready"]]]);
+    expect(kinds()).toEqual([]);
+  });
+
   it.each([
     [false, []],
     [true, ["user_waiting"]],

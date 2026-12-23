@@ -811,7 +811,7 @@ test.each([
   }
 });
 
-/** A Guest's shell: no search and no bell; their Modules arrive with the session. */
+/** A Guest's shell: no search; their Modules arrive with the session. */
 function guestShell({ moduleAccess, path = "/guest/duties" }: { moduleAccess?: string[]; path?: string }) {
   layout.path = path;
   const guestSection = (href: string, label: ModuleManifest["name"]) => ({ href, label, icon });
@@ -828,6 +828,7 @@ function guestShell({ moduleAccess, path = "/guest/duties" }: { moduleAccess?: s
       sessionBridge={
         moduleAccess && <ShellSessionSync counts={{}} isAdmin={false} moduleAccess={moduleAccess} pendingUsers={0} unread={0} facilityName="Oak House" />
       }
+      bell={<span>bell slot</span>}
       account={<span>account slot</span>}
     >
       page
@@ -835,7 +836,7 @@ function guestShell({ moduleAccess, path = "/guest/duties" }: { moduleAccess?: s
   );
 }
 
-test("a Guest's sidebar has only their Modules, the account menu and the Facility's name", async () => {
+test("a Guest's sidebar has only their Modules, the bell, the account menu and the Facility's name", async () => {
   layout.md = true;
   layout.xl = true;
   render(guestShell({ moduleAccess: ["duties"] }));
@@ -843,11 +844,12 @@ test("a Guest's sidebar has only their Modules, the account menu and the Facilit
   const aside = screen.getByRole("complementary", { name: "Sections" });
   await within(aside).findByText("Oak House");
   expect(within(aside).getAllByRole("link").map((l) => l.getAttribute("href"))).toEqual(["/", "/guest/duties"]);
+  expect(within(aside).getByText("bell slot")).toBeTruthy();
   expect(within(aside).getByText("account slot")).toBeTruthy();
   expect(screen.queryByRole("button", { name: "Search" })).toBeNull();
 });
 
-test("a Guest's tab bar on a phone has a tab per Module and the account menu", async () => {
+test("a Guest's tab bar on a phone has a tab per Module, the inbox and the account menu", async () => {
   layout.md = false;
   layout.xl = false;
   render(guestShell({ moduleAccess: ["duties", "schedules"] }));
@@ -857,6 +859,7 @@ test("a Guest's tab bar on a phone has a tab per Module and the account menu", a
     expect(within(bar).getAllByRole("link").map((l) => [l.getAttribute("aria-label"), l.getAttribute("aria-current")])).toEqual([
       ["My week", null],
       ["Duties", "page"],
+      ["Inbox", null],
     ]),
   );
   expect(within(bar).getByText("account slot")).toBeTruthy();
@@ -869,6 +872,6 @@ test("a Guest's shell shows no Module until their access is known", () => {
   render(guestShell({}));
 
   expect(screen.getByText("page")).toBeTruthy();
-  expect(document.querySelectorAll('a[href^="/guest"]')).toHaveLength(0);
+  expect([...document.querySelectorAll('a[href^="/guest"]')].map((a) => a.getAttribute("href"))).toEqual(["/guest/inbox"]);
   expect(screen.getByText("account slot")).toBeTruthy();
 });

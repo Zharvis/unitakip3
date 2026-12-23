@@ -17,8 +17,8 @@ export const generateMetadata = pageTitle("settings.title");
 /**
  * Settings: every User's own page, for staff, Student accounts and Guests alike. Account (read-only),
  * Language, Appearance (this device), Notifications (this device's push card and the per-kind
- * toggles, filtered by shell; not for System admins and Guests), and the app's version. Nothing in it is facility-wide
- * (that is Administration).
+ * toggles, only the kinds this User can receive; not for System admins), and the app's version.
+ * Nothing in it is facility-wide (that is Administration).
  */
 export default async function SettingsPage() {
   const { t } = await getI18n();
@@ -42,14 +42,14 @@ async function Sections() {
   // An account without access leaves: a Guest like from any Guest page, everyone else like from any Student page.
   if (isGuest) await requireGuest();
   else if (!isSystemAdmin && !staff) await requireStudent();
-  const groups = isSystemAdmin || isGuest
+  const groups = isSystemAdmin
     ? null
     : buildNotificationSettingsGroups(
         notifications,
-        staff ? "staff" : "student",
+        staff ? "staff" : isGuest ? "guest" : "student",
         await listNotificationPreferences(supabase),
         i18n,
-        { facilityAdmin: isFacilityAdminRole(user.role) },
+        { facilityAdmin: isFacilityAdminRole(user.role), moduleAccess: user.moduleAccess },
       );
 
   return (

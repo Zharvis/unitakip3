@@ -15,6 +15,9 @@ export type Shell = "staff" | "student" | "guest";
  */
 export type Grant = "rollCallTaker";
 
+/** Each shell's inbox page. */
+export type InboxPath = "/inbox" | "/me/inbox" | "/guest/inbox";
+
 /** An icon as an element (`<Users />`), so a manifest can pass from a Server to a Client Component. */
 export type ManifestIcon = ReactElement<LucideProps>;
 
@@ -162,7 +165,7 @@ export type TabBarItem = {
   href: string | null;
   label: MessageKey;
   current: boolean;
-  /** A dot on the icon: unread Notifications on Home, a non-zero badge on an area's tab. */
+  /** A dot on the icon: unread Notifications on Home (a Guest's inbox), a non-zero badge on an area's tab. */
   dot: boolean;
 } & ({ coreIcon: CoreNavIcon; icon?: never } | { icon: ManifestIcon; coreIcon?: never });
 
@@ -191,7 +194,7 @@ export type ShellNavInput = {
 export type ShellNavState = {
   /** The fixed Navigation of a computer's sidebar. */
   navigation: FixedNavigation;
-  /** The phone's floating tab bar, the same on every page: five items, or for a Guest one per Module and the account menu. */
+  /** The phone's floating tab bar, the same on every page: five items, or for a Guest one per Module, the inbox and the account menu. */
   tabBar: TabBarItem[];
   /** The page's own tab row (a Student account's My week, which holds the Uni plan), or null where a page shows none. Staff have none (ADR 0016). */
   areaTabs: AreaTabs | null;
@@ -285,14 +288,14 @@ export function shellNav<M extends ModuleManifest>(
   });
   return {
     navigation,
-    tabBar: tabBarOf(shell, navigation.areas, unread > 0),
+    tabBar: tabBarOf(shell, navigation.areas, inboxItem),
     areaTabs: areaTabsOf(shell, path, navigation.areas, modules.flatMap(sectionsOf)),
   };
 }
 
 /** Each shell's Home; Guests have none (ADR 0021). */
 const HOME_HREF: Record<Shell, string | null> = { staff: "/home", student: "/me", guest: null };
-const INBOX_HREF: Record<Shell, string> = { staff: "/inbox", student: "/me/inbox", guest: "/guest/inbox" };
+const INBOX_HREF: Record<Shell, InboxPath> = { staff: "/inbox", student: "/me/inbox", guest: "/guest/inbox" };
 
 /**
  * The areas the staff tab bar has a tab for, after Home; each tab goes to the area's first page.
@@ -315,10 +318,12 @@ const accountTab: TabBarItem = { key: "account", href: null, label: "nav.account
 
 /**
  * The phone's five fixed tabs (ADR 0016, ADR 0019): Home, then three areas, then the account menu;
- * staff reach Duties from Home. A Guest's bar has a tab per Module, then the account menu. A tab is dotted when its area has a non-zero badge, Home when
- * anything is unread.
+ * staff reach Duties from Home. A Guest's bar has a tab per Module, then the inbox (they have no
+ * Home, whose header holds the others' bell) and the account menu. A tab is dotted when its area has
+ * a non-zero badge, Home or a Guest's inbox when anything is unread.
  */
-function tabBarOf(shell: Shell, areas: readonly NavArea[], unread: boolean): TabBarItem[] {
+function tabBarOf(shell: Shell, areas: readonly NavArea[], inbox: ShellNavItem): TabBarItem[] {
+  const unread = inbox.count !== null;
   const tab = (
     key: string,
     area: NavArea | undefined,
@@ -339,7 +344,11 @@ function tabBarOf(shell: Shell, areas: readonly NavArea[], unread: boolean): Tab
       : [];
   if (shell === "guest") {
     // The tab shows its main page's icon, like staff's.
-    return [...areas.flatMap((area) => tab(area.id, area, area.pages[0])), accountTab];
+    return [
+      ...areas.flatMap((area) => tab(area.id, area, area.pages[0])),
+      { key: inbox.key, href: inbox.href, label: inbox.label, coreIcon: "inbox", current: inbox.current, dot: unread },
+      accountTab,
+    ];
   }
   const home = areas[0];
   const homeTab: TabBarItem = { key: "home", href: home.href, label: "nav.home", coreIcon: "home", current: home.current, dot: unread };

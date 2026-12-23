@@ -284,8 +284,8 @@ export async function hasPushSubscription(
 }
 
 /**
- * Handles `GET /api/notifications/unread-count` for a given Supabase client: enforces active Staff
- * or Student account access (401/403) and returns `{ count }` with `Cache-Control: no-store`.
+ * Handles `GET /api/notifications/unread-count` for a given Supabase client: enforces active app
+ * access (resolveActiveViewer; 401/403) and returns `{ count }` with `Cache-Control: no-store`.
  */
 export async function unreadCountResponse(supabase: Supabase): Promise<NextResponse> {
   const access = await resolveActiveViewer(supabase);
