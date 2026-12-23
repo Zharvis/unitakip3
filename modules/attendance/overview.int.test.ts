@@ -1,9 +1,7 @@
 // The Roll call overview's filters and paging, against the local stack, signed in as staff. The
 // stack is shared, so every test filters by a title of its own.
-import { spawnSync } from "node:child_process";
-import { existsSync } from "node:fs";
-import path from "node:path";
 import { beforeAll, describe, expect, test } from "vitest";
+import { backdateRollCalls } from "@/integration/backdate";
 import { setupFixtures, signIn, type UserClient } from "@/integration/fixtures";
 import { localeSettings } from "@/lib/i18n/config";
 import { createI18n } from "@/lib/i18n/core";
@@ -21,33 +19,6 @@ beforeAll(async () => {
   staff = await signIn(await fx.staff());
   studentId = (await fx.student()).id;
 });
-
-/**
- * Moves Roll calls' start back in time. The database always starts a Roll call now, so this goes
- * around its triggers, over psql as for `pnpm test:db` (TEST_DATABASE_URL in .env.test.local).
- */
-function backdate(startedAt: Record<number, string>) {
-  const envFile = path.resolve(import.meta.dirname, "../..", ".env.test.local");
-  if (!process.env.TEST_DATABASE_URL && existsSync(envFile)) process.loadEnvFile(envFile);
-  const url = new URL(process.env.TEST_DATABASE_URL!);
-  const values = Object.entries(startedAt)
-    .map(([id, at]) => `(${Number(id)}, '${new Date(at).toISOString()}'::timestamptz)`)
-    .join(", ");
-  const sql = `set session_replication_role = replica;
-    update public.roll_calls rc set started_at = v.at from (values ${values}) v(id, at) where rc.id = v.id;`;
-  const run = spawnSync("psql", ["-X", "-q", "-v", "ON_ERROR_STOP=1", "-c", sql], {
-    encoding: "utf8",
-    env: {
-      ...process.env,
-      PGHOST: url.hostname,
-      PGPORT: url.port || "5432",
-      PGUSER: decodeURIComponent(url.username),
-      PGPASSWORD: decodeURIComponent(url.password),
-      PGDATABASE: url.pathname.slice(1) || "postgres",
-    },
-  });
-  if (run.status !== 0) throw new Error(`Backdating Roll calls failed: ${run.stderr || run.error}`);
-}
 
 const start = async (titleId: number) =>
   (await rollCalls.start(staff, t, { titleId, scope: { kind: "selection" }, studentIds: [studentId] })).id;
@@ -104,7 +75,7 @@ describe("filtering by date range", () => {
     const keys = Object.keys(instants) as (keyof typeof instants)[];
     const created = await Promise.all(keys.map(() => startSaved(title)));
     rc = Object.fromEntries(keys.map((k, i) => [k, created[i]])) as typeof rc;
-    backdate(Object.fromEntries(keys.map((k) => [rc[k], instants[k]])));
+    backdateRollCalls(Object.fromEntries(keys.map((k) => [rc[k], instants[k]])));
   });
 
   test("covers the first and the last day whole, on facility-time midnights", async () => {
@@ -140,7 +111,7 @@ describe("paging", () => {
     // Saved ones a day apart, newest first by index; the open ones started before all of them.
     const day = 24 * 60 * 60 * 1000;
     const base = Date.parse("2026-06-01T10:00:00Z");
-    backdate({
+    backdateRollCalls({
       ...Object.fromEntries(saved.map((id, i) => [id, new Date(base - i * day).toISOString()])),
       [open[0]]: "2025-01-02T10:00:00Z",
       [open[1]]: "2025-01-01T10:00:00Z",
