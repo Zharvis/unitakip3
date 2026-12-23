@@ -765,7 +765,7 @@
         },
         "retention": {
           "heading": "Verileri ne kadar süre saklıyoruz",
-          "body": "Verileri, kurumun programlarını yürütmek için gerekli olduğu sürece saklarız. Bir yönetici talebe kayıtlarını ve kullanıcı hesaplarını istediği zaman silebilir."
+          "body": "Verileri, kurumun programlarını yürütmek için gerekli olduğu sürece saklarız. Bir yönetici istediği zaman talebe kayıtlarını silebilir ve bir kişinin erişimini kaldırabilir. Ardından bir sistem yöneticisi kullanıcı hesabını silebilir."
         },
         "rights": {
           "heading": "Haklarınız",

@@ -765,7 +765,7 @@
         },
         "retention": {
           "heading": "How long we keep it",
-          "body": "We keep data while it's needed to run the facility's schedules. An administrator can delete student records and user accounts at any time."
+          "body": "We keep data while it's needed to run the facility's schedules. An administrator can delete student records and remove a person's access at any time. A system administrator can then delete the user account."
         },
         "rights": {
           "heading": "Your rights",

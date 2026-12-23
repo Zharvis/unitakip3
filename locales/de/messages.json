@@ -765,7 +765,7 @@
         },
         "retention": {
           "heading": "Wie lange wir sie aufbewahren",
-          "body": "Wir bewahren Daten auf, solange sie für die Pläne der Einrichtung benötigt werden. Ein Administrator kann Studenteneinträge und Benutzerkonten jederzeit löschen."
+          "body": "Wir bewahren Daten auf, solange sie für die Pläne der Einrichtung benötigt werden. Ein Administrator kann jederzeit Studenteneinträge löschen und einer Person den Zugang entziehen. Danach kann ein System-Administrator das Benutzerkonto löschen."
         },
         "rights": {
           "heading": "Deine Rechte",
