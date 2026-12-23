@@ -741,11 +741,11 @@
     "back": "Back",
     "privacy": {
       "title": "Privacy policy",
-      "intro": "{app} is an internal tool a boarding facility uses to show its staff where each student is scheduled to be. This policy explains what data the app handles and why.",
+      "intro": "{app} is an internal tool a boarding facility uses to run its everyday work and to show its staff where each student is scheduled to be. Students can have an account of their own. A facility can also have guests: people who are neither staff nor students and use only the areas of the app an administrator has opened to them. This policy explains what data the app handles and why.",
       "sections": {
         "collect": {
           "heading": "What we collect",
-          "body": "When you sign in with Google we receive your name and email address. We store them with your account and the role an administrator gives you.\n\nStaff enter data about students: names, university timetables, group memberships, and dated exceptions such as appointments or trips home."
+          "body": "When you sign in with Google we receive your name and email address. We store them with your account and the role an administrator gives you.\n\nStaff enter data about students: names, university timetables, group memberships, dated exceptions such as appointments or trips home, roll call marks, duties and notes. A student with an account can submit their own university timetable.\n\nAbout guests we store the name, which an administrator can correct, the email address, the role, the areas of the app they may use, and their records in those areas."
         },
         "use": {
           "heading": "How we use it",
@@ -753,7 +753,7 @@
         },
         "sharing": {
           "heading": "Who can see it",
-          "body": "Only approved staff of the facility can see student data. Your name and email are visible to other staff. We don't share data with third parties, apart from the service providers below that host and run the app."
+          "body": "The approved staff of the facility can see its student data. A student with an account sees their own plans, attendance and duties, and the names of the students on the current duty plan. A student an administrator has allowed to take roll calls also sees the names and groups of the facility's students, and the marks and notes in the roll calls they can open.\n\nYour name, email address and role are visible to the facility's staff and to the system administrators who run {app}. Students see the name of a staff member who posts an announcement to them. Students who take roll calls also see who started a roll call and who is working on it.\n\nGuests can't see the names or other personal data of students, staff or other guests. A guest's records in an area of the app are visible to the facility's staff. Which areas a guest may use is visible only to the facility's administrators and to that guest.\n\nWe don't share data with third parties, apart from the service providers below that host and run the app."
         },
         "storage": {
           "heading": "Where it's stored",
@@ -783,11 +783,11 @@
       "sections": {
         "access": {
           "heading": "Who can use it",
-          "body": "{app} is for the facility's staff. Signing in with Google creates an account, but access is only granted once an administrator approves it. Administrators can change or remove access at any time."
+          "body": "{app} is for the facility's staff, for its students, and for guests the facility gives access to. Signing in with Google creates an account, but access is only granted once an administrator approves it. Students see only the pages meant for them, and guests use only the areas an administrator has opened to them. Administrators can change or remove access at any time."
         },
         "use": {
           "heading": "Acceptable use",
-          "body": "Use the app only for your work at the facility. Keep student data confidential, don't share your account, and don't try to reach data or functions you haven't been given access to."
+          "body": "If you are staff, use the app only for your work at the facility. If you are a student or a guest, use it only for what the facility gave you access for. Keep student data and other people's personal data confidential, don't share your account, and don't try to reach data or functions you haven't been given access to."
         },
         "data": {
           "heading": "Accuracy",

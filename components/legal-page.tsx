@@ -4,7 +4,7 @@ import { getI18n } from "@/lib/i18n/server";
 import type { MessageKey } from "@/lib/i18n/core";
 
 /** Bump when the text of either legal page changes. */
-const LAST_UPDATED = "2026-11-18";
+const LAST_UPDATED = "2026-12-23";
 
 /** Shared layout for /privacy and /terms: a title, an intro and a list of sections from `legal.<page>`. */
 export async function LegalPage({ page, sections }: { page: "privacy" | "terms"; sections: readonly string[] }) {

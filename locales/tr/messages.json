@@ -741,11 +741,11 @@
     "back": "Geri",
     "privacy": {
       "title": "Gizlilik politikası",
-      "intro": "{app}, bir yurdun personeline her talebenin programa göre nerede olması gerektiğini gösteren kurum içi bir araçtır. Bu politika, uygulamanın hangi verileri neden işlediğini açıklar.",
+      "intro": "{app}, bir yurdun günlük işlerini yürütmek ve personeline her talebenin programa göre nerede olması gerektiğini göstermek için kullandığı kurum içi bir araçtır. Talebelerin kendi hesapları olabilir. Kurumun misafirleri de olabilir: bunlar, personel veya talebe olmayan ve uygulamanın yalnızca bir yöneticinin kendilerine açtığı bölümlerini kullanan kişilerdir. Bu politika, uygulamanın hangi verileri neden işlediğini açıklar.",
       "sections": {
         "collect": {
           "heading": "Hangi verileri topluyoruz",
-          "body": "Google ile giriş yaptığınızda adınızı ve e-posta adresinizi alırız. Bunları hesabınızla ve bir yöneticinin size verdiği rolle birlikte saklarız.\n\nPersonel, talebelerle ilgili veriler girer: adlar, üniversite ders programları, grup üyelikleri ve randevu ya da eve gidiş gibi tarihli izinler."
+          "body": "Google ile giriş yaptığınızda adınızı ve e-posta adresinizi alırız. Bunları hesabınızla ve bir yöneticinin size verdiği rolle birlikte saklarız.\n\nPersonel, talebelerle ilgili veriler girer: adlar, üniversite ders programları, grup üyelikleri, randevu ya da eve gidiş gibi tarihli izinler, yoklama işaretleri, temizlikler ve notlar. Hesabı olan bir talebe kendi üniversite ders programını gönderebilir.\n\nMisafirler hakkında şunları saklarız: bir yöneticinin düzeltebileceği ad, e-posta adresi, rol, uygulamada kullanabilecekleri bölümler ve bu bölümlerdeki kayıtları."
         },
         "use": {
           "heading": "Verileri nasıl kullanıyoruz",
@@ -753,7 +753,7 @@
         },
         "sharing": {
           "heading": "Verileri kim görebilir",
-          "body": "Talebe verilerini yalnızca kurumun onaylı personeli görebilir. Adınız ve e-posta adresiniz diğer personele görünür. Uygulamayı barındıran ve çalıştıran aşağıdaki hizmet sağlayıcılar dışında verileri üçüncü taraflarla paylaşmayız."
+          "body": "Kurumun onaylı personeli, kurumun talebe verilerini görebilir. Hesabı olan bir talebe kendi planlarını, yoklama durumunu ve temizliklerini, ayrıca güncel temizlik planındaki talebelerin adlarını görür. Bir yöneticinin yoklama almasına izin verdiği talebe, kurumdaki talebelerin adlarını ve gruplarını, ayrıca açabildiği yoklamalardaki işaretleri ve notları da görür.\n\nAdınız, e-posta adresiniz ve rolünüz kurumun personeline ve {app} uygulamasını işleten sistem yöneticilerine görünür. Talebeler, kendilerine duyuru yayımlayan personelin adını görür. Yoklama alan talebeler, bir yoklamayı kimin başlattığını ve üzerinde kimin çalıştığını da görür.\n\nMisafirler; talebelerin, personelin veya diğer misafirlerin adlarını ve diğer kişisel verilerini göremez. Bir misafirin uygulamanın bir bölümündeki kayıtları kurumun personeline görünür. Bir misafirin hangi bölümleri kullanabildiğini yalnızca kurumun yöneticileri ve misafirin kendisi görür.\n\nUygulamayı barındıran ve çalıştıran aşağıdaki hizmet sağlayıcılar dışında verileri üçüncü taraflarla paylaşmayız."
         },
         "storage": {
           "heading": "Veriler nerede saklanıyor",
@@ -783,11 +783,11 @@
       "sections": {
         "access": {
           "heading": "Kimler kullanabilir",
-          "body": "{app} kurum personeli içindir. Google ile giriş yapmak bir hesap oluşturur; erişim ise ancak bir yönetici onayladıktan sonra verilir. Yöneticiler erişimi istedikleri zaman değiştirebilir veya kaldırabilir."
+          "body": "{app} kurumun personeli, talebeleri ve kurumun erişim verdiği misafirler içindir. Google ile giriş yapmak bir hesap oluşturur; erişim ise ancak bir yönetici onayladıktan sonra verilir. Talebeler yalnızca kendilerine yönelik sayfaları görür, misafirler yalnızca bir yöneticinin kendilerine açtığı bölümleri kullanır. Yöneticiler erişimi istedikleri zaman değiştirebilir veya kaldırabilir."
         },
         "use": {
           "heading": "Kabul edilebilir kullanım",
-          "body": "Uygulamayı yalnızca kurumdaki işiniz için kullanın. Talebe verilerini gizli tutun, hesabınızı paylaşmayın ve size erişim verilmemiş verilere veya işlevlere ulaşmaya çalışmayın."
+          "body": "Personelseniz uygulamayı yalnızca kurumdaki işiniz için kullanın. Talebe veya misafirseniz yalnızca kurumun size erişim verdiği amaç için kullanın. Talebe verilerini ve başkalarının kişisel verilerini gizli tutun, hesabınızı paylaşmayın ve size erişim verilmemiş verilere veya işlevlere ulaşmaya çalışmayın."
         },
         "data": {
           "heading": "Doğruluk",
