@@ -8,10 +8,15 @@ for an agent:
   `scripts/dokploy-deploy.mjs` deploys the app. Pull requests run the checks only; their deploy job
   shows as skipped.
 - **The approval gate.** The deploy job waits on the `production` environment until someone approves
-  it ("Review deployments" on the run). Approve only when the user asks. The run's summary lists the
-  pending migrations from a dry run, so read it before approving.
-- **One deploy at a time.** A newer commit's deploy waiting for approval replaces an older one still
-  pending, so approving the newest run releases everything merged before it.
+  it ("Review deployments" on the run). Approve only when the user asks. The
+  dry run that lists the pending migrations in the run's summary is part of this job, so it appears
+  only after approval. Before approving, read what changed in `supabase/migrations` since the last
+  deployed commit.
+- **One deploy at a time.** A deploy waiting for approval (`waiting`) holds the only slot. Newer runs
+  queue behind it (`pending`) and can't be approved until it is approved, rejected or cancelled; of
+  the queued ones, only the newest is kept. Approving a run releases its commit and everything merged
+  before it, so clear an outdated waiting run instead of leaving it. Cancel or reject one only when
+  the user asks.
 - **Docs-only merges don't deploy.** Changes only to `**.md` or `docs/**` skip the workflow.
 - **Migrations are one-way.** A migration that drops, deletes or rewrites production data cannot be
   rolled back by reverting the commit. Before merging a PR that adds one, tell the user which data it
