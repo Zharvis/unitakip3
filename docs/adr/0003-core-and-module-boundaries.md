@@ -13,8 +13,9 @@ The rules a Module follows:
 
 - **Core references.** A Module points at Core rows with foreign keys and cascades on delete by
   default; it may instead keep its record (set null plus a name snapshot) when it has a reason.
-  The Core never refers to a Module. (One exception since then: the Roll call taker grant,
-  ADR 0008.)
+  The Core never refers to a Module. (Exceptions since then: the Roll call taker grant,
+  ADR 0008, and the ids of the Modules that support Guests, in the check on `module_access`,
+  ADR 0021.)
 - **Other Modules.** A Module may read another Module only through that Module's published read
   interface (e.g. the board-read module), never its tables, and never writes to it.
   Dependencies between Modules are acyclic. Attendance reading Locations from Schedules is the

@@ -79,6 +79,9 @@ lower case (`schedules`, `attendance`, …).
 - `public.students` uses column-level `SELECT` grants (`20261118000000_student_accounts.sql`,
   excluding `notes`); any new column on `students` read by signed-in users must explicitly run
   `grant select (<col>) on public.students to authenticated;`.
+- `public.profiles` uses column-level `UPDATE` grants (`20270322000000_core_guest_module_access.sql`,
+  excluding `full_name`); any new column on `profiles` that clients update must explicitly run
+  `grant update (<col>) on public.profiles to authenticated;`.
 - `supabase/seed.sql` runs `disable trigger user` on `roll_calls` and `duty_plans` for backdated
   fixtures; any new `BEFORE INSERT` trigger populating a `NOT NULL` column must be explicitly
   re-enabled during seeding (`enable trigger <name>`).
@@ -170,7 +173,9 @@ gets a Notification only while they have access to the Module that sent it, aske
 scheduled one is due. A Notification to a Guest without access, or whose link isn't a Guest page,
 reaches nobody and raises no error: `send` returns `[]`. When access ends, the Module's Notifications
 leave the Guest's inbox and unread count at once, and giving it back shows them again, so a Module
-has nothing to clean up. No text in a Notification to a Guest may name another person.
+has nothing to clean up. Losing their last Module also ends push on all of a Guest's devices, as for
+anyone who loses access; giving a Module back, by Undo too, doesn't turn it on again: the Guest does
+that on each device. No text in a Notification to a Guest may name another person.
 
 In the Guest shell a Module with one section is a plain link; with more it is an area with its pages
 under it, named after its first section. On a phone every Module has one tab, to its first section,
