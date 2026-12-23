@@ -473,9 +473,6 @@ describe("open Roll calls on a Student account's Home", () => {
     return { id, publicId: row!.public_id, title };
   }
 
-  const openCount = async () =>
-    (await staff.from("roll_calls").select("id", { count: "exact", head: true }).eq("status", "open")).count ?? 0;
-
   test("puts a Roll call taker's open Roll calls at the very top, each opening that Roll call", async () => {
     const { ctx } = await homeOf({ outsidePaused: true, taker: true });
     const { id, publicId, title } = await openRollCall();
@@ -524,10 +521,8 @@ describe("open Roll calls on a Student account's Home", () => {
     expect((await studentHome(ctx)).map((p) => p.id)).not.toContain("open-roll-calls");
   });
 
-  test("hides the section from a Roll call taker while none is open", async (t) => {
+  test("hides the section from a Roll call taker while none is open", async () => {
     const { ctx } = await homeOf({ outsidePaused: true, taker: true });
-    // The stack is shared: another run's open Roll call would show here.
-    if ((await openCount()) > 0) t.skip("another Roll call is open in this database");
 
     expect((await studentHome(ctx)).map((p) => p.id)).not.toContain("open-roll-calls");
   });
