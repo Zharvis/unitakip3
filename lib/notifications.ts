@@ -75,6 +75,13 @@ export type NotificationSettingGroupView = {
   kinds: readonly NotificationSettingKindView[];
 };
 
+/** What decides which of a shell's kinds a User can receive. */
+export type NotificationViewer = {
+  facilityAdmin?: boolean;
+  /** The ids of the Modules a Guest has Module access to; without it a Guest receives nothing. */
+  moduleAccess?: readonly string[];
+};
+
 /** Minimum interval between focus/visibility-triggered unread-count refreshes (30s). */
 export const UNREAD_REFRESH_MIN_INTERVAL_MS = 30_000;
 
@@ -200,18 +207,19 @@ export function effectivePushEnabled(
 }
 
 /**
- * Builds the role-filtered (admin-only kinds for Facility admins only), Module-grouped list of per-kind push toggles for notification settings,
- * resolving each kind's initial value from the User's overrides or the kind's manifest default.
+ * Builds the Module-grouped list of per-kind push toggles for notification settings, holding only the
+ * kinds `viewer` can receive in `shell` (see `byModule`) and resolving each kind's initial value from
+ * the User's overrides or the kind's manifest default.
  */
 export function buildNotificationSettingsGroups(
   catalog: NotificationCatalog,
   shell: Shell,
   overrides: readonly NotificationPreferenceOverride[],
   i18n: I18n,
-  { facilityAdmin = false }: { facilityAdmin?: boolean } = {},
+  viewer: NotificationViewer = {},
 ): NotificationSettingGroupView[] {
   const prefMap = buildPreferenceMap(overrides);
-  return catalog.byModule(shell, { facilityAdmin }).map((group) => ({
+  return catalog.byModule(shell, viewer).map((group) => ({
     id: group.id,
     label: i18n.t(group.label),
     kinds: group.kinds.map((kind) => ({
@@ -293,11 +301,12 @@ export function notificationCatalog(core: NotificationSource, modules: readonly 
 
     /**
      * Registered kinds targeting `shell`, grouped by owning Module (omitting empty Modules); the
-     * `adminOnly` ones only for a Facility admin.
+     * `adminOnly` ones only for a Facility admin, and for a Guest only the Modules they have access to.
      */
-    byModule(shell: Shell, { facilityAdmin = false }: { facilityAdmin?: boolean } = {}): readonly NotificationModuleGroup[] {
+    byModule(shell: Shell, { facilityAdmin = false, moduleAccess = [] }: NotificationViewer = {}): readonly NotificationModuleGroup[] {
       const groups: NotificationModuleGroup[] = [];
       for (const source of sources) {
+        if (shell === "guest" && !moduleAccess.includes(source.id)) continue;
         const kinds = all.filter(
           (k) => k.module === source.id && kindMatchesShell(k.shell, shell) && (facilityAdmin || !k.adminOnly),
         );

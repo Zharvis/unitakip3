@@ -54,7 +54,7 @@ test("on the server, where no browser locale is known, it speaks the default loc
   expect(html).not.toContain("secret detail");
 });
 
-test("Try again calls retry, and Home is a full page load of /", async () => {
+test("Try again calls retry, and the start page is a full page load of /", async () => {
   const retry = vi.fn();
   browser({ cookie: "en", languages: [] });
   const GlobalError = await loadGlobalError();
@@ -63,5 +63,5 @@ test("Try again calls retry, and Home is a full page load of /", async () => {
   await userEvent.click(screen.getByRole("button", { name: "Try again" }));
 
   expect(retry).toHaveBeenCalledOnce();
-  expect(screen.getByRole("link", { name: "Go to Home" }).getAttribute("href")).toBe("/");
+  expect(screen.getByRole("link", { name: "Go to the start page" }).getAttribute("href")).toBe("/");
 });

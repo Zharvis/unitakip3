@@ -11,7 +11,7 @@ describe("isPublicPath", () => {
   });
 
   it("keeps every app page behind sign-in", () => {
-    for (const p of ["/board", "/students", "/students/12", "/groups/3/plan", "/home", "/me", "/me/week", "/me/week/uni-plan/edit", "/my-week", "/waiting", "/administration", "/administration/users", "/system", "/system/facilities"])
+    for (const p of ["/board", "/students", "/students/12", "/groups/3/plan", "/home", "/me", "/me/week", "/me/week/uni-plan/edit", "/guest", "/guest/laundry", "/my-week", "/waiting", "/administration", "/administration/users", "/system", "/system/facilities"])
       expect(isPublicPath(p), p).toBe(false);
   });
 });
@@ -42,17 +42,19 @@ describe("isFacilityAdminRole", () => {
 
 describe("homePath", () => {
   test.each([
-    { label: "system_admin -> /system", user: { role: "system_admin" as const, studentId: null, facilityActive: false }, expected: "/system" },
-    { label: "active staff -> /home", user: { role: "staff" as const, studentId: null, facilityActive: true }, expected: "/home" },
-    { label: "active facility_admin -> /home", user: { role: "facility_admin" as const, studentId: null, facilityActive: true }, expected: "/home" },
-    { label: "active linked student -> /me", user: { role: "student" as const, studentId: 7, facilityActive: true }, expected: "/me" },
-    { label: "active unlinked student -> /waiting", user: { role: "student" as const, studentId: null, facilityActive: true }, expected: "/waiting" },
-    { label: "active pending -> /waiting", user: { role: "pending" as const, studentId: null, facilityActive: true }, expected: "/waiting" },
-    { label: "inactive staff -> /waiting", user: { role: "staff" as const, studentId: null, facilityActive: false }, expected: "/waiting" },
-    { label: "inactive facility_admin -> /waiting", user: { role: "facility_admin" as const, studentId: null, facilityActive: false }, expected: "/waiting" },
-    { label: "inactive linked student -> /waiting", user: { role: "student" as const, studentId: 7, facilityActive: false }, expected: "/waiting" },
-    { label: "inactive unlinked student -> /waiting", user: { role: "student" as const, studentId: null, facilityActive: false }, expected: "/waiting" },
-    { label: "inactive pending -> /waiting", user: { role: "pending" as const, studentId: null, facilityActive: false }, expected: "/waiting" },
+    { label: "system_admin -> /system", user: { role: "system_admin" as const, studentId: null, facilityActive: false, moduleAccess: [] }, expected: "/system" },
+    { label: "active staff -> /home", user: { role: "staff" as const, studentId: null, facilityActive: true, moduleAccess: [] }, expected: "/home" },
+    { label: "active facility_admin -> /home", user: { role: "facility_admin" as const, studentId: null, facilityActive: true, moduleAccess: [] }, expected: "/home" },
+    { label: "active linked student -> /me", user: { role: "student" as const, studentId: 7, facilityActive: true, moduleAccess: [] }, expected: "/me" },
+    { label: "active unlinked student -> /waiting", user: { role: "student" as const, studentId: null, facilityActive: true, moduleAccess: [] }, expected: "/waiting" },
+    { label: "active pending -> /waiting", user: { role: "pending" as const, studentId: null, facilityActive: true, moduleAccess: [] }, expected: "/waiting" },
+    { label: "active guest with a Module -> /guest", user: { role: "guest" as const, studentId: null, facilityActive: true, moduleAccess: ["laundry"] }, expected: "/guest" },
+    { label: "active guest without a Module -> /waiting", user: { role: "guest" as const, studentId: null, facilityActive: true, moduleAccess: [] }, expected: "/waiting" },
+    { label: "inactive staff -> /waiting", user: { role: "staff" as const, studentId: null, facilityActive: false, moduleAccess: [] }, expected: "/waiting" },
+    { label: "inactive facility_admin -> /waiting", user: { role: "facility_admin" as const, studentId: null, facilityActive: false, moduleAccess: [] }, expected: "/waiting" },
+    { label: "inactive linked student -> /waiting", user: { role: "student" as const, studentId: 7, facilityActive: false, moduleAccess: [] }, expected: "/waiting" },
+    { label: "inactive unlinked student -> /waiting", user: { role: "student" as const, studentId: null, facilityActive: false, moduleAccess: [] }, expected: "/waiting" },
+    { label: "inactive pending -> /waiting", user: { role: "pending" as const, studentId: null, facilityActive: false, moduleAccess: [] }, expected: "/waiting" },
   ])("$label", ({ user, expected }) => {
     expect(homePath(user)).toBe(expected);
   });

@@ -51,6 +51,7 @@ function studentViewer(user: TestUser, studentId: number) {
     facilityActive: true,
     studentId,
     rollCallTaker: false,
+    moduleAccess: [],
   };
 }
 

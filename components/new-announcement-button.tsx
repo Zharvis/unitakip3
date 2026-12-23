@@ -18,7 +18,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { useToast } from "@/components/toast-host";
-import { Field, FieldLabel } from "@/components/ui/field";
+import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import {
   Select,
   SelectContent,
@@ -88,6 +88,9 @@ export function NewAnnouncementButton({ groups, onCreate }: Props) {
                         ))}
                       </SelectContent>
                     </Select>
+                    {audience === "everyone" && (
+                      <FieldDescription>{t("announcements.everyoneHint")}</FieldDescription>
+                    )}
                   </Field>
 
                   {audience === "group" &&

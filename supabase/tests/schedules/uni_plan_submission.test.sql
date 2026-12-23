@@ -92,6 +92,13 @@ select pg_temp.assert_eq((select count(*) from public.uni_plan_submission_entrie
 select pg_temp.assert_raises(
   format('select public.withdraw_uni_plan_submission(%s)', pg_temp.fx('ada_second')),
   'isolation: B cannot withdraw A''s submission', 'P0002');
+select pg_temp.act_as_owner();
+select pg_temp.create_guest() as guest \gset
+select pg_temp.act_as(:'guest');
+select pg_temp.assert_raises(
+  format('select public.withdraw_uni_plan_submission(%s)', pg_temp.fx('ada_second')),
+  'isolation: a Guest cannot withdraw A''s submission', 'P0002');
+select pg_temp.act_as(:'ben_user');
 -- There is no way to name another Student: B's submission is always B's.
 select pg_temp.remember('ben_first', public.submit_uni_plan(
   '[{"weekday": 2, "start_time": "10:00", "end_time": "12:00", "student_id": 1}]'));

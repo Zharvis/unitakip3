@@ -73,6 +73,8 @@ export type ShellSessionData = {
   isAdmin: boolean;
   /** The grants the User holds, which add Module sections to their shell (ADR 0008). */
   grants?: readonly Grant[];
+  /** The ids of the Modules a Guest has Module access to: the only ones their shell shows (ADR 0021). */
+  moduleAccess?: readonly string[];
   pendingUsers: number;
   unread: number;
   /** The signed-in User's active Facility name, displayed subtly in Navigation. */
@@ -103,11 +105,11 @@ const ShellSessionContext = createContext<{
 });
 
 /** Streams server-fetched counts, admin flag, Facility name, and unread count into the prerendered shell. */
-export function ShellSessionSync({ counts, isAdmin, grants, pendingUsers, unread, facilityName, administration }: ShellSessionData) {
+export function ShellSessionSync({ counts, isAdmin, grants, moduleAccess, pendingUsers, unread, facilityName, administration }: ShellSessionData) {
   const { setData } = use(ShellSessionContext);
   useEffect(() => {
-    setData({ counts, isAdmin, grants, pendingUsers, unread, facilityName, administration });
-  }, [counts, isAdmin, grants, pendingUsers, unread, facilityName, administration, setData]);
+    setData({ counts, isAdmin, grants, moduleAccess, pendingUsers, unread, facilityName, administration });
+  }, [counts, isAdmin, grants, moduleAccess, pendingUsers, unread, facilityName, administration, setData]);
   return null;
 }
 
@@ -134,6 +136,8 @@ export type AppShellProps = {
  * - Phone (`< md`): a floating tab bar of five fixed icon-only tabs, the last one the account
  *   menu; on Home a header with the bell (and search for staff); and the floating action button
  *   with the page's actions (`usePageAction`), above the tab bar.
+ * - For a Guest the same frame with only their Modules (`moduleAccess`), the inbox and the account
+ *   menu: no Home, so no header on a phone, whose tab bar has a tab per Module and the inbox instead.
  * - For staff (`searchHref`), the search palette: ⌘K/Ctrl+K opens it, as does `useSearchPalette()`.
  */
 export function AppShell(props: AppShellProps) {
@@ -263,11 +267,12 @@ function useShellNav(
         roster,
         isAdmin: session.isAdmin,
         grants: session.grants,
+        moduleAccess: session.moduleAccess,
         counts: session.counts,
         unread: session.unread,
         pendingUsers: session.pendingUsers,
       } satisfies ShellNavInput),
-    [modules, shell, path, roster, session.isAdmin, session.grants, session.counts, session.unread, session.pendingUsers],
+    [modules, shell, path, roster, session.isAdmin, session.grants, session.moduleAccess, session.counts, session.unread, session.pendingUsers],
   );
 }
 
@@ -363,10 +368,11 @@ function ShellChrome({
       {accountNode}
     </>
   );
-  const onHome = navigation.areas[0].current;
+  // Guests have no Home: their first area is a Module, and there is none until their access is known.
+  const onHome = shell !== "guest" && navigation.areas[0].current;
 
   const tree = (
-<SidebarTree areas={navigation.areas} onNavigate={() => setDrawerAtPath(null)} />
+    <SidebarTree areas={navigation.areas} onNavigate={() => setDrawerAtPath(null)} />
   );
 
   const administration = navigation.bottom.administration;
@@ -513,13 +519,15 @@ function ShellChrome({
         </DrawerContent>
       </Drawer>
 
-      {/* The phone's floating tab bar (< md): five fixed icon-only tabs, the last one the account menu */}
+      {/* The phone's floating tab bar (< md): fixed icon-only tabs, the last one the account menu. Five
+          share the full width (28rem at most); a Guest's fewer keep the same size in a shorter bar. */}
       {!mdUp && (
         <div className="pointer-events-none fixed inset-x-0 bottom-0 z-40 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:hidden">
           <nav
             aria-label={t("nav.main")}
             data-tour="nav-phone"
-            className="pointer-events-auto mx-auto grid h-14 max-w-md grid-cols-5 items-center gap-1 rounded-full bg-surface/95 p-1.5 shadow-[var(--shadow-lift)] backdrop-blur-md"
+            style={{ maxWidth: `${tabBar.length * 5.6}rem` }}
+            className="pointer-events-auto mx-auto grid h-14 auto-cols-fr grid-flow-col items-center gap-1 rounded-full bg-surface/95 p-1.5 shadow-[var(--shadow-lift)] backdrop-blur-md"
           >
             {tabBar.map((item) => (
               <TabBarTab key={item.key} item={item} account={accountNode} />

@@ -29,6 +29,10 @@ declare
   v_u_stu_inact   uuid := pg_temp.create_student_account(v_stu_inact_fac);
   v_u_taker_inact uuid := pg_temp.create_student_account(v_stu_taker_i);
 
+  v_u_guest_a     uuid := pg_temp.create_guest('{laundry}', v_fac_a);
+  v_u_pending_a   uuid := pg_temp.create_user('pending', v_fac_a);
+  v_who           uuid;
+
   v_loc_a         bigint := pg_temp.create_location('Home A', v_fac_a);
   v_loc_a2        bigint := pg_temp.create_location('Yard A', v_fac_a);
   v_loc_b         bigint := pg_temp.create_location('Home B', v_fac_b);
@@ -323,10 +327,15 @@ begin
     null::bigint,
     'staff B cannot probe Facility A Mark link via roll_call_prefill_mark'
   );
+  perform pg_temp.assert(not public.location_in_facility(v_loc_a, v_fac_a),
+    'staff B cannot probe Facility A Locations via location_in_facility');
 
   -- Staff A only sees Facility A rows across tables, views, and RPCs.
   perform pg_temp.act_as(v_staff_a);
   perform pg_temp.assert_eq((select count(*)::int from public.roll_call_titles), 2, 'staff A sees only Facility A titles');
+  perform pg_temp.assert(public.location_in_facility(v_loc_a, v_fac_a) and not public.location_in_facility(v_loc_b, v_fac_b)
+    and public.roll_call_prefill_mark('exception', v_loc_a, v_fac_a) is not null,
+    'staff A gets answers about Facility A''s Locations and Mark links only');
   perform pg_temp.assert_eq((select count(*)::int from public.roll_call_marks), 4, 'staff A sees only Facility A marks');
   perform pg_temp.assert_eq((select count(*)::int from public.roll_call_mark_locations), 1, 'staff A sees only Facility A Mark links');
   perform pg_temp.assert_eq((select count(*)::int from public.roll_calls), 2, 'staff A sees only Facility A roll_calls');
@@ -421,6 +430,9 @@ begin
   -- Roll call taker A sees only Facility A's non-location Roll calls of today (open and saved), candidates, groups, titles, marks.
   perform pg_temp.act_as(v_u_taker_a);
   perform pg_temp.assert_eq((select count(*)::int from public.roll_call_titles), 2, 'taker A sees only Facility A titles');
+  perform pg_temp.assert(public.location_in_facility(v_loc_a, v_fac_a) and not public.location_in_facility(v_loc_b, v_fac_b)
+    and public.roll_call_prefill_mark('exception', v_loc_a, v_fac_a) is not null,
+    'taker A gets answers about Facility A''s Locations and Mark links only');
   perform pg_temp.assert_eq((select count(*)::int from public.roll_call_marks), 4, 'taker A sees only Facility A marks');
   perform pg_temp.assert_eq((select count(*)::int from public.roll_calls), 2, 'taker A sees only Facility A''s open and saved roll_calls');
   perform pg_temp.assert_eq((select count(*)::int from public.roll_call_candidates()), 2, 'taker A sees only Facility A candidates');
@@ -536,5 +548,33 @@ begin
       v_rc_a_saved, v_stu_a, v_present_a, v_absent_a),
     'system_admin cannot batch_update_roll_call_marks', '42501'
   );
+
+  -- ── 8. A Guest (ADR 0021) and a pending User of the Facility itself: it is theirs, and opens nothing ──
+  -- The commands that refuse a Guest outright: access_by_role.test.sql.
+  foreach v_who in array array[v_u_guest_a, v_u_pending_a] loop
+    perform pg_temp.act_as(v_who);
+    perform pg_temp.assert(not public.location_in_facility(v_loc_a, v_fac_a),
+      'a Guest or pending User cannot probe Locations');
+    perform pg_temp.assert_eq(public.roll_call_prefill_mark('exception', v_loc_a, v_fac_a), null::bigint,
+      'nor Mark links');
+    perform pg_temp.assert(not public.can_use_roll_call(v_rc_a_open), 'nor use a Roll call');
+    perform pg_temp.assert(not public.save_roll_call(v_rc_a_open), 'nor save one');
+    perform pg_temp.assert(not public.set_roll_call_date(v_rc_a_open, now()), 'nor date one');
+    perform pg_temp.assert_raises(format('select public.copy_roll_call(%s, ''[]'')', v_rc_a_open),
+      'nor copy one', '22023');
+    perform pg_temp.assert_raises(
+      format('select public.update_roll_call_mark(%s, ''X'', ''#000000'', ''X'')', v_mark_a),
+      'nor change a mark', '22023');
+    perform pg_temp.assert_eq((select count(*)::int from public.roll_call_roster(v_rc_a_open)), 0, 'nor read a roster');
+    perform pg_temp.assert(public.roll_call_starter_name(v_rc_a_open) is null, 'nor learn who started one');
+    perform public.record_roll_call_working_on(v_rc_a_open);
+  end loop;
+  perform pg_temp.act_as_owner();
+  perform pg_temp.assert(
+    not exists (select 1 from public.roll_call_working_on where user_id in (v_u_guest_a, v_u_pending_a)),
+    'nor count as working on one');
+  perform pg_temp.assert(
+    (select status = 'open' and started_by is not null from public.roll_calls where id = v_rc_a_open),
+    'the Roll call is as it was, and had something to give away');
 end;
 $body$;

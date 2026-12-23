@@ -549,6 +549,7 @@
   "roles": {
     "pending": "Wartet auf Freigabe",
     "student": "Student",
+    "guest": "Gast",
     "staff": "Mitarbeiter",
     "facility_admin": "Einrichtungs-Admin",
     "system_admin": "System-Admin"
@@ -560,6 +561,7 @@
     "signedUp": "Registriert am {date}",
     "approve": "Als Mitarbeiter freigeben",
     "approveStudent": "Als Student freigeben…",
+    "approveGuest": "Als Gast freigeben…",
     "usersTitle": "Benutzer",
     "you": "Du",
     "changeRole": "Rolle ändern",
@@ -568,11 +570,14 @@
     "roleHint": {
       "staff": "Sieht die Tafel und jeden Studenten und hält Pläne und Ausnahmen aktuell.",
       "facility_admin": "Alles, was Mitarbeiter können, dazu Studenten, Orte und Gruppen hinzufügen und löschen sowie Einstellungen und Rollen.",
-      "student": "Sieht nur die Woche des verknüpften Studenten und kann einen Uni-Plan einreichen."
+      "student": "Sieht nur die Woche des verknüpften Studenten und kann einen Uni-Plan einreichen.",
+      "guest": "Nutzt nur die Bereiche, die du ankreuzt, und sieht nie die Namen von Studenten oder Mitarbeitern."
     },
     "linkedStudent": "Verknüpfter Student",
     "pickStudent": "Student wählen…",
     "noLinkable": "Jeder aktive Student hat bereits ein verknüpftes Konto.",
+    "guestAreas": "Bereiche, die dieser Gast nutzen darf",
+    "noGuestAreas": "Kein Zugang zu einem Bereich",
     "ownRole": "Du kannst deine eigene Rolle nicht ändern.",
     "revoke": "Zugang entziehen",
     "confirmRevoke": "{name} den Zugang entziehen? Die Person wartet dann wieder auf Freigabe, und ein eingereichter Uni-Plan, der noch geprüft werden muss, wird zurückgezogen.",
@@ -587,6 +592,7 @@
     "linkedTo": "Verknüpft mit {name}",
     "approveFor": "{name} als Mitarbeiter freigeben",
     "approveStudentFor": "{name} als Student freigeben…",
+    "approveGuestFor": "{name} als Gast freigeben…",
     "match": "Passt zu {name}",
     "selectAll": "Alle Wartenden auswählen",
     "select": "{name} auswählen",
@@ -605,6 +611,8 @@
       "approvedStaffMany": "{count, plural, one {# Person als Mitarbeiter freigegeben} other {# Personen als Mitarbeiter freigegeben}}",
       "approvedStudent": "{name} als Student freigegeben, verknüpft mit {student}",
       "approvedStudentMany": "{count, plural, one {# Person als Student freigegeben} other {# Personen als Studenten freigegeben}}",
+      "approvedGuest": "{name} als Gast freigegeben",
+      "guestSaved": "Änderungen an {name} gespeichert",
       "roleChanged": "Rolle von {name} ist jetzt {role}",
       "revoked": "{name} hat keinen Zugang mehr",
       "takerGranted": "{name} darf jetzt Anwesenheitskontrollen durchführen",
@@ -641,6 +649,9 @@
     "studentHeading": "Dein Studentenkonto ist noch nicht eingerichtet",
     "studentBody": "Ein Admin muss dein Konto noch mit deinem Studenteneintrag verknüpfen. Schau später wieder vorbei.",
     "studentFacilityBody": "Du bist bei {facility} angemeldet, und ein Admin muss dein Konto noch mit deinem Studenteneintrag verknüpfen. Schau später wieder vorbei.",
+    "guestHeading": "Du hast derzeit keinen Zugang",
+    "guestBody": "Du bist bei {facility} angemeldet, kannst in {app} aber derzeit keinen Bereich nutzen. Ein Einrichtungs-Admin kann dir Zugang geben.",
+    "guestStillWaiting": "Du hast noch immer keinen Zugang. Sobald du ihn hast, lässt dich diese Seite von selbst hinein.",
     "facilityInactiveHeading": "Diese Einrichtung ist inaktiv",
     "facilityInactiveBody": "{facility} ist derzeit inaktiv, daher ist der Zugang pausiert. Dein Konto und deine Daten bleiben erhalten; schau später wieder vorbei oder wende dich an einen Admin.",
     "signedInAs": "Angemeldet als {email}",
@@ -666,6 +677,9 @@
     "invalidClub": "Ungültiger Club.",
     "pickStudent": "Wähle einen Studenten.",
     "invalidRole": "Ungültige Rolle.",
+    "pickGuestModule": "Wähle mindestens einen Bereich, den dieser Gast nutzen darf.",
+    "moduleNotForGuests": "Gäste können keinen Zugang zu diesem Bereich erhalten.",
+    "userNotGuest": "Nur der Name eines Gastes kann geändert werden.",
     "ownAdminRole": "Du kannst dir deine eigene Einrichtungs-Admin-Rolle nicht entziehen.",
     "lastAdmin": "Es muss immer mindestens einen Einrichtungs-Admin geben.",
     "userAlreadyDeleted": "Diese Person wurde bereits gelöscht.",
@@ -710,7 +724,7 @@
     "ownSystemAdminRole": "Du kannst dir deine eigene System-Admin-Rolle nicht entziehen.",
     "page": {
       "notFoundTitle": "Seite nicht gefunden",
-      "notFoundBody": "Diese Seite gibt es nicht oder sie wurde entfernt. Prüf die Adresse oder fang auf der Startseite neu an.",
+      "notFoundBody": "Diese Seite gibt es nicht oder sie wurde entfernt. Prüf die Adresse oder geh zurück zur Startseite.",
       "errorTitle": "Diese Seite konnte nicht geladen werden",
       "errorBody": "Beim Laden ist etwas schiefgelaufen. Versuch es gleich noch einmal.",
       "reference": "Wenn es weiter passiert, gib einem Admin diese Kennung: {digest}",
@@ -727,11 +741,11 @@
     "back": "Zurück",
     "privacy": {
       "title": "Datenschutzerklärung",
-      "intro": "{app} ist ein internes Werkzeug, mit dem ein Wohnheim seinen Mitarbeitern zeigt, wo jeder Student laut Plan sein sollte. Diese Erklärung beschreibt, welche Daten die App verarbeitet und warum.",
+      "intro": "{app} ist ein internes Werkzeug, mit dem ein Wohnheim seinen Alltag organisiert und seinen Mitarbeitern zeigt, wo jeder Student laut Plan sein sollte. Studenten können ein eigenes Konto haben. Eine Einrichtung kann auch Gäste haben: Personen, die weder Mitarbeiter noch Studenten sind und nur die Bereiche der App nutzen, die ein Administrator für sie freigegeben hat. Diese Erklärung beschreibt, welche Daten die App verarbeitet und warum.",
       "sections": {
         "collect": {
           "heading": "Was wir erfassen",
-          "body": "Wenn du dich mit Google anmeldest, erhalten wir deinen Namen und deine E-Mail-Adresse. Wir speichern sie mit deinem Konto und der Rolle, die dir ein Administrator gibt.\n\nMitarbeiter erfassen Daten über Studenten: Namen, Uni-Stundenpläne, Gruppenzugehörigkeiten und datierte Ausnahmen wie Termine oder Heimfahrten."
+          "body": "Wenn du dich mit Google anmeldest, erhalten wir deinen Namen und deine E-Mail-Adresse. Wir speichern sie mit deinem Konto und der Rolle, die dir ein Administrator gibt.\n\nMitarbeiter erfassen Daten über Studenten: Namen, Uni-Stundenpläne, Gruppenzugehörigkeiten, datierte Ausnahmen wie Termine oder Heimfahrten, Markierungen aus Anwesenheitskontrollen, Dienste und Notizen. Ein Student mit Konto kann seinen eigenen Uni-Stundenplan einreichen.\n\nÜber Gäste speichern wir den Namen, den ein Administrator berichtigen kann, die E-Mail-Adresse, die Rolle, die Bereiche der App, die sie nutzen dürfen, und ihre Einträge in diesen Bereichen."
         },
         "use": {
           "heading": "Wie wir sie nutzen",
@@ -739,7 +753,7 @@
         },
         "sharing": {
           "heading": "Wer sie sehen kann",
-          "body": "Nur freigegebene Mitarbeiter der Einrichtung können Studentendaten sehen. Dein Name und deine E-Mail-Adresse sind für andere Mitarbeiter sichtbar. Wir geben keine Daten an Dritte weiter, abgesehen von den unten genannten Dienstleistern, die die App hosten und betreiben."
+          "body": "Die freigegebenen Mitarbeiter der Einrichtung können deren Studentendaten sehen. Ein Student mit Konto sieht seine eigenen Pläne, seine Anwesenheit und seine Dienste sowie die Namen der Studenten im aktuellen Dienstplan. Ein Student, dem ein Administrator erlaubt hat, Anwesenheitskontrollen durchzuführen, sieht außerdem die Namen und Gruppen der Studenten der Einrichtung sowie die Markierungen und Notizen in den Anwesenheitskontrollen, die er öffnen kann.\n\nDein Name, deine E-Mail-Adresse und deine Rolle sind für die Mitarbeiter der Einrichtung und für die System-Administratoren sichtbar, die {app} betreiben. Studenten sehen den Namen des Mitarbeiters, der eine Ankündigung für sie veröffentlicht. Studenten, die Anwesenheitskontrollen durchführen, sehen außerdem, wer eine Anwesenheitskontrolle gestartet hat und wer gerade daran arbeitet.\n\nGäste können weder die Namen noch andere personenbezogene Daten von Studenten, Mitarbeitern oder anderen Gästen sehen. Die Einträge eines Gastes in einem Bereich der App sind für die Mitarbeiter der Einrichtung sichtbar. Welche Bereiche ein Gast nutzen darf, sehen nur die Administratoren der Einrichtung und der Gast selbst.\n\nWir geben keine Daten an Dritte weiter, abgesehen von den unten genannten Dienstleistern, die die App hosten und betreiben."
         },
         "storage": {
           "heading": "Wo sie gespeichert werden",
@@ -751,7 +765,7 @@
         },
         "retention": {
           "heading": "Wie lange wir sie aufbewahren",
-          "body": "Wir bewahren Daten auf, solange sie für die Pläne der Einrichtung benötigt werden. Ein Administrator kann Studenteneinträge und Benutzerkonten jederzeit löschen."
+          "body": "Wir bewahren Daten auf, solange sie für die Pläne der Einrichtung benötigt werden. Ein Administrator kann jederzeit Studenteneinträge löschen und einer Person den Zugang entziehen. Danach kann ein System-Administrator das Benutzerkonto löschen."
         },
         "rights": {
           "heading": "Deine Rechte",
@@ -769,11 +783,11 @@
       "sections": {
         "access": {
           "heading": "Wer sie nutzen darf",
-          "body": "{app} ist für die Mitarbeiter der Einrichtung. Die Anmeldung mit Google legt ein Konto an, Zugang gibt es aber erst nach Freigabe durch einen Administrator. Administratoren können den Zugang jederzeit ändern oder entziehen."
+          "body": "{app} ist für die Mitarbeiter der Einrichtung, für ihre Studenten und für Gäste, denen die Einrichtung Zugang gibt. Die Anmeldung mit Google legt ein Konto an, Zugang gibt es aber erst nach Freigabe durch einen Administrator. Studenten sehen nur die für sie bestimmten Seiten, und Gäste nutzen nur die Bereiche, die ein Administrator für sie freigegeben hat. Administratoren können den Zugang jederzeit ändern oder entziehen."
         },
         "use": {
           "heading": "Zulässige Nutzung",
-          "body": "Nutze die App nur für deine Arbeit in der Einrichtung. Behandle Studentendaten vertraulich, teile dein Konto nicht und versuche nicht, auf Daten oder Funktionen zuzugreifen, für die du keinen Zugang hast."
+          "body": "Als Mitarbeiter nutze die App nur für deine Arbeit in der Einrichtung. Als Student oder Gast nutze sie nur für das, wofür dir die Einrichtung Zugang gegeben hat. Behandle Studentendaten und personenbezogene Daten anderer vertraulich, teile dein Konto nicht und versuche nicht, auf Daten oder Funktionen zuzugreifen, für die du keinen Zugang hast."
         },
         "data": {
           "heading": "Richtigkeit",
@@ -1327,6 +1341,7 @@
     "bodyLabel": "Nachricht",
     "bodyPlaceholder": "Schreibe deine Ankündigung…",
     "audienceLabel": "Zielgruppe",
+    "everyoneHint": "Geht an alle Mitarbeiter und Studenten. Gäste gehören nicht dazu.",
     "groupLabel": "Gruppe oder Club",
     "pickGroup": "Gruppe oder Club wählen…",
     "noGroups": "Es gibt noch keine Gruppen oder Clubs.",

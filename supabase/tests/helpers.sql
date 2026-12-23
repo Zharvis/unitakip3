@@ -446,3 +446,20 @@ as $$
   select public.start_roll_call(p_title, 'selection', null,
     (select coalesce(jsonb_agg(jsonb_build_object('student_id', s)), '[]') from unnest(p_students) s))
 $$;
+
+-- A Guest (ADR 0021) with Module access to `p_modules`. Returns the user's id.
+create function pg_temp.create_guest(
+  p_modules text[] default '{laundry}',
+  p_facility_id bigint default pg_temp.default_facility_id()
+)
+returns uuid
+language plpgsql
+as $$
+declare
+  v_user uuid := pg_temp.create_user('guest', p_facility_id);
+begin
+  insert into public.module_access (user_id, facility_id, module_id)
+  select v_user, p_facility_id, unnest(p_modules);
+  return v_user;
+end;
+$$;

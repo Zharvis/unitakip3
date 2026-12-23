@@ -5,7 +5,7 @@ defined in `docs/CONTEXT.md`; this page is how they are worded on screen.
 
 ## Turkish
 
-The users are boarding-school staff and students, addressed formally.
+The users are boarding-school staff, students and guests, addressed formally.
 
 - **Formal siz.** A sentence that addresses the user uses the siz form: "Planı yayımlayın",
   "Kontrol edin", "uygulayın", never "yayımla" or "sen" in running text. A button or menu label is
@@ -26,6 +26,9 @@ The users are boarding-school staff and students, addressed formally.
   | Publish | yayımla | yayınla (that is "broadcast") |
   | Cycle | Döngü | dönem (that is a holiday period) |
   | Facility admin | Yurt yöneticisi | admin |
+  | Guest | misafir | |
+  | Start page (the page the app opens on, whatever the role) | başlangıç sayfası | ana sayfa (that is Home, which Guests don't have) |
+  | Module, in text about Guests | bölüm (English "area", German "Bereich") | modül |
   | Duty plan menu | Taslak / Aktif plan / Arşiv | |
   | Seeded marks | Var / Yok / İzinli | |
   | Working on (a Roll call) | üzerinde çalışan ("Şu an üzerinde çalışan: Ayşe ve Fatma") | bakıyor, açık tutuyor |

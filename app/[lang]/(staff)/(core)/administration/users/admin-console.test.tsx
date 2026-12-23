@@ -20,12 +20,12 @@ describe("the Users category", () => {
   it("does not exist for staff who are not facility admins: a 404, not an empty state", async () => {
     staff.role = "staff";
 
-    await expect(AdminConsole()).rejects.toThrow("404");
+    await expect(AdminConsole({ guestModules: [] })).rejects.toThrow("404");
   });
 
   it("opens for facility_admin", async () => {
     staff.role = "facility_admin";
 
-    await expect(AdminConsole()).resolves.toBeTruthy();
+    await expect(AdminConsole({ guestModules: [] })).resolves.toBeTruthy();
   });
 });

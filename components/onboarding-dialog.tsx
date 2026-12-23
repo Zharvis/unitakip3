@@ -5,8 +5,7 @@ import { ArrowUp } from "lucide-react";
 import { callAction } from "@/lib/call-action";
 import { useI18n } from "@/lib/i18n/client";
 import { BREAKPOINT, matchesMedia } from "@/lib/device";
-import type { Shell } from "@/lib/module-manifest";
-import { tourStops, type TourLayout, type TourStop } from "@/lib/onboarding-tour";
+import { tourStops, type TourLayout, type TourShell, type TourStop } from "@/lib/onboarding-tour";
 import { finishOnboardingAction } from "@/app/[lang]/onboarding-actions";
 import { LanguageSwitcher } from "@/components/language-switcher";
 import { Button } from "@/components/ui/button";
@@ -52,7 +51,7 @@ function currentLayout(): TourLayout {
 type Spot = { stop: TourStop; rect: DOMRect };
 
 /** The tour stops of this layout that are on screen, with where they are. */
-function spotsFor(shell: Shell): Spot[] {
+function spotsFor(shell: TourShell): Spot[] {
   return tourStops(shell, currentLayout()).flatMap((stop) => {
     const rect = document.querySelector(`[data-tour="${stop.target}"]`)?.getBoundingClientRect();
     return rect && rect.width > 0 && rect.height > 0 ? [{ stop, rect }] : [];
@@ -97,7 +96,7 @@ function placement(rect: DOMRect) {
  * the shell one by one with an arrow. Finishing, skipping or Escape marks it done for good;
  * changing the language reloads the page, and the dialog comes back where it started.
  */
-export function OnboardingDialog({ shell, name, userId }: { shell: Shell; name: string; userId?: string }) {
+export function OnboardingDialog({ shell, name, userId }: { shell: TourShell; name: string; userId?: string }) {
   const [open, setOpen] = useState(() => (userId ? !dismissedUsers.has(userId) : true));
   const [, startTransition] = useTransition();
   const finish = () => {
@@ -113,7 +112,7 @@ export function OnboardingDialog({ shell, name, userId }: { shell: Shell; name: 
   return <Tour shell={shell} name={name} onDone={finish} />;
 }
 
-function Tour({ shell, name, onDone }: { shell: Shell; name: string; onDone: () => void }) {
+function Tour({ shell, name, onDone }: { shell: TourShell; name: string; onDone: () => void }) {
   const { t } = useI18n();
   // 0 is the welcome; 1..n are the tour stops.
   const [step, setStep] = useState(0);

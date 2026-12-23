@@ -10,10 +10,10 @@ vi.mock("next/link", () => ({ default: (props: React.ComponentProps<"a">) => <a 
 vi.mock("@/lib/i18n/server", () => ({ getI18n: async () => current.i18n }));
 
 test.each([
-  { locale: "en", title: "Page not found", body: "This page doesn't exist", home: "Go to Home" },
+  { locale: "en", title: "Page not found", body: "This page doesn't exist", home: "Go to the start page" },
   { locale: "de", title: "Seite nicht gefunden", body: "Diese Seite gibt es nicht", home: "Zur Startseite" },
-  { locale: "tr", title: "Sayfa bulunamadı", body: "Bu sayfa yok", home: "Ana sayfaya git" },
-])("speaks $locale and links to the viewer's Home", async ({ locale, title, body, home }) => {
+  { locale: "tr", title: "Sayfa bulunamadı", body: "Bu sayfa yok", home: "Başlangıç sayfasına git" },
+])("speaks $locale and links to the page the viewer starts on", async ({ locale, title, body, home }) => {
   current.i18n = await loadI18nForLocale(locale);
   render(await NotFoundPage({}));
 

@@ -20,9 +20,9 @@ beforeEach(async () => {
 });
 
 test.each([
-  { locale: "en", title: "This page couldn't be loaded", retry: "Try again", home: "Go to Home", reference: "give an admin this reference: 1234567" },
+  { locale: "en", title: "This page couldn't be loaded", retry: "Try again", home: "Go to the start page", reference: "give an admin this reference: 1234567" },
   { locale: "de", title: "Diese Seite konnte nicht geladen werden", retry: "Erneut versuchen", home: "Zur Startseite", reference: "gib einem Admin diese Kennung: 1234567" },
-  { locale: "tr", title: "Bu sayfa yüklenemedi", retry: "Tekrar dene", home: "Ana sayfaya git", reference: "bir yöneticiye şu kodu iletin: 1234567" },
+  { locale: "tr", title: "Bu sayfa yüklenemedi", retry: "Tekrar dene", home: "Başlangıç sayfasına git", reference: "bir yöneticiye şu kodu iletin: 1234567" },
 ])("speaks $locale, with the digest as the reference and never the error's own message", async ({ locale, ...text }) => {
   current.i18n = await loadI18nForLocale(locale);
   render(<PageError error={serverError("1234567")} retry={() => {}} />);

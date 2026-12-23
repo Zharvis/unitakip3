@@ -161,6 +161,18 @@ describe("WaitingView", () => {
       body: 'waiting.studentFacilityBody:{"facility":"Oak House"}',
     },
     {
+      label: "Guest without a Module",
+      user: {
+        email: "guest@example.test",
+        role: "guest" as const,
+        facilityId: 2,
+        facilityName: "Oak House",
+        facilityActive: true,
+      },
+      heading: "waiting.guestHeading",
+      body: 'waiting.guestBody:{"facility":"Oak House"}',
+    },
+    {
       label: "student in deactivated Facility",
       user: {
         email: "stu@example.test",
@@ -239,6 +251,15 @@ describe("WaitingView", () => {
     expect((await screen.findByRole("status")).textContent).toBe("waiting.stillWaiting");
     expect(mocks.checkAccessAction).toHaveBeenCalledTimes(1);
     expect(mocks.replace).not.toHaveBeenCalled();
+  });
+
+  test("an approved Guest who checks again hears that they still have no access, not that they await approval", async () => {
+    const user = userEvent.setup();
+    render(<WaitingView user={{ ...waitingPending, role: "guest" }} />);
+
+    await user.click(screen.getByRole("button", { name: "waiting.checkAgain" }));
+
+    expect((await screen.findByRole("status")).textContent).toBe("waiting.guestStillWaiting");
   });
 
   test("an unassigned pending User, who has no one to approve them yet, is not checked", async () => {

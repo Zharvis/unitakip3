@@ -7,7 +7,7 @@ import { getCurrentPushSubscription } from "@/lib/push-client";
 import { syncPushLocaleAction } from "@/app/[lang]/inbox-actions";
 
 /**
- * Mounted in the authenticated staff and student shells. On mount and whenever the UI language
+ * Mounted in the authenticated staff, student and Guest shells. On mount and whenever the UI language
  * changes, silently syncs this browser's active push subscription `locale` with the server.
  */
 export function PushLocaleSync() {

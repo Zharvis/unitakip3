@@ -17,11 +17,12 @@ describe("webManifest", () => {
     });
   });
 
-  it("offers only the shortcuts both shells can open, since every installer gets the same manifest", async () => {
+  it("offers only the shortcuts every shell can open, since every installer gets the same manifest", async () => {
     const i18n = await loadI18nForLocale("en");
     const shortcuts: InstallShortcut[] = [
       { href: "/board", label: "nav.board", shell: "staff" },
-      { href: "/settings", label: "nav.settings", shell: ["staff", "student"] },
+      { href: "/settings", label: "nav.settings", shell: ["staff", "student", "guest"] },
+      { href: "/inbox", label: "inbox.title", shell: ["staff", "student"] },
       { href: "/me/week", label: "nav.myWeek", shell: "student" },
     ];
     expect(webManifest(i18n, shortcuts).shortcuts?.map((s) => [s.name, s.url])).toEqual([

@@ -9,6 +9,7 @@ import { UserMenu } from "@/components/user-menu";
 import { PushLocaleSync } from "@/components/push-locale-sync";
 import { OnboardingDialog } from "@/components/onboarding-dialog";
 import * as onboarding from "@/lib/onboarding";
+import { INBOX_HREF } from "@/lib/module-manifest";
 import { getVapidPublicKey, unreadCount } from "@/lib/notifications-server";
 import { manifests, shellLanding } from "@/modules/registry";
 
@@ -32,7 +33,7 @@ export function StudentShell({ children }: { children: React.ReactNode }) {
         </Suspense>
       }
       bell={
-        <Suspense fallback={<NotificationBell href="/me/inbox" initialCount={0} live={false} />}>
+        <Suspense fallback={<NotificationBell href={INBOX_HREF.student} initialCount={0} live={false} />}>
           <StudentNotificationBell />
         </Suspense>
       }
@@ -92,7 +93,7 @@ async function StudentSessionBridge() {
 
 async function StudentNotificationBell() {
   const { unread } = await loadStudent();
-  return <NotificationBell href="/me/inbox" initialCount={unread} />;
+  return <NotificationBell href={INBOX_HREF.student} initialCount={unread} />;
 }
 
 async function StudentMenu() {

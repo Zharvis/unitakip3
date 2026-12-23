@@ -175,7 +175,8 @@ function notificationRpcParams(module: string, input: SendInput) {
 
 /**
  * Resolves the audience now, inserts one inbox row per active recipient (skipping pending Users,
- * unlinked student-role Users and inactive Students) and returns the rows.
+ * unlinked student-role Users, inactive Students, and Guests unless the Notification is to that one
+ * Guest, from a Module they have access to and links to a Guest page) and returns the rows.
  */
 async function insertNotifications(db: Supabase, module: string, input: SendInput): Promise<NotificationRow[]> {
   const { data } = check(await db.rpc("send_notifications", notificationRpcParams(module, input)));

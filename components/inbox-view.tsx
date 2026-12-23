@@ -12,6 +12,7 @@ import {
 } from "@/lib/announcements";
 import { callAction } from "@/lib/call-action";
 import type { Message } from "@/lib/i18n/core";
+import type { InboxPath } from "@/lib/module-manifest";
 import { useI18n } from "@/lib/i18n/client";
 import { notifyNotificationsChanged, type InboxItemView } from "@/lib/notifications";
 import { Badge, Card, Empty, Notice } from "@/components/ui";
@@ -27,7 +28,7 @@ import { RelativeTime } from "@/components/relative-time";
 import { Tip } from "@/components/ui/tooltip";
 
 type Props = {
-  basePath: "/inbox" | "/me/inbox";
+  basePath: InboxPath;
   filter: "all" | "unread";
   page: number;
   hasNext: boolean;

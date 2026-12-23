@@ -147,12 +147,20 @@ export function WaitingView({ user }: { user: WaitingViewer }) {
   }
 
   const inactiveFacility = !user.facilityActive;
-  const heading = inactiveFacility ? t("waiting.facilityInactiveHeading") : t("waiting.studentHeading");
+  // An approved Guest whose last Module was taken away, or whose Modules have no pages yet.
+  const isGuest = user.role === "guest";
+  const heading = inactiveFacility
+    ? t("waiting.facilityInactiveHeading")
+    : isGuest
+      ? t("waiting.guestHeading")
+      : t("waiting.studentHeading");
   const body = inactiveFacility
     ? t("waiting.facilityInactiveBody", { facility })
-    : facility
-      ? t("waiting.studentFacilityBody", { facility })
-      : t("waiting.studentBody");
+    : isGuest
+      ? t("waiting.guestBody", { facility })
+      : facility
+        ? t("waiting.studentFacilityBody", { facility })
+        : t("waiting.studentBody");
 
   return (
     <>
@@ -162,7 +170,10 @@ export function WaitingView({ user }: { user: WaitingViewer }) {
       <h1 className="text-xl font-bold">{heading}</h1>
       <p className="mt-2 text-sm text-mute">{body}</p>
       <p className="mt-4 text-sm">{t("waiting.signedInAs", { email: user.email })}</p>
-      <AccessCheckStatus check={access.check} />
+      <AccessCheckStatus
+        check={access.check}
+        stillWaiting={isGuest ? t("waiting.guestStillWaiting") : undefined}
+      />
       <div className="mt-6 flex flex-wrap justify-center gap-2">
         <CheckAgainButton access={access} label={t("waiting.checkAgain")} />
         <SignOutForm label={t("nav.signOut")} />
@@ -186,7 +197,7 @@ function CheckAgainButton({ access, label }: { access: ReturnType<typeof useAcce
 }
 
 /** The hint that the page checks by itself, or what the last check found. */
-function AccessCheckStatus({ check }: { check: AccessCheck }) {
+function AccessCheckStatus({ check, stillWaiting }: { check: AccessCheck; stillWaiting?: string }) {
   const { t } = useI18n();
   return (
     <div className="mt-4 text-left">
@@ -195,7 +206,7 @@ function AccessCheckStatus({ check }: { check: AccessCheck }) {
       ) : check.error ? (
         <Notice>{t.message(check.error)}</Notice>
       ) : check.state === "stillWaiting" ? (
-        <Notice tone="info">{t("waiting.stillWaiting")}</Notice>
+        <Notice tone="info">{stillWaiting ?? t("waiting.stillWaiting")}</Notice>
       ) : (
         <p className="text-center text-xs text-mute">{t("waiting.autoCheck")}</p>
       )}

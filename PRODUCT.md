@@ -15,7 +15,11 @@ Staff at a boarding school for university students: teachers on duty and admins.
 
 Staff open the app on the Live board; **Home**, one tile per Module, is a tap away in the guide. One facility has fewer than about 50 students, so a whole list fits in one view.
 
-Student accounts use only their own pages under `/me`: **My week** (where a student can also submit a replacement uni plan), **My duties** (strictly read-only lookup of their own active Duties, instructions, and the plain-text full names of active co-assigned partners on those same Duties), and later Laundry booking. They never see the board, Roll calls, unpublished Duty drafts, archived Duty plans, other students' Duties or profiles, or staff notes. An admin links a Student account to its Student. New Google sign-ins wait as `pending` until an admin approves them.
+Student accounts use only their own pages under `/me`: **My week** (where a student can also submit a replacement uni plan), **My duties** (strictly read-only lookup of their own active Duties, instructions, and the plain-text full names of active co-assigned partners on those same Duties), and later Laundry booking. They never see the board, Roll calls, unpublished Duty drafts, archived Duty plans, other students' Duties or profiles, or staff notes. An admin links a Student account to its Student.
+
+**Guests** are third parties with a lasting connection to the facility who are neither staff nor students (ADR 0021). An admin approves each one and ticks the Modules they may use. A Guest opens the app on their first Module and sees only their Modules, their inbox and their settings, never another person's name or other personal data. No Module supports Guests until Laundry booking ships, so until then the role isn't offered.
+
+New Google sign-ins wait as `pending` until an admin approves them.
 
 ## Product Purpose
 
@@ -62,7 +66,7 @@ Domain glossary and rules: `docs/CONTEXT.md`. Open feature ideas and links to th
 ## Capabilities and Constraints
 
 - Stack: Next.js 16 (App Router, Cache Components), Supabase (Postgres, Auth with Google only, RLS), Tailwind 4, pnpm.
-- Permissions: all staff can read everything. Staff and admins edit schedule data, take/edit/delete Roll calls, and draft/publish Duty plans. Only admins create or delete students, locations and groups, manage Roll call lists and Duty types in Settings, change settings, and assign roles. Student accounts remain strictly read-only on `/me/duties` (seeing only their own active Duties and active co-assigned partner names). Modules add no roles of their own.
+- Permissions: all staff can read everything. Staff and admins edit schedule data, take/edit/delete Roll calls, and draft/publish Duty plans. Only admins create or delete students, locations and groups, manage Roll call lists and Duty types in Settings, change settings, and assign roles. Student accounts remain strictly read-only on `/me/duties` (seeing only their own active Duties and active co-assigned partner names). Guests use only the Modules an admin gives them. Modules add no roles of their own.
 - Two system locations, **Facility** and **Uni**, can be renamed and recoloured but not deleted. Locations have user-chosen colours.
 - Fully localized. Every UI string lives in `locales/<code>/messages.json` and every date/time format in `locale.json`. **Turkish is the primary working language and the default locale**, with English (the source locale for message keys) and German also shipped. Layouts must handle Turkish string lengths and casing (dotted/dotless i). Names always read "Firstname Lastname" (`common.fullName`), and lists sort by it. User data is never translated.
 - Icons: `lucide-react` only.

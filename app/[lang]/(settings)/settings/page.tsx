@@ -5,7 +5,7 @@ import { SettingSummary, SettingsGroup, SettingsGroups } from "@/components/sett
 import { ListSkeleton } from "@/components/skeleton";
 import { ThemePicker } from "@/components/theme-picker";
 import { PageHeader } from "@/components/ui";
-import { hasAppAccess, isFacilityAdminRole } from "@/lib/access";
+import { isFacilityAdminRole, shellOf } from "@/lib/access";
 import { requireStudent, requireUser } from "@/lib/auth";
 import { getI18n, pageTitle } from "@/lib/i18n/server";
 import { buildNotificationSettingsGroups } from "@/lib/notifications";
@@ -15,10 +15,10 @@ import { notifications } from "@/modules/registry";
 export const generateMetadata = pageTitle("settings.title");
 
 /**
- * Settings: every User's own page, for staff and Student accounts alike. Account (read-only),
+ * Settings: every User's own page, for staff, Student accounts and Guests alike. Account (read-only),
  * Language, Appearance (this device), Notifications (this device's push card and the per-kind
- * toggles, filtered by shell), and the app's version. Nothing in it is facility-wide
- * (that is Administration).
+ * toggles, only the kinds this User can receive; not for System admins), and the app's version.
+ * Nothing in it is facility-wide (that is Administration).
  */
 export default async function SettingsPage() {
   const { t } = await getI18n();
@@ -36,18 +36,17 @@ export default async function SettingsPage() {
 async function Sections() {
   const [{ supabase, user }, i18n] = await Promise.all([requireUser(), getI18n()]);
   const { t } = i18n;
-  const isSystemAdmin = user.role === "system_admin";
-  const staff = hasAppAccess(user.role);
-  // An account that is neither system_admin, staff, nor a linked Student leaves like from any Student page.
-  if (!isSystemAdmin && !staff) await requireStudent();
-  const groups = isSystemAdmin
+  const shell = shellOf(user);
+  // An account without access leaves, like from any Student page.
+  if (shell === null && user.role !== "system_admin") await requireStudent();
+  const groups = shell === null
     ? null
     : buildNotificationSettingsGroups(
         notifications,
-        staff ? "staff" : "student",
+        shell,
         await listNotificationPreferences(supabase),
         i18n,
-        { facilityAdmin: isFacilityAdminRole(user.role) },
+        { facilityAdmin: isFacilityAdminRole(user.role), moduleAccess: user.moduleAccess },
       );
 
   return (

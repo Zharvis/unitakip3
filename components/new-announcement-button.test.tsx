@@ -84,6 +84,20 @@ test("the Group audience asks for a group, listed by kind and name, and sends it
   await waitFor(() => expect(sent).toEqual([{ title: "Trip", body: "Friday.", audience_type: "group", group_id: "9", show_until: "" }]));
 });
 
+test("only the Everyone audience is described as leaving out Guests", async () => {
+  const user = userEvent.setup();
+  render(<NewAnnouncementButton groups={groups} onCreate={recorder().action} />);
+  const audience = (description: string) =>
+    screen.findByRole("combobox", { name: "announcements.audienceLabel", description });
+
+  await compose(user);
+  await user.click(await audience("announcements.everyoneHint"));
+  await user.click(await screen.findByRole("option", { name: "announcements.audience.all_students" }));
+
+  await audience("");
+  expect(screen.queryByText("announcements.everyoneHint")).toBeNull();
+});
+
 test("the Group audience without groups can't be posted, and Cancel sends nothing", async () => {
   const user = userEvent.setup();
   const { action } = recorder();

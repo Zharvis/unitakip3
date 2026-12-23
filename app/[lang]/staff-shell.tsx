@@ -7,6 +7,7 @@ import { UserMenu } from "@/components/user-menu";
 import { PushLocaleSync } from "@/components/push-locale-sync";
 import { OnboardingDialog } from "@/components/onboarding-dialog";
 import { getI18n } from "@/lib/i18n/server";
+import { INBOX_HREF } from "@/lib/module-manifest";
 import { getVapidPublicKey, unreadCount } from "@/lib/notifications-server";
 import { roster } from "@/lib/roster";
 import * as onboarding from "@/lib/onboarding";
@@ -38,7 +39,7 @@ export function StaffShell({ children }: { children: React.ReactNode }) {
         </Suspense>
       }
       bell={
-        <Suspense fallback={<NotificationBell href="/inbox" initialCount={0} live={false} />}>
+        <Suspense fallback={<NotificationBell href={INBOX_HREF.staff} initialCount={0} live={false} />}>
           <SessionNotificationBell />
         </Suspense>
       }
@@ -103,5 +104,5 @@ async function SessionMenu() {
 /** The notification bell, at the bottom of the sidebar (in Home's header on phones). */
 async function SessionNotificationBell() {
   const { unread } = await loadSession();
-  return <NotificationBell href="/inbox" initialCount={unread} />;
+  return <NotificationBell href={INBOX_HREF.staff} initialCount={unread} />;
 }

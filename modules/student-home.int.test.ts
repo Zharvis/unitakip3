@@ -27,6 +27,7 @@ const viewer = (user: TestUser, studentId: number, rollCallTaker = false): User 
   facilityId: 1,
   facilityName: "Default Facility",
   facilityActive: true,
+  moduleAccess: [],
   studentId,
   rollCallTaker,
 });

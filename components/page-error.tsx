@@ -23,7 +23,7 @@ export function errorDigest(error: unknown): string | null {
 
 /**
  * What every `error.tsx` renders: the page failed to load. Try again re-fetches and re-renders the
- * failed segment (`retry`); the other way on is Home ("/", see NotFoundPage).
+ * failed segment (`retry`); the other way on is the start page ("/", see NotFoundPage).
  */
 export function PageError({ error, retry, standalone }: ErrorPageProps & { standalone?: boolean }) {
   const i18n = useI18n();
@@ -32,7 +32,7 @@ export function PageError({ error, retry, standalone }: ErrorPageProps & { stand
 
 /**
  * PageError with its translator passed in, for global-error, which has no I18nProvider. `reload`
- * makes Home a plain link, a full page load, for when the root layout itself failed.
+ * makes the start page a plain link, a full page load, for when the root layout itself failed.
  */
 export function PageErrorPanel({
   i18n: { t },
@@ -62,7 +62,7 @@ export function PageErrorPanel({
         {t("errors.page.retry")}
       </Button>
       {reload ? (
-        // After the root layout itself failed, Home loads a fresh document rather than navigating in this one.
+        // After the root layout itself failed, this loads a fresh document rather than navigating in this one.
         // eslint-disable-next-line @next/next/no-html-link-for-pages
         <a href="/" className={btn.secondary}>
           {home}

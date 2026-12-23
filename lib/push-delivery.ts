@@ -240,13 +240,11 @@ export async function deliverPushForNotifications(
   const unreadByUserFacility = new Map<string, number>();
   await Promise.all(
     [...recipientFacilityKeys.entries()].map(async ([key, { userId, facilityId }]) => {
-      const { count, error } = await db
-        .from("notifications")
-        .select("id", { count: "exact", head: true })
-        .eq("user_id", userId)
-        .eq("facility_id", facilityId)
-        .is("read_at", null)
-        .is("settled_at", null);
+      // What the recipient's own inbox counts: for a Guest, only the Modules they have access to.
+      const { data: count, error } = await db.rpc("unread_notification_count", {
+        p_user_id: userId,
+        p_facility_id: facilityId,
+      });
       if (error) {
         console.error("[push] Failed to count unread notifications for badge:", error);
         return;

@@ -7,7 +7,7 @@ import { landingPath } from "@/modules/registry";
 
 /**
  * OAuth redirect target. Exchanges the one-time `code` from Supabase for a session (stored in
- * cookies), then sends the user home: staff to the board, Student accounts to their Home, everyone
+ * cookies), then sends the user home: staff to the board, Student accounts to their Home, Guests to their first Module, everyone
  * else to the waiting room. Lives under /login so the proxy lets signed-out users through.
  */
 export async function GET(request: NextRequest) {

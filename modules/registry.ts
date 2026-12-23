@@ -6,7 +6,7 @@ import { cache, type ReactNode } from "react";
 import type { BadgeTone } from "@/components/ui";
 import type { User } from "@/lib/auth";
 import type { GroupKind } from "@/lib/group-kind";
-import { homePath } from "@/lib/access";
+import { homePath, type LandingInput } from "@/lib/access";
 import type { I18n } from "@/lib/i18n/core";
 import type { Supabase as Client } from "@/lib/supabase";
 import { coreNotifications, notificationCatalog, type NotificationRenderer } from "@/lib/notifications";
@@ -16,7 +16,10 @@ import { inPageOrder, type StudentHomeContext, type StudentHomePart } from "@/li
 import { pinnedAnnouncementsPart, staffPinnedAnnouncementsPart } from "@/components/pinned-announcements-part";
 import { needsAttentionPart } from "@/components/needs-attention-part";
 import {
+  HOME_HREF,
   findModule,
+  guestLanding,
+  supportsGuests,
   type GuideCounts,
   type InstallShortcut,
   type ModuleManifest,
@@ -115,6 +118,14 @@ export const registry: readonly ModuleEntry[] = [
 /** Every Module's manifest, in display order: client-safe, for the shell. */
 export const manifests: readonly ModuleManifest[] = registry.map((e) => e.manifest);
 
+/**
+ * The Modules that support Guests (ADR 0021), in display order, each with its id and its name's
+ * message key: the only ones a Guest can be given access to. None today.
+ */
+export const guestModules: readonly Pick<ModuleManifest, "id" | "name">[] = manifests
+  .filter(supportsGuests)
+  .map(({ id, name }) => ({ id, name }));
+
 /** Every Module's install shortcuts, in Module order; the web app manifest serves the shared ones. */
 export const installShortcuts: readonly InstallShortcut[] = registry.flatMap((e) => e.manifest.installShortcuts ?? []);
 
@@ -137,17 +148,21 @@ export const moduleAt = (path: string) => findModule(manifests, path);
 
 /**
  * Where a signed-in user opens the app (from "/" and after sign-in), their shell's landing: staff
- * and Student accounts on their Home (ADR 0012, ADR 0016). Users without access get their
- * homePath (the waiting room).
+ * and Student accounts on their Home (ADR 0012, ADR 0016), a Guest on their first Module in registry
+ * order (ADR 0021). Users without access get their homePath (the waiting room), and so does a Guest
+ * whose only Modules have no Guest pages (`laundry` before its Module exists). Anything asking
+ * whether a User has somewhere to go asks this, not homePath.
  */
-export function landingPath(user: Parameters<typeof homePath>[0]): string {
+export function landingPath(user: LandingInput, modules: readonly ModuleManifest[] = manifests): string {
   const home = homePath(user);
-  const shell: Shell | null = home === "/home" ? "staff" : home === "/me" ? "student" : null;
-  return (shell && shellLanding(shell)) || home;
+  return home === "/guest" ? (guestLanding(modules, user.moduleAccess) ?? "/waiting") : home;
 }
 
-/** Where `shell` opens (also the wordmark's target): its Home, staff's `/home` and a Student account's `/me`. */
-export const shellLanding = (shell: Shell): string => (shell === "student" ? "/me" : "/home");
+/**
+ * Where the wordmark of `shell` goes: staff's and a Student account's Home. Guests have none: "/",
+ * which the proxy turns into their landing page.
+ */
+export const shellLanding = (shell: Shell): string => HOME_HREF[shell] ?? "/";
 
 /** The Modules with a Settings section, in display order, each with its section. */
 export const settingsSections = registry.flatMap((e) =>

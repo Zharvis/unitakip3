@@ -588,6 +588,25 @@ export function setupFixtures() {
       return account;
     },
 
+    /**
+     * A Guest (ADR 0021) in `facilityId` (default active Facility if omitted) with Module access to
+     * `modules`; pass `[]` for a Guest without any.
+     */
+    async guest(modules: string[] = ["laundry"], facilityId?: number): Promise<TestUser> {
+      const resolvedFacilityId = facilityId ?? (await defaultFacilityId());
+      const account = await user("guest", null, resolvedFacilityId);
+      if (modules.length) {
+        must(
+          await db
+            .from("module_access")
+            .insert(modules.map((module_id) => ({ user_id: account.id, facility_id: resolvedFacilityId, module_id })))
+            .select(),
+          "Module access",
+        );
+      }
+      return account;
+    },
+
     /** A User still waiting for access: the `pending` role attached to `facilityId` (default active Facility if omitted). */
     pendingUser: (facilityId?: number | null): Promise<TestUser> => user("pending", null, facilityId),
 

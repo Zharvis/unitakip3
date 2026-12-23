@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { Constants, type Database } from "@/lib/database.types";
-import { ADMINISTRATION_HREF, administrationCategoryHref, type Grant } from "@/lib/module-manifest";
+import { ADMINISTRATION_HREF, HOME_HREF, administrationCategoryHref, type Grant, type Shell } from "@/lib/module-manifest";
 import { check } from "@/lib/action";
 
 /** Pages under these prefixes are public: sign-in (with its OAuth callback) and the legal pages. */
@@ -33,17 +33,37 @@ export function isFacilityAdminRole(role: Role) {
   return role === "facility_admin";
 }
 
+/** What decides where a User belongs (see shellOf). */
+export type LandingInput = {
+  role: Role;
+  studentId: number | null;
+  facilityActive: boolean;
+  /** The ids of the Modules a Guest has Module access to; empty for every other role. */
+  moduleAccess: readonly string[];
+};
+
 /**
- * Where a user belongs: System admins on `/system`, users without an active Facility in the waiting
- * room (`/waiting`), staff/Facility admins in an active Facility on Home (`/home`), active linked
- * Student accounts on their own Home (`/me`), and everyone else in the waiting room.
+ * The Facility shell a User may use: staff's, a linked Student account's, or that of a Guest with
+ * access to any Module, each only in an active Facility. Null for everyone else (the waiting room,
+ * or `/system` for a System admin).
  */
-export function homePath(user: { role: Role; studentId: number | null; facilityActive: boolean }) {
+export function shellOf(user: LandingInput): Shell | null {
+  if (!user.facilityActive) return null;
+  if (hasAppAccess(user.role)) return "staff";
+  if (user.studentId !== null) return "student";
+  if (user.role === "guest" && user.moduleAccess.length > 0) return "guest";
+  return null;
+}
+
+/**
+ * Where a user belongs: System admins on `/system`, whoever has a shell (shellOf) at its root, and
+ * everyone else in the waiting room (`/waiting`). A Guest's root, `/guest`, is no page: the registry
+ * turns it into their first Module's (landingPath).
+ */
+export function homePath(user: LandingInput) {
   if (user.role === "system_admin") return "/system";
-  if (!user.facilityActive) return "/waiting";
-  if (hasAppAccess(user.role)) return "/home";
-  if (user.studentId !== null) return "/me";
-  return "/waiting";
+  const shell = shellOf(user);
+  return shell === null ? "/waiting" : (HOME_HREF[shell] ?? "/guest");
 }
 
 /**
@@ -53,17 +73,21 @@ export function homePath(user: { role: Role; studentId: number | null; facilityA
 export async function readLandingInput(
   supabase: SupabaseClient<Database>,
   userId: string,
-): Promise<{ role: Role; studentId: number | null; facilityActive: boolean } | null> {
+): Promise<LandingInput | null> {
   const { data: profile } = await supabase
     .from("profiles")
     .select("role, facilities(is_active)")
     .eq("id", userId)
     .maybeSingle();
   if (!profile) return null;
-  const studentId = await linkedStudentId(supabase, profile.role);
+  const [studentId, moduleAccess] = await Promise.all([
+    linkedStudentId(supabase, profile.role),
+    guestModuleAccess(supabase, profile.role, userId),
+  ]);
   return {
     role: profile.role,
     studentId,
+    moduleAccess,
     facilityActive: profile.facilities?.is_active ?? false,
   };
 }
@@ -134,4 +158,14 @@ export async function linkedStudentId(supabase: SupabaseClient<Database>, role: 
 export async function isRollCallTaker(supabase: SupabaseClient<Database>, role: Role) {
   if (role !== "student") return false;
   return check(await supabase.rpc("is_roll_call_taker")).data === true;
+}
+
+/**
+ * The ids of the Modules a Guest has Module access to (ADR 0021), sorted by id; empty for other
+ * roles, and in an inactive Facility, where the database shows them none.
+ */
+export async function guestModuleAccess(supabase: SupabaseClient<Database>, role: Role, userId: string): Promise<string[]> {
+  if (role !== "guest") return [];
+  const { data } = check(await supabase.from("module_access").select("module_id").eq("user_id", userId).order("module_id"));
+  return data.map((row) => row.module_id);
 }

@@ -1,12 +1,14 @@
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent, { type UserEvent } from "@testing-library/user-event";
-import { beforeEach, expect, test, vi } from "vitest";
+import { beforeEach, describe, expect, test, vi } from "vitest";
+import type { Message } from "@/lib/i18n/core";
 import { UsersConsole, type AdminUser } from "./users-console";
 
 const actions = vi.hoisted(() => ({
-  setRoles: vi.fn(async (changes: { id: string }[]) => ({ done: changes.map((c) => c.id) })),
+  setRoles: vi.fn(async (changes: { id: string }[]): Promise<{ done: string[]; error?: Message }> => ({ done: changes.map((c) => c.id) })),
   removePendingUserFromFacility: vi.fn(async () => ({})),
   setRollCallTaker: vi.fn(async () => ({})),
+  setGuestName: vi.fn(async (): Promise<{ error?: Message }> => ({})),
 }));
 vi.mock("./actions", () => actions);
 vi.mock("@/lib/i18n/client", async () => {
@@ -20,6 +22,7 @@ const user = (over: Partial<AdminUser> & Pick<AdminUser, "id" | "name" | "role">
   student: null,
   match: null,
   rollCallTaker: false,
+  moduleAccess: [],
   signedUp: "01.09.2026",
   ...over,
 });
@@ -34,8 +37,17 @@ const UNLINKED = [
   { id: 12, name: "Mert Demir" },
 ];
 
-function setup() {
-  render(<UsersConsole pending={[DENIZ, EFE]} users={[ADA, BORA, CEM]} selfId="u-self" unlinked={UNLINKED} />);
+/** Made-up Modules: none of the real ones supports Guests. */
+const MODULES = [
+  { id: "pool", name: "Pool" },
+  { id: "garden", name: "Garden" },
+];
+const GÜL = user({ id: "u-gul", name: "Gül Ak", email: "gul@example.test", role: "guest", moduleAccess: ["garden"] });
+
+function setup({ users = [ADA, BORA, CEM], guestModules = [] }: Partial<React.ComponentProps<typeof UsersConsole>> = {}) {
+  render(
+    <UsersConsole pending={[DENIZ, EFE]} users={users} selfId="u-self" unlinked={UNLINKED} guestModules={guestModules} />,
+  );
   return userEvent.setup();
 }
 
@@ -202,7 +214,7 @@ test("the select-all box is mixed while only some waiting accounts are picked", 
 
 test("displays a Facility admin user as Facility admin and opens their role editor on Facility admin", async () => {
   const facilityAdmin = user({ id: "u-fadmin", name: "Admin", role: "facility_admin" });
-  render(<UsersConsole pending={[]} users={[facilityAdmin]} selfId="u-self" unlinked={[]} />);
+  render(<UsersConsole pending={[]} users={[facilityAdmin]} selfId="u-self" unlinked={[]} guestModules={[]} />);
   const ui = userEvent.setup();
 
   expect(screen.getByText("Facility admin")).toBeTruthy();
@@ -210,4 +222,158 @@ test("displays a Facility admin user as Facility admin and opens their role edit
   expect(within(roles).getByRole("radio", { name: /^Facility admin/ }).getAttribute("aria-checked")).toBe("true");
   expect(within(roles).queryByRole("radio", { name: /^Admin/ })).toBeNull();
   expect(within(roles).queryByRole("radio", { name: /^System admin/ })).toBeNull();
+});
+
+describe("Guests", () => {
+  const guestSetup = (users = [ADA, GÜL]) => setup({ users, guestModules: MODULES });
+  const tick = (ui: UserEvent, name: string) => ui.click(screen.getByRole("checkbox", { name }));
+  const undo = async (ui: UserEvent) => {
+    await ui.click(await screen.findByRole("button", { name: "Undo" }));
+    await screen.findByText("Undone");
+  };
+
+  test("are not offered while no Module supports them", async () => {
+    const ui = setup();
+
+    expect(screen.queryByRole("button", { name: /guest/i })).toBeNull();
+    const roles = await openEditor(ui, "Ada");
+    expect(within(roles).getAllByRole("radio")).toHaveLength(3);
+    expect(within(roles).queryByRole("radio", { name: /^Guest/ })).toBeNull();
+  });
+
+  test("are approved with the Modules ticked, at least one, and Undo puts them back on the waiting list", async () => {
+    const ui = guestSetup();
+
+    await ui.click(screen.getByRole("button", { name: "Approve Deniz as a guest…" }));
+    const roles = await screen.findByRole("radiogroup", { name: "Role for Deniz" });
+    expect(within(roles).getByRole("radio", { name: /^Guest/ }).getAttribute("aria-checked")).toBe("true");
+    const areas = screen.getByRole("group", { name: "Areas this guest may use" });
+    expect(within(areas).getAllByRole("checkbox").map((c) => c.getAttribute("aria-checked"))).toEqual(["false", "false"]);
+
+    await save(ui);
+    expect(await screen.findByText("Pick at least one area this guest may use.")).toBeTruthy();
+    expect(document.activeElement).toBe(screen.getByRole("checkbox", { name: "Pool" }));
+    expect(actions.setRoles).not.toHaveBeenCalled();
+
+    await tick(ui, "Pool");
+    expect(screen.queryByText("Pick at least one area this guest may use.")).toBeNull();
+    await save(ui);
+    await screen.findByText("Deniz approved as a guest");
+    expect(actions.setRoles).toHaveBeenCalledExactlyOnceWith([
+      { id: "u-deniz", role: "guest", studentId: null, modules: ["pool"] },
+    ]);
+
+    await undo(ui);
+    expect(actions.setRoles).toHaveBeenLastCalledWith([{ id: "u-deniz", role: "pending", studentId: null }]);
+  });
+
+  test("show their Modules in their row, or that they have none", () => {
+    const idle = user({ id: "u-idil", name: "İdil", role: "guest" });
+    guestSetup([user({ ...GÜL, moduleAccess: ["garden", "pool"] }), idle]);
+
+    const [gül, idil] = screen.getAllByRole("listitem").filter((row) => within(row).queryByText("Guest"));
+    // In the order the Modules come in, not that of the access.
+    expect(within(gül).getByText("Pool and Garden")).toBeTruthy();
+    expect(within(idil).getByText("No access to any area")).toBeTruthy();
+  });
+
+  test("can have their Modules changed, down to none, and Undo sends back exactly the ones they had", async () => {
+    const ui = guestSetup();
+    await openEditor(ui, "Gül Ak");
+    expect(screen.getByRole("checkbox", { name: "Garden" }).getAttribute("aria-checked")).toBe("true");
+    expect(screen.getByRole<HTMLButtonElement>("button", { name: "Save" }).disabled).toBe(true);
+
+    await tick(ui, "Garden");
+    await save(ui);
+    await screen.findByText("Changes to Gül Ak saved");
+    expect(actions.setRoles).toHaveBeenCalledExactlyOnceWith([
+      { id: "u-gul", role: "guest", studentId: null, modules: [] },
+    ]);
+    expect(actions.setGuestName).not.toHaveBeenCalled();
+
+    await undo(ui);
+    expect(actions.setRoles).toHaveBeenLastCalledWith([
+      { id: "u-gul", role: "guest", studentId: null, modules: ["garden"], restore: true },
+    ]);
+  });
+
+  test("can have their name corrected, but not emptied, with Undo", async () => {
+    const ui = guestSetup();
+    await openEditor(ui, "Gül Ak");
+    const name = screen.getByRole<HTMLInputElement>("textbox", { name: "Name" });
+    expect(name.value).toBe("Gül Ak");
+
+    await ui.clear(name);
+    await ui.type(name, "  ");
+    await save(ui);
+    expect(await screen.findByText("Enter a name.")).toBeTruthy();
+    expect(document.activeElement).toBe(name);
+    expect(actions.setGuestName).not.toHaveBeenCalled();
+
+    await ui.type(name, "Gül Akın ");
+    await save(ui);
+    await screen.findByText("Changes to Gül Akın saved");
+    expect(actions.setGuestName).toHaveBeenCalledExactlyOnceWith("u-gul", "Gül Akın");
+    expect(actions.setRoles).not.toHaveBeenCalled();
+
+    await undo(ui);
+    expect(actions.setGuestName).toHaveBeenLastCalledWith("u-gul", "Gül Ak");
+    expect(actions.setRoles).not.toHaveBeenCalled();
+  });
+
+  test("keep a corrected name's Undo when saving their Modules fails", async () => {
+    const ui = guestSetup();
+    await openEditor(ui, "Gül Ak");
+    await ui.type(screen.getByRole("textbox", { name: "Name" }), "ın");
+    await tick(ui, "Pool");
+    actions.setRoles.mockResolvedValueOnce({ done: [], error: { key: "errors.unsaved" } });
+    await save(ui);
+
+    await waitFor(() => expect(actions.setGuestName).toHaveBeenCalledExactlyOnceWith("u-gul", "Gül Akın"));
+    await undo(ui);
+    expect(actions.setGuestName).toHaveBeenLastCalledWith("u-gul", "Gül Ak");
+    expect(actions.setRoles).toHaveBeenCalledOnce();
+  });
+
+  test.each([
+    { change: "becoming Staff", modules: ["garden"], role: "staff" },
+    { change: "losing their access", modules: ["garden", "pool"], role: "pending" },
+    { change: "losing their access without having a Module", modules: [], role: "pending" },
+  ])("get their role and exact Modules back with Undo after $change", async ({ modules, role }) => {
+    const ui = guestSetup([ADA, user({ ...GÜL, moduleAccess: modules })]);
+    const roles = await openEditor(ui, "Gül Ak");
+    if (role === "staff") {
+      await ui.click(within(roles).getByRole("radio", { name: /^Staff/ }));
+      expect(screen.queryByRole("checkbox", { name: "Pool" })).toBeNull();
+      await save(ui);
+    } else {
+      await ui.click(screen.getByRole("button", { name: "Remove access" }));
+      await ui.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Remove access" }));
+    }
+    await waitFor(() => expect(actions.setRoles).toHaveBeenCalledExactlyOnceWith([{ id: "u-gul", role, studentId: null }]));
+
+    await undo(ui);
+    expect(actions.setRoles).toHaveBeenLastCalledWith([
+      { id: "u-gul", role: "guest", studentId: null, modules, restore: true },
+    ]);
+  });
+
+  test("are left out of bulk approval", async () => {
+    const ui = guestSetup();
+    await ui.click(screen.getByRole("checkbox", { name: "Select everyone awaiting approval" }));
+
+    const bulk = screen.getByText("2 selected").parentElement!;
+    expect(within(bulk).getAllByRole("button").map((b) => b.textContent)).toEqual(["Approve as staff", "Clear selection"]);
+  });
+
+  test.each(["gul ak", "gul@example"])("are found by name and email: %s", async (query) => {
+    const many = Array.from({ length: 9 }, (_, i) => user({ id: `u-${i}`, name: `Staff ${i}`, role: "staff" }));
+    const ui = guestSetup([...many, GÜL]);
+
+    await ui.type(screen.getByRole("searchbox", { name: "Search users" }), query);
+
+    expect(screen.getAllByRole("button", { name: /^Change role for/ }).map((b) => b.getAttribute("aria-label"))).toEqual([
+      "Change role for Gül Ak",
+    ]);
+  });
 });

@@ -9,18 +9,19 @@ import {
   formatUnreadBadge,
   shouldRefreshUnread,
 } from "@/lib/notifications";
+import type { InboxPath } from "@/lib/module-manifest";
 import { syncAppBadge } from "@/lib/push-client";
 import { Tip } from "@/components/ui/tooltip";
 
 type Props = {
-  href: "/inbox" | "/me/inbox";
+  href: InboxPath;
   initialCount: number;
   /** false: prerendered Suspense fallback (never reads the path or attaches listeners). */
   live?: boolean;
 };
 
 /**
- * The notification bell linking to the viewer's inbox (`/inbox` or `/me/inbox`).
+ * The notification bell linking to the viewer's inbox (`/inbox`, `/me/inbox` or `/guest/inbox`).
  * Hides the badge at 0, shows exact counts up to 99, caps at `99+`, refreshes on window focus /
  * visibilitychange (throttled to 30s), and updates immediately after inbox mutations.
  */
@@ -29,7 +30,7 @@ export function NotificationBell({ live = true, ...props }: Props) {
   return <LiveNotificationBell {...props} />;
 }
 
-function LiveNotificationBell({ href, initialCount }: { href: "/inbox" | "/me/inbox"; initialCount: number }) {
+function LiveNotificationBell({ href, initialCount }: { href: InboxPath; initialCount: number }) {
   const path = useAppPath();
   const current = path === href || path.startsWith(`${href}/`);
   // Keep client-fetched overrides keyed to `initialCount` so fresh server renders win cleanly.

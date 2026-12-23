@@ -549,6 +549,7 @@
   "roles": {
     "pending": "Onay bekliyor",
     "student": "Talebe",
+    "guest": "Misafir",
     "staff": "Personel",
     "facility_admin": "Yurt yöneticisi",
     "system_admin": "Sistem yöneticisi"
@@ -560,6 +561,7 @@
     "signedUp": "Kayıt: {date}",
     "approve": "Personel olarak onayla",
     "approveStudent": "Talebe olarak onayla…",
+    "approveGuest": "Misafir olarak onayla…",
     "usersTitle": "Kullanıcılar",
     "you": "Siz",
     "changeRole": "Rolü değiştir",
@@ -568,11 +570,14 @@
     "roleHint": {
       "staff": "Panoyu ve tüm talebeleri görür; planları ve izinleri günceller.",
       "facility_admin": "Personelin yapabildiği her şey; ayrıca talebe, konum ve grup ekleyip siler, ayarları ve rolleri değiştirir.",
-      "student": "Yalnızca bağlı talebenin haftasını görür ve üniversite planı gönderebilir."
+      "student": "Yalnızca bağlı talebenin haftasını görür ve üniversite planı gönderebilir.",
+      "guest": "Yalnızca işaretlediğiniz bölümleri kullanır; talebe ve personel adlarını hiçbir zaman görmez."
     },
     "linkedStudent": "Bağlı talebe",
     "pickStudent": "Talebe seçin…",
     "noLinkable": "Tüm aktif talebelerin zaten bağlı bir hesabı var.",
+    "guestAreas": "Misafirin kullanabileceği bölümler",
+    "noGuestAreas": "Hiçbir bölüme erişimi yok",
     "ownRole": "Kendi rolünüzü değiştiremezsiniz.",
     "revoke": "Erişimi kaldır",
     "confirmRevoke": "{name} için erişim kaldırılsın mı? Hesap yeniden onay bekleyecek; incelenmeyi bekleyen bir üniversite planı gönderdiyse geri çekilecek.",
@@ -587,6 +592,7 @@
     "linkedTo": "{name} ile bağlı",
     "approveFor": "{name} adlı kişiyi personel olarak onayla",
     "approveStudentFor": "{name} adlı kişiyi talebe olarak onayla…",
+    "approveGuestFor": "{name} adlı kişiyi misafir olarak onayla…",
     "match": "Eşleşen talebe: {name}",
     "selectAll": "Onay bekleyenlerin hepsini seç",
     "select": "{name} adlı kişiyi seç",
@@ -605,6 +611,8 @@
       "approvedStaffMany": "{count, plural, one {# kişi personel olarak onaylandı} other {# kişi personel olarak onaylandı}}",
       "approvedStudent": "{name} talebe olarak onaylandı ({student})",
       "approvedStudentMany": "{count, plural, one {# kişi talebe olarak onaylandı} other {# kişi talebe olarak onaylandı}}",
+      "approvedGuest": "{name} misafir olarak onaylandı",
+      "guestSaved": "{name} için değişiklikler kaydedildi",
       "roleChanged": "Yeni rol: {role} ({name})",
       "revoked": "{name} artık erişemiyor",
       "takerGranted": "{name} artık yoklama alabilir",
@@ -641,6 +649,9 @@
     "studentHeading": "Talebe hesabınız henüz hazır değil",
     "studentBody": "Bir yöneticinin hesabınızı talebe kaydınıza bağlaması gerekiyor. Daha sonra tekrar kontrol edin.",
     "studentFacilityBody": "{facility} kurumuna giriş yaptınız; bir yöneticinin hesabınızı talebe kaydınıza bağlaması gerekiyor. Daha sonra tekrar kontrol edin.",
+    "guestHeading": "Şu anda erişiminiz yok",
+    "guestBody": "{facility} kurumuna giriş yaptınız, ancak şu anda {app} içinde kullanabileceğiniz bir bölüm yok. Bir yurt yöneticisi size erişim verebilir.",
+    "guestStillWaiting": "Hâlâ erişiminiz yok. Erişim verildiğinde bu sayfa sizi kendiliğinden içeri alır.",
     "facilityInactiveHeading": "Bu kurum aktif değil",
     "facilityInactiveBody": "{facility} şu anda aktif değil, bu yüzden erişim duraklatıldı. Hesabınız ve verileriniz korunuyor; daha sonra tekrar kontrol edin veya bir yöneticiyle iletişime geçin.",
     "signedInAs": "{email} olarak giriş yapıldı",
@@ -666,6 +677,9 @@
     "invalidClub": "Geçersiz birim.",
     "pickStudent": "Bir talebe seçin.",
     "invalidRole": "Geçersiz rol.",
+    "pickGuestModule": "Misafirin kullanabileceği en az bir bölüm seçin.",
+    "moduleNotForGuests": "Misafirlere bu bölüm için erişim verilemez.",
+    "userNotGuest": "Yalnızca bir misafirin adı değiştirilebilir.",
     "ownAdminRole": "Kendi yurt yöneticisi rolünüzü kaldıramazsınız.",
     "lastAdmin": "Her zaman en az bir yurt yöneticisi olmalıdır.",
     "userAlreadyDeleted": "Bu kişi zaten silinmiş.",
@@ -710,12 +724,12 @@
     "ownSystemAdminRole": "Kendi sistem yöneticisi rolünüzü kaldıramazsınız.",
     "page": {
       "notFoundTitle": "Sayfa bulunamadı",
-      "notFoundBody": "Bu sayfa yok ya da kaldırılmış. Adresi kontrol edin veya ana sayfadan yeniden başlayın.",
+      "notFoundBody": "Bu sayfa yok ya da kaldırılmış. Adresi kontrol edin veya başlangıç sayfasına dönün.",
       "errorTitle": "Bu sayfa yüklenemedi",
       "errorBody": "Yüklenirken bir şeyler ters gitti. Birazdan tekrar deneyin.",
       "reference": "Sorun devam ederse bir yöneticiye şu kodu iletin: {digest}",
       "retry": "Tekrar dene",
-      "home": "Ana sayfaya git"
+      "home": "Başlangıç sayfasına git"
     }
   },
   "legal": {
@@ -727,11 +741,11 @@
     "back": "Geri",
     "privacy": {
       "title": "Gizlilik politikası",
-      "intro": "{app}, bir yurdun personeline her talebenin programa göre nerede olması gerektiğini gösteren kurum içi bir araçtır. Bu politika, uygulamanın hangi verileri neden işlediğini açıklar.",
+      "intro": "{app}, bir yurdun günlük işlerini yürütmek ve personeline her talebenin programa göre nerede olması gerektiğini göstermek için kullandığı kurum içi bir araçtır. Talebelerin kendi hesapları olabilir. Kurumun misafirleri de olabilir: bunlar, personel veya talebe olmayan ve uygulamanın yalnızca bir yöneticinin kendilerine açtığı bölümlerini kullanan kişilerdir. Bu politika, uygulamanın hangi verileri neden işlediğini açıklar.",
       "sections": {
         "collect": {
           "heading": "Hangi verileri topluyoruz",
-          "body": "Google ile giriş yaptığınızda adınızı ve e-posta adresinizi alırız. Bunları hesabınızla ve bir yöneticinin size verdiği rolle birlikte saklarız.\n\nPersonel, talebelerle ilgili veriler girer: adlar, üniversite ders programları, grup üyelikleri ve randevu ya da eve gidiş gibi tarihli izinler."
+          "body": "Google ile giriş yaptığınızda adınızı ve e-posta adresinizi alırız. Bunları hesabınızla ve bir yöneticinin size verdiği rolle birlikte saklarız.\n\nPersonel, talebelerle ilgili veriler girer: adlar, üniversite ders programları, grup üyelikleri, randevu ya da eve gidiş gibi tarihli izinler, yoklama işaretleri, temizlikler ve notlar. Hesabı olan bir talebe kendi üniversite ders programını gönderebilir.\n\nMisafirler hakkında şunları saklarız: bir yöneticinin düzeltebileceği ad, e-posta adresi, rol, uygulamada kullanabilecekleri bölümler ve bu bölümlerdeki kayıtları."
         },
         "use": {
           "heading": "Verileri nasıl kullanıyoruz",
@@ -739,7 +753,7 @@
         },
         "sharing": {
           "heading": "Verileri kim görebilir",
-          "body": "Talebe verilerini yalnızca kurumun onaylı personeli görebilir. Adınız ve e-posta adresiniz diğer personele görünür. Uygulamayı barındıran ve çalıştıran aşağıdaki hizmet sağlayıcılar dışında verileri üçüncü taraflarla paylaşmayız."
+          "body": "Kurumun onaylı personeli, kurumun talebe verilerini görebilir. Hesabı olan bir talebe kendi planlarını, yoklama durumunu ve temizliklerini, ayrıca güncel temizlik planındaki talebelerin adlarını görür. Bir yöneticinin yoklama almasına izin verdiği talebe, kurumdaki talebelerin adlarını ve gruplarını, ayrıca açabildiği yoklamalardaki işaretleri ve notları da görür.\n\nAdınız, e-posta adresiniz ve rolünüz kurumun personeline ve {app} uygulamasını işleten sistem yöneticilerine görünür. Talebeler, kendilerine duyuru yayımlayan personelin adını görür. Yoklama alan talebeler, bir yoklamayı kimin başlattığını ve üzerinde kimin çalıştığını da görür.\n\nMisafirler; talebelerin, personelin veya diğer misafirlerin adlarını ve diğer kişisel verilerini göremez. Bir misafirin uygulamanın bir bölümündeki kayıtları kurumun personeline görünür. Bir misafirin hangi bölümleri kullanabildiğini yalnızca kurumun yöneticileri ve misafirin kendisi görür.\n\nUygulamayı barındıran ve çalıştıran aşağıdaki hizmet sağlayıcılar dışında verileri üçüncü taraflarla paylaşmayız."
         },
         "storage": {
           "heading": "Veriler nerede saklanıyor",
@@ -751,7 +765,7 @@
         },
         "retention": {
           "heading": "Verileri ne kadar süre saklıyoruz",
-          "body": "Verileri, kurumun programlarını yürütmek için gerekli olduğu sürece saklarız. Bir yönetici talebe kayıtlarını ve kullanıcı hesaplarını istediği zaman silebilir."
+          "body": "Verileri, kurumun programlarını yürütmek için gerekli olduğu sürece saklarız. Bir yönetici istediği zaman talebe kayıtlarını silebilir ve bir kişinin erişimini kaldırabilir. Ardından bir sistem yöneticisi kullanıcı hesabını silebilir."
         },
         "rights": {
           "heading": "Haklarınız",
@@ -769,11 +783,11 @@
       "sections": {
         "access": {
           "heading": "Kimler kullanabilir",
-          "body": "{app} kurum personeli içindir. Google ile giriş yapmak bir hesap oluşturur; erişim ise ancak bir yönetici onayladıktan sonra verilir. Yöneticiler erişimi istedikleri zaman değiştirebilir veya kaldırabilir."
+          "body": "{app} kurumun personeli, talebeleri ve kurumun erişim verdiği misafirler içindir. Google ile giriş yapmak bir hesap oluşturur; erişim ise ancak bir yönetici onayladıktan sonra verilir. Talebeler yalnızca kendilerine yönelik sayfaları görür, misafirler yalnızca bir yöneticinin kendilerine açtığı bölümleri kullanır. Yöneticiler erişimi istedikleri zaman değiştirebilir veya kaldırabilir."
         },
         "use": {
           "heading": "Kabul edilebilir kullanım",
-          "body": "Uygulamayı yalnızca kurumdaki işiniz için kullanın. Talebe verilerini gizli tutun, hesabınızı paylaşmayın ve size erişim verilmemiş verilere veya işlevlere ulaşmaya çalışmayın."
+          "body": "Personelseniz uygulamayı yalnızca kurumdaki işiniz için kullanın. Talebe veya misafirseniz yalnızca kurumun size erişim verdiği amaç için kullanın. Talebe verilerini ve başkalarının kişisel verilerini gizli tutun, hesabınızı paylaşmayın ve size erişim verilmemiş verilere veya işlevlere ulaşmaya çalışmayın."
         },
         "data": {
           "heading": "Doğruluk",
@@ -1327,6 +1341,7 @@
     "bodyLabel": "Mesaj",
     "bodyPlaceholder": "Duyurunuzu yazın…",
     "audienceLabel": "Hedef kitle",
+    "everyoneHint": "Tüm personele ve talebelere gider. Misafirler dahil değildir.",
     "groupLabel": "Grup veya birim",
     "pickGroup": "Bir grup veya birim seçin…",
     "noGroups": "Henüz grup veya birim yok.",

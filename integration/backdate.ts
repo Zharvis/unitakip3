@@ -1,12 +1,10 @@
-import { spawnSync } from "node:child_process";
-import path from "node:path";
-import { loadTestEnv } from "../scripts/test-env.mjs";
+import { psql } from "./psql";
 
 function updateRollCallTimestamps(column: "started_at" | "saved_at", timestamps: Record<number, string>) {
   const values = Object.entries(timestamps)
     .map(([id, at]) => `(${Number(id)}, '${new Date(at).toISOString()}'::timestamptz)`)
     .join(", ");
-  psql(`update public.roll_calls rc set ${column} = v.at from (values ${values}) v(id, at) where rc.id = v.id;`);
+  psqlWithoutTriggers(`update public.roll_calls rc set ${column} = v.at from (values ${values}) v(id, at) where rc.id = v.id;`);
 }
 
 /**
@@ -34,7 +32,7 @@ export function seedSavedRollCalls({
   studentId: number;
   markId: number;
 }) {
-  psql(`with title as (
+  psqlWithoutTriggers(`with title as (
       select facility_id from public.roll_call_titles where id = ${Number(titleId)}
     ), rc as (
       insert into public.roll_calls (facility_id, title_id, public_id, status, started_at, saved_at)
@@ -47,19 +45,6 @@ export function seedSavedRollCalls({
 }
 
 /** Runs `sql` with triggers off (`session_replication_role = replica`). */
-function psql(sql: string) {
-  loadTestEnv(path.resolve(import.meta.dirname, ".."), ["TEST_DATABASE_URL"]);
-  const url = new URL(process.env.TEST_DATABASE_URL!);
-  const run = spawnSync("psql", ["-X", "-q", "-v", "ON_ERROR_STOP=1", "-c", `set session_replication_role = replica; ${sql}`], {
-    encoding: "utf8",
-    env: {
-      ...process.env,
-      PGHOST: url.hostname,
-      PGPORT: url.port || "5432",
-      PGUSER: decodeURIComponent(url.username),
-      PGPASSWORD: decodeURIComponent(url.password),
-      PGDATABASE: url.pathname.slice(1) || "postgres",
-    },
-  });
-  if (run.status !== 0) throw new Error(`Seeding Roll calls failed: ${run.stderr || run.error}`);
+function psqlWithoutTriggers(sql: string) {
+  psql(`set session_replication_role = replica; ${sql}`);
 }

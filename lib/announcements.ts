@@ -28,8 +28,8 @@ export const announcementSettleKey = (id: number) => `announcement:${id}`;
 /** URL fragment targeting a pinned Announcement card in the inbox. */
 export const announcementHash = (id: number) => `#announcement-${id}`;
 
-/** Shell-aware deep link targeting a pinned Announcement in `/inbox` or `/me/inbox`. */
-export const announcementInboxLink = (shell: Shell, id: number) =>
+/** Shell-aware deep link targeting a pinned Announcement in `/inbox` or `/me/inbox`; Guests read no Announcements. */
+export const announcementInboxLink = (shell: Exclude<Shell, "guest">, id: number) =>
   `${shell === "staff" ? "/inbox" : "/me/inbox"}${announcementHash(id)}`;
 
 /** Parses `#announcement-<id>` (from a URL hash or full link path) into a positive Announcement ID. */

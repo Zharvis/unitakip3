@@ -2,6 +2,8 @@
 // a page belongs to, what the guide lists there, and which Modules have a Settings section.
 // Inbox copy and the Modules' badges and summaries are covered end to end in their .int.test.ts
 // files; the Notification catalog's mechanics in lib/notifications.test.ts.
+import { Square } from "lucide-react";
+import { createElement } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { localeSettings } from "@/lib/i18n/config";
 import { createI18n } from "@/lib/i18n/core";
@@ -21,7 +23,7 @@ import {
   settingsSections,
   studentPanels,
 } from "@/modules/registry";
-import { shellNav, type Shell } from "@/lib/module-manifest";
+import { shellNav, type ModuleManifest, type Shell } from "@/lib/module-manifest";
 import { roster } from "@/lib/roster";
 
 const nav = (
@@ -46,14 +48,14 @@ const ROSTER_PAGES = [
 describe("landingPath", () => {
   it("opens /system for system_admin, Home for active staff/Student accounts, and /waiting otherwise", () => {
     const users = {
-      systemAdmin: { role: "system_admin", studentId: null, facilityActive: false },
-      staff: { role: "staff", studentId: null, facilityActive: true },
-      facilityAdmin: { role: "facility_admin", studentId: null, facilityActive: true },
-      linkedStudent: { role: "student", studentId: 7, facilityActive: true },
-      unlinkedStudent: { role: "student", studentId: null, facilityActive: true },
-      pending: { role: "pending", studentId: null, facilityActive: true },
-      inactiveStaff: { role: "staff", studentId: null, facilityActive: false },
-      inactiveStudent: { role: "student", studentId: 7, facilityActive: false },
+      systemAdmin: { role: "system_admin", studentId: null, facilityActive: false, moduleAccess: [] },
+      staff: { role: "staff", studentId: null, facilityActive: true, moduleAccess: [] },
+      facilityAdmin: { role: "facility_admin", studentId: null, facilityActive: true, moduleAccess: [] },
+      linkedStudent: { role: "student", studentId: 7, facilityActive: true, moduleAccess: [] },
+      unlinkedStudent: { role: "student", studentId: null, facilityActive: true, moduleAccess: [] },
+      pending: { role: "pending", studentId: null, facilityActive: true, moduleAccess: [] },
+      inactiveStaff: { role: "staff", studentId: null, facilityActive: false, moduleAccess: [] },
+      inactiveStudent: { role: "student", studentId: 7, facilityActive: false, moduleAccess: [] },
     } as const;
     expect(Object.fromEntries(Object.entries(users).map(([name, user]) => [name, landingPath(user)]))).toEqual({
       systemAdmin: "/system",
@@ -65,6 +67,27 @@ describe("landingPath", () => {
       inactiveStaff: "/waiting",
       inactiveStudent: "/waiting",
     });
+  });
+
+  it("opens a Guest on their first Module in registry order, else in the waiting room", () => {
+    const icon = createElement(Square);
+    const made = (id: string, guest: boolean): ModuleManifest => ({
+      id,
+      name: "nav.schedules",
+      icon,
+      prefixes: [`/guest/${id}`],
+      sections: { staff: [], student: [], guest: guest ? [{ href: `/guest/${id}`, label: "nav.board", icon }] : [] },
+    });
+    const modules = [made("rooms", true), made("laundry", true), made("duties", false)];
+    const landing = (moduleAccess: string[], facilityActive = true) =>
+      landingPath({ role: "guest", studentId: null, facilityActive, moduleAccess }, modules);
+
+    expect(landing(["laundry", "rooms"])).toBe("/guest/rooms");
+    expect(landing(["laundry"])).toBe("/guest/laundry");
+    expect(landing([])).toBe("/waiting");
+    expect(landing(["laundry"], false)).toBe("/waiting");
+    // Access to a Module that has no Guest pages (yet) opens nothing.
+    expect(landing(["duties", "unknown"])).toBe("/waiting");
   });
 });
 
