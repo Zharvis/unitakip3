@@ -153,6 +153,24 @@ To open one to Guests:
    `has_module_access('<id>')` in the Module's policies and commands. `current_facility_id()` alone
    is never enough: a Guest has one too.
 4. Never show a Guest another person's name or other personal data, enforced in the database.
+5. Send them Notifications as below, if the Module has any for them.
+
+**Notifications to Guests.** They go through the Module's sender like any other (see "Notifications"
+under "Manifest and registry"), with three things to get right:
+
+- Declare the kind with `shell: "guest"`, or a list including it. That lists it in the Settings of
+  Guests with access to the Module, where they turn its push on or off.
+- Address one Guest: `audience: { type: "user", userId }`. The shared audiences (`everyone`,
+  `all_staff`, `all_students`, a Group or Club) never include Guests; to reach several, send one each.
+- Link to a Guest page (`/guest/<id>/...`). To one User who may be Staff, a Student account or a
+  Guest, pick the link by their role.
+
+The database does the rest (`guest_reads_notification()` and the policies on `notifications`): a Guest
+gets a Notification only while they have access to the Module that sent it, asked again when a
+scheduled one is due. A Notification to a Guest without access, or whose link isn't a Guest page,
+reaches nobody and raises no error: `send` returns `[]`. When access ends, the Module's Notifications
+leave the Guest's inbox and unread count at once, and giving it back shows them again, so a Module
+has nothing to clean up. No text in a Notification to a Guest may name another person.
 
 In the Guest shell a Module with one section is a plain link; with more it is an area with its pages
 under it, named after its first section. On a phone every Module has one tab, to its first section,
@@ -192,9 +210,9 @@ so the others are reached through summary cards, as for staff.
   (the sidebar tree and its bottom items), `tabBar` (the phone's five fixed tabs, which the Core
   fixes by area: staff get Home, the Schedules, Attendance and Roster areas; a Student account
   gets Home, My week, My duties, My attendance, so a Module's section there is a tab only if it
-  is one of those pages; a Guest gets one per Module, then the account menu) and `areaTabs` (a Student account's My week, which holds its `nested`
+  is one of those pages; a Guest gets one per Module, then the inbox and the account menu) and `areaTabs` (a Student account's My week, which holds its `nested`
   Uni plan; staff and Guests have none: their pages without a tab are reached through summary cards). A tab is dotted when its
-  area has a non-zero guide count, Home when anything is unread.
+  area has a non-zero guide count, Home (for a Guest, the inbox) when anything is unread.
 - **Reaching a page without a tab (ADR 0016).** A page of a Module's area that has no tab is linked
   from the pages that do, through **summary cards** (`components/summary-card.tsx`: `SummaryCard`, and
   `SummaryRows`/`SummaryRow` for a list of links): a Server Component of the Module that owns the page,
