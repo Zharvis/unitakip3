@@ -89,6 +89,10 @@ jobs:
     name: SQL tests & database types
     runs-on: ubuntu-latest
     steps:
+      # Before anything opens a connection: Linux may otherwise give one of the stack's ports to an
+      # outgoing connection, and `supabase start` then fails with "address already in use".
+      - name: Reserve the local Supabase ports
+        run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
@@ -129,6 +133,10 @@ jobs:
       matrix:
         shard: [1, 2]
     steps:
+      # Before anything opens a connection: Linux may otherwise give one of the stack's ports to an
+      # outgoing connection, and `supabase start` then fails with "address already in use".
+      - name: Reserve the local Supabase ports
+        run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
@@ -161,6 +169,10 @@ jobs:
     name: E2E
     runs-on: ubuntu-latest
     steps:
+      # Before anything opens a connection: Linux may otherwise give one of the stack's ports to an
+      # outgoing connection, and `supabase start` then fails with "address already in use".
+      - name: Reserve the local Supabase ports
+        run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
