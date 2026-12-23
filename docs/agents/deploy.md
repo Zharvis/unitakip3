@@ -16,3 +16,6 @@ for an agent:
 - **Migrations are one-way.** A migration that drops, deletes or rewrites production data cannot be
   rolled back by reverting the commit. Before merging a PR that adds one, tell the user which data it
   changes (the PR's Merge Danger section). `workflow_dispatch` redeploys `main` without a new commit.
+- **CI tests production's versions.** The test jobs run the Postgres, PostgREST and Auth versions in
+  `supabase/production-versions/`. The deploy job warns when production runs others; update those
+  files in a PR, so the tests run on the new versions.

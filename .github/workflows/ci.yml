@@ -100,6 +100,9 @@ jobs:
       - uses: supabase/setup-cli@v3
         with:
           version: 3.2.0
+      # The CLI reads image versions from supabase/.temp, as after `supabase link`.
+      - name: Use production's service versions
+        run: mkdir -p supabase/.temp && cp supabase/production-versions/* supabase/.temp/
       - name: Start the local Supabase stack
         run: supabase start -x studio,imgproxy,storage-api,realtime,edge-runtime,logflare,vector,supavisor,postgres-meta
       - name: Write .env.test.local
@@ -137,6 +140,9 @@ jobs:
       - uses: supabase/setup-cli@v3
         with:
           version: 3.2.0
+      # The CLI reads image versions from supabase/.temp, as after `supabase link`.
+      - name: Use production's service versions
+        run: mkdir -p supabase/.temp && cp supabase/production-versions/* supabase/.temp/
       - name: Start the local Supabase stack
         run: supabase start -x studio,imgproxy,storage-api,realtime,edge-runtime,logflare,vector,supavisor,postgres-meta
       - name: Write .env.test.local
@@ -168,6 +174,9 @@ jobs:
       - uses: supabase/setup-cli@v3
         with:
           version: 3.2.0
+      # The CLI reads image versions from supabase/.temp, as after `supabase link`.
+      - name: Use production's service versions
+        run: mkdir -p supabase/.temp && cp supabase/production-versions/* supabase/.temp/
       - name: Start the local Supabase stack
         run: supabase start -x studio,imgproxy,storage-api,realtime,edge-runtime,logflare,vector,supavisor,postgres-meta
       - name: Write .env.test.local
@@ -217,6 +226,18 @@ jobs:
           SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
           SUPABASE_PROJECT_ID: ${{ secrets.SUPABASE_PROJECT_ID }}
         run: supabase link --project-ref "$SUPABASE_PROJECT_ID"
+      # Linking saved production's current versions to supabase/.temp. Supabase upgrades them on its own
+      # schedule, so a difference only warns: it must not block a release.
+      - name: Compare production's service versions with the tested ones
+        run: |
+          for file in supabase/production-versions/*; do
+            name="$(basename "$file")"
+            tested="$(cat "$file")"
+            live="$(cat "supabase/.temp/$name" 2>/dev/null || echo unknown)"
+            if [ "$tested" != "$live" ]; then
+              echo "::warning file=$file::Production runs $name $live, but CI tested $tested. Update $file."
+            fi
+          done
       # Informational: lists the migrations the next step applies in the job summary.
       # Only migration names (or the error) go to the summary; the CLI's own log stays in the log.
       - name: Show pending migrations (dry run)
