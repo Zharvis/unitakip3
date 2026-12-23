@@ -99,6 +99,9 @@ lower case (`schedules`, `attendance`, …).
 - Tests run against the seeded database (`supabase/seed.sql`; CI loads it too), which has two
   Facilities: owner-level reads scope to `pg_temp.default_facility_id()`.
 - `supabase/tests/helpers.sql` is loaded before every file, Core or Module.
+- A function clients can execute is declared, with who may use it, in the catalogue: the Core's in
+  `supabase/tests/client_functions.sql` (its header says how), a Module's in
+  `supabase/tests/<id>/client_functions.sql`. Any other function revokes execute from `authenticated`.
 - `pnpm test:db` loads `.env.test.local` from the checkout root and falls back to the main
   checkout's `.env.test.local` in a linked git worktree.
 
