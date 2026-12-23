@@ -181,6 +181,8 @@ export type ShellNavInput = {
   isAdmin?: boolean;
   /** The grants the User holds, which add sections to the shell (see GuideSection.grant). */
   grants?: readonly Grant[];
+  /** The ids of the Modules a Guest has Module access to: the only ones in their shell. */
+  moduleAccess?: readonly string[];
   counts?: Record<string, GuideCounts>;
   unread?: number;
   pendingUsers?: number;
@@ -189,7 +191,7 @@ export type ShellNavInput = {
 export type ShellNavState = {
   /** The fixed Navigation of a computer's sidebar. */
   navigation: FixedNavigation;
-  /** The phone's floating tab bar: five items, the same on every page for a kind of User. */
+  /** The phone's floating tab bar, the same on every page: five items, or for a Guest one per Module and the account menu. */
   tabBar: TabBarItem[];
   /** The page's own tab row (a Student account's My week, which holds the Uni plan), or null where a page shows none. Staff have none (ADR 0016). */
   areaTabs: AreaTabs | null;
@@ -217,6 +219,15 @@ export function supportsGuests(module: Pick<ModuleManifest, "sections">): boolea
   return sectionsFor(module, "guest").length > 0;
 }
 
+/**
+ * The page a Guest with `moduleAccess` opens the app on: the first page of the first Module, in
+ * registry order, they have access to; null when there is none.
+ */
+export function guestLanding(modules: readonly ModuleManifest[], moduleAccess: readonly string[]): string | null {
+  const first = modules.find((m) => moduleAccess.includes(m.id) && supportsGuests(m));
+  return first ? sectionsFor(first, "guest")[0].href : null;
+}
+
 /** Whether `path` is the page at `href` or below it. */
 export function isCurrent(path: string | undefined, { href }: { href: string }) {
   return path !== undefined && under(path, href);
@@ -240,15 +251,16 @@ export function currentSection(path: string | undefined, rows: readonly { href: 
  * tab bar and the current area's tab row. Only the `current` flags depend on the path.
  */
 export function shellNav<M extends ModuleManifest>(
-  modules: readonly M[],
-  { shell, path, roster, isAdmin = false, grants = [], counts = {}, unread = 0, pendingUsers = 0 }: ShellNavInput,
+  allModules: readonly M[],
+  { shell, path, roster, isAdmin = false, grants = [], moduleAccess = [], counts = {}, unread = 0, pendingUsers = 0 }: ShellNavInput,
 ): ShellNavState {
+  const modules = shell === "guest" ? allModules.filter((m) => moduleAccess.includes(m.id)) : allModules;
   const sectionsOf = (m: M) => sectionsFor(m, shell, grants);
   const rosterSections = roster ? sectionsFor(roster, shell, grants) : [];
 
-  const homeHref = shell === "staff" ? "/home" : "/me";
-  const home = { href: homeHref, current: path === homeHref };
-  const inboxHref = shell === "staff" ? "/inbox" : "/me/inbox";
+  const homeHref = HOME_HREF[shell];
+  const home = homeHref === null ? null : { href: homeHref, current: path === homeHref };
+  const inboxHref = INBOX_HREF[shell];
   const inboxItem: ShellNavItem = {
     key: "inbox",
     href: inboxHref,
@@ -278,6 +290,10 @@ export function shellNav<M extends ModuleManifest>(
   };
 }
 
+/** Each shell's Home; Guests have none (ADR 0021). */
+const HOME_HREF: Record<Shell, string | null> = { staff: "/home", student: "/me", guest: null };
+const INBOX_HREF: Record<Shell, string> = { staff: "/inbox", student: "/me/inbox", guest: "/guest/inbox" };
+
 /**
  * The areas the staff tab bar has a tab for, after Home; each tab goes to the area's first page.
  * The Roster's tab is Students, named for that page rather than the area (ADR 0019).
@@ -299,12 +315,10 @@ const accountTab: TabBarItem = { key: "account", href: null, label: "nav.account
 
 /**
  * The phone's five fixed tabs (ADR 0016, ADR 0019): Home, then three areas, then the account menu;
- * staff reach Duties from Home. A tab is dotted when its area has a non-zero badge, Home when
+ * staff reach Duties from Home. A Guest's bar has a tab per Module, then the account menu. A tab is dotted when its area has a non-zero badge, Home when
  * anything is unread.
  */
 function tabBarOf(shell: Shell, areas: readonly NavArea[], unread: boolean): TabBarItem[] {
-  const home = areas[0];
-  const homeTab: TabBarItem = { key: "home", href: home.href, label: "nav.home", coreIcon: "home", current: home.current, dot: unread };
   const tab = (
     key: string,
     area: NavArea | undefined,
@@ -323,6 +337,12 @@ function tabBarOf(shell: Shell, areas: readonly NavArea[], unread: boolean): Tab
           } as TabBarItem,
         ]
       : [];
+  if (shell === "guest") {
+    // The tab shows its main page's icon, like staff's.
+    return [...areas.flatMap((area) => tab(area.id, area, area.pages[0])), accountTab];
+  }
+  const home = areas[0];
+  const homeTab: TabBarItem = { key: "home", href: home.href, label: "nav.home", coreIcon: "home", current: home.current, dot: unread };
   const rest =
     shell === "staff"
       ? STAFF_TAB_AREAS.flatMap(({ key, area, named }) => {
@@ -336,7 +356,7 @@ function tabBarOf(shell: Shell, areas: readonly NavArea[], unread: boolean): Tab
 
 /**
  * The tab row of the page at `path`: only a Student account's My week has one, holding the Uni plan
- * (a nested section). Staff reach an area's other pages through summary cards on its pages (ADR 0016).
+ * (a nested section). Staff and Guests reach an area's other pages through summary cards on its pages (ADR 0016).
  */
 function areaTabsOf(
   shell: Shell,
@@ -344,7 +364,7 @@ function areaTabsOf(
   areas: readonly NavArea[],
   sections: readonly GuideSection[],
 ): AreaTabs | null {
-  if (shell === "staff") return null;
+  if (shell !== "student") return null;
   const exact = (items: readonly ShellNavItem[]): ShellNavItem[] | null =>
     items.length > 1 && items.some((i) => i.href === path) ? items.map((i) => ({ ...i, current: i.href === path })) : null;
   // The nested sections of a page (the Uni plan in My week), as tabs beside it.
@@ -369,7 +389,8 @@ const pageBadge = (counts: GuideCounts | undefined, href: string): ShellNavBadge
 /**
  * The fixed Navigation (ADR 0016) for `shell`: staff get Home, then each Module's area (labelled
  * after its main page) with its sections as pages, then the Roster; a Student account gets Home
- * and one flat entry per page (the Uni plan sits inside My week). Nothing in the tree depends on
+ * and one flat entry per page (the Uni plan sits inside My week); a Guest gets their Modules' areas
+ * without a Home, a Module with a single page as a flat entry. Nothing in the tree depends on
  * `path` except which entries are current.
  */
 function fixedNavigation<M extends ModuleManifest>({
@@ -392,21 +413,25 @@ function fixedNavigation<M extends ModuleManifest>({
   roster?: RosterArea;
   rosterSections: readonly GuideSection[];
   counts: Record<string, GuideCounts>;
-  home: { href: string; current: boolean };
+  home: { href: string; current: boolean } | null;
   inboxItem: ShellNavItem;
   isAdmin: boolean;
   pendingUsers: number;
 }): FixedNavigation {
-  const homeArea: NavArea = {
-    id: "home",
-    key: "home",
-    href: home.href,
-    label: "nav.home",
-    coreIcon: "home",
-    current: home.current,
-    count: null,
-    pages: [],
-  };
+  const homeArea: NavArea[] = home
+    ? [
+        {
+          id: "home",
+          key: "home",
+          href: home.href,
+          label: "nav.home",
+          coreIcon: "home",
+          current: home.current,
+          count: null,
+          pages: [],
+        },
+      ]
+    : [];
   const staff = shell === "staff";
 
   const pagesOf = (id: string, sections: readonly GuideSection[], own?: GuideCounts): ShellNavItem[] => {
@@ -427,7 +452,26 @@ function fixedNavigation<M extends ModuleManifest>({
   };
 
   let areas: NavArea[];
-  if (staff) {
+  if (shell === "guest") {
+    areas = modules.flatMap((m): NavArea[] => {
+      const sections = sectionsOf(m);
+      if (sections.length === 0) return [];
+      const pages = pagesOf(m.id, sections, counts[m.id]);
+      const single = pages.length === 1;
+      return [
+        {
+          id: m.id,
+          key: m.id,
+          href: sections[0].href,
+          label: sections[0].label,
+          icon: single ? sections[0].icon : m.icon,
+          current: findModule([m], path) !== null,
+          count: total(pages),
+          pages: single ? [] : pages,
+        },
+      ];
+    });
+  } else if (staff) {
     const moduleAreas = modules.flatMap((m): NavArea[] => {
       const sections = sectionsOf(m);
       if (sections.length === 0) return [];
@@ -461,7 +505,7 @@ function fixedNavigation<M extends ModuleManifest>({
             },
           ]
         : [];
-    areas = [homeArea, ...moduleAreas, ...rosterArea];
+    areas = [...homeArea, ...moduleAreas, ...rosterArea];
   } else {
     // Flat: every section a Student account may open, in the drawer's order (ADR 0012).
     const sections = modules.flatMap((m) => sectionsOf(m).map((section) => ({ id: m.id, section })));
@@ -491,7 +535,7 @@ function fixedNavigation<M extends ModuleManifest>({
         pages: [],
       };
     });
-    areas = [homeArea, ...flat];
+    areas = [...homeArea, ...flat];
   }
 
   const bell: ShellNavItem = { ...inboxItem, key: "bell" };
