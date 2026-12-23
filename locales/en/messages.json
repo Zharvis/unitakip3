@@ -724,12 +724,12 @@
     "ownSystemAdminRole": "You can’t remove your own system admin role.",
     "page": {
       "notFoundTitle": "Page not found",
-      "notFoundBody": "This page doesn't exist, or it has been removed. Check the address, or start again from Home.",
+      "notFoundBody": "This page doesn't exist, or it has been removed. Check the address, or go back to the start page.",
       "errorTitle": "This page couldn't be loaded",
       "errorBody": "Something went wrong while loading it. Try again in a moment.",
       "reference": "If it keeps happening, give an admin this reference: {digest}",
       "retry": "Try again",
-      "home": "Go to Home"
+      "home": "Go to the start page"
     }
   },
   "legal": {
@@ -1341,6 +1341,7 @@
     "bodyLabel": "Message",
     "bodyPlaceholder": "Write your announcement…",
     "audienceLabel": "Audience",
+    "everyoneHint": "Goes to all staff and students. Guests aren't included.",
     "groupLabel": "Group or club",
     "pickGroup": "Choose a group or club…",
     "noGroups": "No groups or clubs exist yet.",

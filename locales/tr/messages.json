@@ -724,12 +724,12 @@
     "ownSystemAdminRole": "Kendi sistem yöneticisi rolünüzü kaldıramazsınız.",
     "page": {
       "notFoundTitle": "Sayfa bulunamadı",
-      "notFoundBody": "Bu sayfa yok ya da kaldırılmış. Adresi kontrol edin veya ana sayfadan yeniden başlayın.",
+      "notFoundBody": "Bu sayfa yok ya da kaldırılmış. Adresi kontrol edin veya başlangıç sayfasına dönün.",
       "errorTitle": "Bu sayfa yüklenemedi",
       "errorBody": "Yüklenirken bir şeyler ters gitti. Birazdan tekrar deneyin.",
       "reference": "Sorun devam ederse bir yöneticiye şu kodu iletin: {digest}",
       "retry": "Tekrar dene",
-      "home": "Ana sayfaya git"
+      "home": "Başlangıç sayfasına git"
     }
   },
   "legal": {
@@ -1341,6 +1341,7 @@
     "bodyLabel": "Mesaj",
     "bodyPlaceholder": "Duyurunuzu yazın…",
     "audienceLabel": "Hedef kitle",
+    "everyoneHint": "Tüm personele ve talebelere gider. Misafirler dahil değildir.",
     "groupLabel": "Grup veya birim",
     "pickGroup": "Bir grup veya birim seçin…",
     "noGroups": "Henüz grup veya birim yok.",

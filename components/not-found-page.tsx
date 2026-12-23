@@ -9,8 +9,9 @@ import { getI18n } from "@/lib/i18n/server";
  * URL). It sets no <title>: the page's metadata already renders one (React would keep both), so a
  * page that may not find its record titles itself "Page not found" then (see the Student page), as
  * the unknown-URL page and the root not-found do. Its link goes to "/", which the proxy sends a
- * signed-in user on to their own Home (staff Home, a Student account's, or the waiting room) and
- * shows signed-out visitors the landing page.
+ * signed-in user on to the page they start on (staff Home, a Student account's, a Guest's first
+ * Module, or the waiting room) and shows signed-out visitors the landing page. So its label says
+ * "start page", not Home: Guests have none.
  */
 export async function NotFoundPage({ standalone = false }: { standalone?: boolean }) {
   const { t } = await getI18n();

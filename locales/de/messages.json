@@ -724,7 +724,7 @@
     "ownSystemAdminRole": "Du kannst dir deine eigene System-Admin-Rolle nicht entziehen.",
     "page": {
       "notFoundTitle": "Seite nicht gefunden",
-      "notFoundBody": "Diese Seite gibt es nicht oder sie wurde entfernt. Prüf die Adresse oder fang auf der Startseite neu an.",
+      "notFoundBody": "Diese Seite gibt es nicht oder sie wurde entfernt. Prüf die Adresse oder geh zurück zur Startseite.",
       "errorTitle": "Diese Seite konnte nicht geladen werden",
       "errorBody": "Beim Laden ist etwas schiefgelaufen. Versuch es gleich noch einmal.",
       "reference": "Wenn es weiter passiert, gib einem Admin diese Kennung: {digest}",
@@ -1341,6 +1341,7 @@
     "bodyLabel": "Nachricht",
     "bodyPlaceholder": "Schreibe deine Ankündigung…",
     "audienceLabel": "Zielgruppe",
+    "everyoneHint": "Geht an alle Mitarbeiter und Studenten. Gäste gehören nicht dazu.",
     "groupLabel": "Gruppe oder Club",
     "pickGroup": "Gruppe oder Club wählen…",
     "noGroups": "Es gibt noch keine Gruppen oder Clubs.",
