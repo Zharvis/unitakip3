@@ -364,6 +364,12 @@ export function UsersConsole({
     />
   );
 
+  // A third approve button would squeeze the name out beside it, so it needs a wider screen.
+  const waitingRow =
+    guestModules.length > 0
+      ? { row: "lg:grid-cols-[auto_minmax(0,1fr)_auto]", actions: "lg:col-start-3 lg:justify-end" }
+      : { row: "sm:grid-cols-[auto_minmax(0,1fr)_auto]", actions: "sm:col-start-3 sm:justify-end" };
+
   /** The button that opens a waiting account's editor on a role that needs more than a tap. */
   const approveAsButton = (u: AdminUser, role: "student" | "guest") => {
     const expanded = open === u.id && approveAs === role;
@@ -434,7 +440,7 @@ export function UsersConsole({
             {waiting.map((u) => (
               <li
                 key={u.id}
-                className={`-mx-4 grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-2 px-4 py-2.5 sm:grid-cols-[auto_minmax(0,1fr)_auto] ${picked.has(u.id) ? "bg-surface-hover" : ""}`}
+                className={`-mx-4 grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-2 px-4 py-2.5 ${waitingRow.row} ${picked.has(u.id) ? "bg-surface-hover" : ""}`}
               >
                 <Pick
                   label={t("admin.select", { name: u.name })}
@@ -448,7 +454,7 @@ export function UsersConsole({
                     {u.match && <Badge tone="blue">{t("admin.match", { name: u.match.name })}</Badge>}
                   </span>
                 </span>
-                <span className="col-start-2 flex flex-wrap items-center gap-2 sm:col-start-3 sm:justify-end">
+                <span className={`col-start-2 flex flex-wrap items-center gap-2 ${waitingRow.actions}`}>
                   <Button
                     variant="secondary"
                     id={approveId(u.id)}
