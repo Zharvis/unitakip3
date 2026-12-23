@@ -15,6 +15,7 @@ import { setFacilityUserRoleAction } from "./actions";
 const ROLE_TONE: Record<Role, BadgeTone> = {
   pending: "warn",
   student: "neutral",
+  guest: "neutral",
   staff: "neutral",
   facility_admin: "pine",
   system_admin: "pine",

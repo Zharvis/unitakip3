@@ -549,6 +549,7 @@
   "roles": {
     "pending": "Awaiting approval",
     "student": "Student",
+    "guest": "Guest",
     "staff": "Staff",
     "facility_admin": "Facility admin",
     "system_admin": "System admin"
@@ -666,6 +667,9 @@
     "invalidClub": "Invalid club.",
     "pickStudent": "Pick a student.",
     "invalidRole": "Invalid role.",
+    "pickGuestModule": "Pick at least one area this guest may use.",
+    "moduleNotForGuests": "Guests can't be given access to this area.",
+    "userNotGuest": "Only a guest's name can be changed.",
     "ownAdminRole": "You can't remove your own facility admin role.",
     "lastAdmin": "There must always be at least one facility admin.",
     "userAlreadyDeleted": "This person was already deleted.",

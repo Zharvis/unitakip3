@@ -954,6 +954,40 @@ export type Database = {
           },
         ]
       }
+      module_access: {
+        Row: {
+          facility_id: number
+          module_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          facility_id: number
+          module_id: string
+          user_id: string
+        }
+        Update: {
+          facility_id?: number
+          module_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "module_access_facility_id_fkey"
+            columns: ["facility_id"]
+            isOneToOne: false
+            referencedRelation: "facilities"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "module_access_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       notification_preferences: {
         Row: {
           kind: string
@@ -2320,6 +2354,7 @@ export type Database = {
       }
       generate_public_id: { Args: Record<PropertyKey, never>; Returns: string }
       get_facility_code: { Args: Record<PropertyKey, never>; Returns: string }
+      has_module_access: { Args: { p_module: string }; Returns: boolean }
       holiday_at: {
         Args: { p_at?: string }
         Returns: {
@@ -2678,6 +2713,14 @@ export type Database = {
         }
         Returns: undefined
       }
+      set_guest_modules: {
+        Args: { p_modules: string[]; p_user_id: string }
+        Returns: undefined
+      }
+      set_guest_name: {
+        Args: { p_name: string; p_user_id: string }
+        Returns: undefined
+      }
       set_roll_call_date: {
         Args: { p_roll_call_id: number; p_started_at: string }
         Returns: boolean
@@ -2878,6 +2921,7 @@ export type Database = {
       app_role:
         | "pending"
         | "student"
+        | "guest"
         | "staff"
         | "facility_admin"
         | "system_admin"
@@ -3033,6 +3077,7 @@ export const Constants = {
       app_role: [
         "pending",
         "student",
+        "guest",
         "staff",
         "facility_admin",
         "system_admin",

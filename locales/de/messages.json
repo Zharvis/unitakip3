@@ -549,6 +549,7 @@
   "roles": {
     "pending": "Wartet auf Freigabe",
     "student": "Student",
+    "guest": "Gast",
     "staff": "Mitarbeiter",
     "facility_admin": "Einrichtungs-Admin",
     "system_admin": "System-Admin"
@@ -666,6 +667,9 @@
     "invalidClub": "Ungültiger Club.",
     "pickStudent": "Wähle einen Studenten.",
     "invalidRole": "Ungültige Rolle.",
+    "pickGuestModule": "Wähle mindestens einen Bereich, den dieser Gast nutzen darf.",
+    "moduleNotForGuests": "Gäste können keinen Zugang zu diesem Bereich erhalten.",
+    "userNotGuest": "Nur der Name eines Gastes kann geändert werden.",
     "ownAdminRole": "Du kannst dir deine eigene Einrichtungs-Admin-Rolle nicht entziehen.",
     "lastAdmin": "Es muss immer mindestens einen Einrichtungs-Admin geben.",
     "userAlreadyDeleted": "Diese Person wurde bereits gelöscht.",

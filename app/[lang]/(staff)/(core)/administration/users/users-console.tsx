@@ -27,6 +27,7 @@ type Choice = (typeof CHOICES)[number];
 const ROLE_TONE: Record<Role, "slate" | "amber" | "blue"> = {
   pending: "amber",
   student: "slate",
+  guest: "slate",
   staff: "slate",
   facility_admin: "blue",
   system_admin: "blue",

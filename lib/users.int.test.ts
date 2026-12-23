@@ -1,9 +1,10 @@
 // Admin User and role management through lib/users.ts against the local Supabase stack:
-// listForAdmin, countPending, setRoles (partial-batch progress, SQLSTATEs, RLS), and removePendingFromFacility.
+// listForAdmin, countPending, setRoles (partial-batch progress, SQLSTATEs, RLS, Guests' Module access),
+// setGuestName and removePendingFromFacility.
 import { randomUUID } from "node:crypto";
 import { beforeAll, describe, expect, it } from "vitest";
 import { setupFixtures, signIn, waitingAs, type TestUser, type UserClient } from "@/integration/fixtures";
-import { homePath, isRollCallTaker, linkedStudentId } from "@/lib/access";
+import { homePath, isRollCallTaker, linkedStudentId, readLandingInput } from "@/lib/access";
 import { UserError } from "@/lib/action";
 import * as users from "@/lib/users";
 import { joinFacilityByCode } from "@/lib/waiting-room";
@@ -217,6 +218,131 @@ describe("per-Facility last-admin and no-self-demotion protection", () => {
     // Same for fa2 in fac2.
     const lastInFac2 = await users.setRoles(fa2Client, randomUUID(), [{ id: fa2.id, role: "staff", studentId: null }]);
     expect(lastInFac2.error).toEqual(failsWith("errors.lastAdmin"));
+  });
+});
+
+describe("Guests and Module access", () => {
+  const guestModules = ["laundry"];
+  const asGuest = (id: string, modules: string[] = ["laundry"]) => ({ id, role: "guest", studentId: null, modules });
+  /** The User's role and Module access, as the admin overview shows them. */
+  const accessOf = async (id: string) => {
+    const row = (await users.listForAdmin(admin)).profiles.find((p) => p.id === id);
+    return row && { role: row.role, moduleAccess: row.moduleAccess };
+  };
+  const set = (...changes: unknown[]) => users.setRoles(admin, adminUser.id, changes, guestModules);
+
+  it("approves a pending User as a Guest, who can then use the Module and still sees the waiting room", async () => {
+    const target = await fx.pendingUser();
+    const client = await signIn(target);
+    expect((await client.rpc("has_module_access", { p_module: "laundry" })).data).toBe(false);
+
+    expect(await set(asGuest(target.id))).toEqual({ done: [target.id] });
+    expect(await accessOf(target.id)).toEqual({ role: "guest", moduleAccess: ["laundry"] });
+    expect((await client.rpc("has_module_access", { p_module: "laundry" })).data).toBe(true);
+    expect(homePath((await readLandingInput(client, target.id))!)).toBe("/waiting");
+  });
+
+  it("refuses a new Guest without a Module, and a Module that doesn't support Guests", async () => {
+    const target = await fx.pendingUser();
+    expect(await set(asGuest(target.id, []))).toEqual({ done: [], error: failsWith("errors.pickGuestModule") });
+    expect(await set(asGuest(target.id, ["schedules"]))).toEqual({ done: [], error: failsWith("errors.moduleNotForGuests") });
+    // The database refuses it too, whatever the caller says supports Guests.
+    expect(await users.setRoles(admin, adminUser.id, [asGuest(target.id, ["schedules"])], ["schedules"])).toEqual({
+      done: [],
+      error: failsWith("errors.moduleNotForGuests"),
+    });
+    // A caller that names no Modules can't make Guests.
+    expect(await users.setRoles(admin, adminUser.id, [asGuest(target.id)])).toEqual({
+      done: [],
+      error: failsWith("errors.moduleNotForGuests"),
+    });
+    expect(await accessOf(target.id)).toEqual({ role: "pending", moduleAccess: [] });
+  });
+
+  it("clears and restores an existing Guest's Modules, and undoes removing access", async () => {
+    const guest = await fx.guest();
+    expect(await set(asGuest(guest.id, []))).toEqual({ done: [guest.id] });
+    expect(await accessOf(guest.id)).toEqual({ role: "guest", moduleAccess: [] });
+    expect(await set(asGuest(guest.id))).toEqual({ done: [guest.id] });
+
+    expect(await set({ id: guest.id, role: "pending", studentId: null })).toEqual({ done: [guest.id] });
+    expect(await accessOf(guest.id)).toEqual({ role: "pending", moduleAccess: [] });
+    expect(await set(asGuest(guest.id))).toEqual({ done: [guest.id] });
+    expect(await accessOf(guest.id)).toEqual({ role: "guest", moduleAccess: ["laundry"] });
+  });
+
+  it("ends Module access when a Guest becomes Staff or a Student account, and unlinks a Student turned Guest", async () => {
+    const guest = await fx.guest();
+    await set({ id: guest.id, role: "staff", studentId: null });
+    expect(await accessOf(guest.id)).toEqual({ role: "staff", moduleAccess: [] });
+
+    const student = await fx.student({ firstName: "Former", lastName: "Boarder" });
+    const account = await fx.studentAccount(student.id);
+    await set(asGuest(account.id));
+    expect(await accessOf(account.id)).toEqual({ role: "guest", moduleAccess: ["laundry"] });
+    await set({ id: account.id, role: "student", studentId: student.id });
+    expect(await accessOf(account.id)).toEqual({ role: "student", moduleAccess: [] });
+  });
+
+  it("changes role and Module access together for each User of a batch that stops halfway", async () => {
+    const taken = await fx.student({ firstName: "Taken", lastName: "Boarder" });
+    await fx.studentAccount(taken.id);
+    const [approved, leaving, failing, untouched] = await Promise.all([
+      fx.pendingUser(),
+      fx.guest(),
+      fx.guest(),
+      fx.pendingUser(),
+    ]);
+
+    const res = await set(
+      asGuest(approved.id),
+      { id: leaving.id, role: "staff", studentId: null },
+      { id: failing.id, role: "student", studentId: taken.id },
+      asGuest(untouched.id),
+    );
+    expect(res).toEqual({ done: [approved.id, leaving.id], error: failsWith("errors.studentAlreadyLinked") });
+    expect(await accessOf(approved.id)).toEqual({ role: "guest", moduleAccess: ["laundry"] });
+    expect(await accessOf(leaving.id)).toEqual({ role: "staff", moduleAccess: [] });
+    expect(await accessOf(failing.id)).toEqual({ role: "guest", moduleAccess: ["laundry"] });
+    expect(await accessOf(untouched.id)).toEqual({ role: "pending", moduleAccess: [] });
+  });
+
+  it("refuses staff, Student accounts, Guests and Facility admins of another Facility", async () => {
+    const guest = await fx.guest();
+    const student = await fx.student({ firstName: "Curious", lastName: "Student" });
+    const otherFacility = await fx.facility({ name: "Other" });
+    const callers = await Promise.all(
+      [fx.staff(), fx.studentAccount(student.id), fx.guest(), Promise.resolve(guest), fx.facilityAdmin(otherFacility.id)].map(
+        async (account) => signIn(await account),
+      ),
+    );
+    for (const client of callers) {
+      for (const change of [asGuest(guest.id, []), { id: guest.id, role: "staff", studentId: null }]) {
+        const { done, error } = await users.setRoles(client, randomUUID(), [change], guestModules);
+        expect(done).toEqual([]);
+        expect(error).toBeInstanceOf(UserError);
+      }
+      await expect(users.setGuestName(client, guest.id, "Someone Else")).rejects.toBeInstanceOf(UserError);
+    }
+    const row = (await users.listForAdmin(admin)).profiles.find((p) => p.id === guest.id);
+    expect(row).toMatchObject({ role: "guest", moduleAccess: ["laundry"], fullName: "Test guest" });
+  });
+
+  it("corrects a Guest's name, which a later sign-in keeps, but not another role's", async () => {
+    const guest = await fx.guest();
+    const nameOf = async (id: string) => (await users.listForAdmin(admin)).profiles.find((p) => p.id === id)?.fullName;
+
+    await users.setGuestName(admin, guest.id, "  Ayşe Yılmaz ");
+    await signIn(guest);
+    expect(await nameOf(guest.id)).toBe("Ayşe Yılmaz");
+
+    await expect(users.setGuestName(admin, guest.id, "   ")).rejects.toEqual(failsWith("errors.nameRequired"));
+    await expect(users.setGuestName(admin, guest.id, null)).rejects.toEqual(failsWith("errors.nameRequired"));
+    const staffUser = await fx.staff();
+    await expect(users.setGuestName(admin, staffUser.id, "New Name")).rejects.toEqual(failsWith("errors.userNotGuest"));
+    await expect(users.setGuestName(admin, randomUUID(), "New Name")).rejects.toEqual(failsWith("errors.invalidSelection"));
+    expect(await nameOf(guest.id)).toBe("Ayşe Yılmaz");
+    expect(await nameOf(staffUser.id)).toBe("Test staff");
   });
 });
 

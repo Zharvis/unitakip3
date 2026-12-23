@@ -549,6 +549,7 @@
   "roles": {
     "pending": "Onay bekliyor",
     "student": "Talebe",
+    "guest": "Misafir",
     "staff": "Personel",
     "facility_admin": "Yurt yöneticisi",
     "system_admin": "Sistem yöneticisi"
@@ -666,6 +667,9 @@
     "invalidClub": "Geçersiz birim.",
     "pickStudent": "Bir talebe seçin.",
     "invalidRole": "Geçersiz rol.",
+    "pickGuestModule": "Misafirin kullanabileceği en az bir bölüm seçin.",
+    "moduleNotForGuests": "Misafirlere bu bölüm için erişim verilemez.",
+    "userNotGuest": "Yalnızca bir misafirin adı değiştirilebilir.",
     "ownAdminRole": "Kendi yurt yöneticisi rolünüzü kaldıramazsınız.",
     "lastAdmin": "Her zaman en az bir yurt yöneticisi olmalıdır.",
     "userAlreadyDeleted": "Bu kişi zaten silinmiş.",

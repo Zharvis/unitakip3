@@ -1,15 +1,15 @@
 // The Core Admin User and role management module (see docs/CONTEXT.md, "User" and "Student
 // account"): listing accounts with Student-link suggestions, counting pending Users, applying
-// ordered role/link changes with partial-batch progress for Undo, and removing pending Users
-// from the Facility.
+// ordered role/link changes (a Guest's with their Module access, ADR 0021) with partial-batch
+// progress for Undo, correcting a Guest's name, and removing pending Users from the Facility.
 //
 //   import * as users from "@/lib/users";
 //   const overview = await users.listForAdmin(supabase);
-//   const { done, error } = await users.setRoles(supabase, staff.id, changes);
+//   const { done, error } = await users.setRoles(supabase, staff.id, changes, guestModules);
 //
 // Every function takes the caller's Supabase client: RLS and database functions decide who may
 // read or change Users (`profiles` admin update policy, `keep_one_admin()`, `keep_student_link()`,
-// `remove_pending_user_from_facility()`). Untrusted inputs are validated here and SQLSTATE contracts
+// `set_guest_modules()`, `set_guest_name()`, `remove_pending_user_from_facility()`). Untrusted inputs are validated here and SQLSTATE contracts
 // are mapped to UserErrors.
 import "server-only";
 import { type Role, isFacilityAdminRole, isRole } from "@/lib/access";
@@ -32,13 +32,29 @@ const ROLL_CALL_TAKER_ERRORS = {
   "23514": "errors.rollCallTakerNotStudent",
 } as const;
 
+const GUEST_MODULES_ERRORS = {
+  "22023": "errors.pickGuestModule",
+  "23514": "errors.moduleNotForGuests",
+  P0001: "errors.lastAdmin",
+  P0002: "errors.invalidSelection",
+} as const;
+
+const GUEST_NAME_ERRORS = {
+  "22023": "errors.nameRequired",
+  "55000": "errors.userNotGuest",
+  P0002: "errors.invalidSelection",
+} as const;
+
 const REMOVE_PENDING_ERRORS = {
   P0002: "errors.userAlreadyRemoved",
   "55000": "errors.userNotPendingInFacility",
 } as const;
 
-/** One account's new role; `studentId` is the linked Student for student accounts, else null. */
-export type RoleChange = { id: string; role: Role; studentId: number | null };
+/**
+ * One account's new role; `studentId` is the linked Student for student accounts, else null.
+ * `modules` is a Guest's whole Module access (Module ids) and is ignored for other roles.
+ */
+export type RoleChange = { id: string; role: Role; studentId: number | null; modules?: string[] };
 
 export type RoleBatchResult = { done: string[]; error?: Error };
 
@@ -62,6 +78,8 @@ export type AdminProfile = {
   suggestedStudent: AdminStudent | null;
   /** Holds the Roll call taker grant (ADR 0008); only ever true on a linked Student account. */
   rollCallTaker: boolean;
+  /** The ids of the Modules a Guest may use, sorted by id; empty for every other role. */
+  moduleAccess: string[];
   createdAt: string;
 };
 
@@ -117,12 +135,20 @@ function parseUuid(value: unknown, errorKey: UserError["key"]): string {
   return value;
 }
 
+/** A Guest's Modules, each one of `guestModules`. Whether none is allowed is the database's call: it depends on the current role. */
+function parseGuestModules(value: unknown, guestModules: readonly string[]): string[] {
+  if (!Array.isArray(value)) throw new UserError("errors.pickGuestModule");
+  if (!value.every((m) => guestModules.includes(m))) throw new UserError("errors.moduleNotForGuests");
+  return [...new Set<string>(value)];
+}
+
 /** Validates one untrusted role change from the client. */
-function parseRoleChange(value: unknown): RoleChange {
+function parseRoleChange(value: unknown, guestModules: readonly string[]): RoleChange {
   if (!value || typeof value !== "object") throw new UserError("errors.invalidRole");
-  const { id, role, studentId } = value as Record<string, unknown>;
+  const { id, role, studentId, modules } = value as Record<string, unknown>;
   const validId = parseUuid(id, "errors.invalidRole");
   if (typeof role !== "string" || !isRole(role) || role === "system_admin") throw new UserError("errors.invalidRole");
+  if (role === "guest") return { id: validId, role, studentId: null, modules: parseGuestModules(modules, guestModules) };
   // A Student account is linked to one Student; the database clears the link for other roles.
   if (role !== "student") return { id: validId, role, studentId: null };
   // An unlinked Student account would just sit in the waiting room.
@@ -132,13 +158,13 @@ function parseRoleChange(value: unknown): RoleChange {
 
 /**
  * Validates a batch of untrusted role changes (1..MAX_ROLE_CHANGES) and blocks self-demotion when
- * `actorId` is provided.
+ * `actorId` is provided. `guestModules` are the ids of the Modules that support Guests.
  */
-export function parseRoleChanges(changes: unknown, actorId?: string): RoleChange[] {
+export function parseRoleChanges(changes: unknown, actorId?: string, guestModules: readonly string[] = []): RoleChange[] {
   if (!Array.isArray(changes) || changes.length === 0 || changes.length > MAX_ROLE_CHANGES) {
     throw new UserError("errors.invalidSelection");
   }
-  const parsed = changes.map(parseRoleChange);
+  const parsed = changes.map((change) => parseRoleChange(change, guestModules));
   if (actorId && parsed.some((c) => c.id === actorId && !isFacilityAdminRole(c.role))) {
     throw new UserError("errors.ownAdminRole");
   }
@@ -153,7 +179,7 @@ export function parseRoleChanges(changes: unknown, actorId?: string): RoleChange
  */
 export async function listForAdmin(supabase: Supabase): Promise<AdminUsersOverview> {
   const [{ data: profiles }, { data: rawStudents }] = await Promise.all([
-    supabase.from("profiles").select("id, full_name, email, role, student_id, roll_call_taker, created_at").order("created_at").order("id").then(check),
+    supabase.from("profiles").select("id, full_name, email, role, student_id, roll_call_taker, created_at, module_access(module_id)").order("created_at").order("id").then(check),
     supabase.from("students").select("id, first_name, last_name, is_active").order("first_name").order("last_name").then(check),
   ]);
 
@@ -186,6 +212,7 @@ export async function listForAdmin(supabase: Supabase): Promise<AdminUsersOvervi
         student,
         suggestedStudent,
         rollCallTaker: u.roll_call_taker,
+        moduleAccess: u.module_access.map((a) => a.module_id).sort(),
         createdAt: u.created_at,
       };
     }),
@@ -210,16 +237,28 @@ export async function countPending(supabase: Supabase): Promise<number> {
  * undoing any of those. Validates the whole batch (including self-demotion) before writing, then
  * stops at the first change that fails and reports which ones went through (`done`), so callers can
  * offer undo for exactly those.
+ *
+ * A change to `guest` carries the Guest's whole Module access and is applied with it as one step;
+ * for an existing Guest it only replaces the Modules. A new Guest needs at least one. The caller
+ * passes the ids of the Modules that support Guests (the Core never imports a Module); without them
+ * no Guest can be made.
  */
 export async function setRoles(
   supabase: Supabase,
   actorId: string,
   changes: unknown,
+  guestModules: readonly string[] = [],
 ): Promise<RoleBatchResult> {
   const done: string[] = [];
   try {
-    const parsed = parseRoleChanges(changes, actorId);
-    for (const { id, role, studentId } of parsed) {
+    const parsed = parseRoleChanges(changes, actorId, guestModules);
+    for (const { id, role, studentId, modules } of parsed) {
+      if (role === "guest") {
+        const { error } = await supabase.rpc("set_guest_modules", { p_user_id: id, p_modules: modules ?? [] });
+        throwFor(error, GUEST_MODULES_ERRORS);
+        done.push(id);
+        continue;
+      }
       const { data, error } = await supabase
         .from("profiles")
         .update({ role, student_id: studentId })
@@ -250,6 +289,15 @@ export async function setRollCallTaker(supabase: Supabase, id: unknown, on: unkn
     .select("id");
   throwFor(error, ROLL_CALL_TAKER_ERRORS);
   if (!data?.length) throw new UserError("errors.invalidSelection");
+}
+
+/** Corrects a Guest's name, which starts as their Google name. Facility admins only; no other role's name can be changed. */
+export async function setGuestName(supabase: Supabase, id: unknown, name: unknown): Promise<void> {
+  const userId = parseUuid(id, "errors.invalidSelection");
+  const trimmed = typeof name === "string" ? name.trim() : "";
+  if (trimmed === "") throw new UserError("errors.nameRequired");
+  const { error } = await supabase.rpc("set_guest_name", { p_user_id: userId, p_name: trimmed });
+  throwFor(error, GUEST_NAME_ERRORS);
 }
 
 /**

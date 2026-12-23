@@ -81,6 +81,15 @@ describe("parseRoleChanges", () => {
     expect(() => parseRoleChanges([{ id: U1, role: "student", studentId: "7" }])).toThrow(failsWith("errors.invalidSelection"));
   });
 
+  it("takes a Guest's Modules, once each, from those that support Guests", () => {
+    const guest = (modules: unknown) => [{ id: U1, role: "guest", studentId: 7, modules }];
+    expect(parseRoleChanges(guest(["laundry", "laundry"]), ACTOR, ["laundry"])).toEqual([
+      { id: U1, role: "guest", studentId: null, modules: ["laundry"] },
+    ]);
+    expect(() => parseRoleChanges(guest(["laundry"]), ACTOR)).toThrow(failsWith("errors.moduleNotForGuests"));
+    expect(() => parseRoleChanges(guest(undefined), ACTOR, ["laundry"])).toThrow(failsWith("errors.pickGuestModule"));
+  });
+
   it("blocks removing the actor's own admin role while allowing keeping facility_admin", () => {
     expect(() => parseRoleChanges([{ id: U1, role: "pending", studentId: null }], U1)).toThrow(failsWith("errors.ownAdminRole"));
     expect(parseRoleChanges([{ id: U1, role: "facility_admin", studentId: null }], U1)).toEqual([
