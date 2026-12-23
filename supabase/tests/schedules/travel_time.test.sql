@@ -55,3 +55,14 @@ update public.students set travel_minutes = 90 where id = pg_temp.fx('ada');
 select pg_temp.act_as_owner();
 select pg_temp.assert_eq((select travel_minutes from public.students where id = pg_temp.fx('ada')), 45::smallint,
   'student: cannot change their own Travel time');
+
+-- ─────────────────────────────────────────────────────────────
+-- Travel windows: a Guest (ADR 0021) gets none where staff do.
+-- ─────────────────────────────────────────────────────────────
+select pg_temp.add_uni_entry(pg_temp.fx('ada'), 1, '09:00', '10:00');
+select pg_temp.create_guest() as guest \gset
+select pg_temp.act_as(:'staff_user');
+select pg_temp.assert(exists (select 1 from public.travel_windows() where student_id = pg_temp.fx('ada')),
+  'staff read the Travel windows');
+select pg_temp.act_as(:'guest');
+select pg_temp.assert_eq((select count(*) from public.travel_windows()), 0::bigint, 'a Guest reads no Travel windows');
