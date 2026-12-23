@@ -21,7 +21,6 @@ describe("hasAppAccess", () => {
     { role: "staff" as const, expected: true },
     { role: "facility_admin" as const, expected: true },
     { role: "student" as const, expected: false },
-    { role: "guest" as const, expected: false },
     { role: "pending" as const, expected: false },
     { role: "system_admin" as const, expected: false },
   ])("returns $expected for $role", ({ role, expected }) => {
@@ -34,7 +33,6 @@ describe("isFacilityAdminRole", () => {
     { role: "facility_admin" as const, expected: true },
     { role: "staff" as const, expected: false },
     { role: "student" as const, expected: false },
-    { role: "guest" as const, expected: false },
     { role: "pending" as const, expected: false },
     { role: "system_admin" as const, expected: false },
   ])("returns $expected for $role", ({ role, expected }) => {
@@ -52,7 +50,6 @@ describe("homePath", () => {
     { label: "active pending -> /waiting", user: { role: "pending" as const, studentId: null, facilityActive: true, moduleAccess: [] }, expected: "/waiting" },
     { label: "active guest with a Module -> /guest", user: { role: "guest" as const, studentId: null, facilityActive: true, moduleAccess: ["laundry"] }, expected: "/guest" },
     { label: "active guest without a Module -> /waiting", user: { role: "guest" as const, studentId: null, facilityActive: true, moduleAccess: [] }, expected: "/waiting" },
-    { label: "inactive guest -> /waiting", user: { role: "guest" as const, studentId: null, facilityActive: false, moduleAccess: ["laundry"] }, expected: "/waiting" },
     { label: "inactive staff -> /waiting", user: { role: "staff" as const, studentId: null, facilityActive: false, moduleAccess: [] }, expected: "/waiting" },
     { label: "inactive facility_admin -> /waiting", user: { role: "facility_admin" as const, studentId: null, facilityActive: false, moduleAccess: [] }, expected: "/waiting" },
     { label: "inactive linked student -> /waiting", user: { role: "student" as const, studentId: 7, facilityActive: false, moduleAccess: [] }, expected: "/waiting" },

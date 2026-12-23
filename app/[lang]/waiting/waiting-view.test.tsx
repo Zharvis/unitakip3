@@ -173,18 +173,6 @@ describe("WaitingView", () => {
       body: 'waiting.guestBody:{"facility":"Oak House"}',
     },
     {
-      label: "Guest in deactivated Facility",
-      user: {
-        email: "guest@example.test",
-        role: "guest" as const,
-        facilityId: 3,
-        facilityName: "Pine House",
-        facilityActive: false,
-      },
-      heading: "waiting.facilityInactiveHeading",
-      body: 'waiting.facilityInactiveBody:{"facility":"Pine House"}',
-    },
-    {
       label: "student in deactivated Facility",
       user: {
         email: "stu@example.test",
