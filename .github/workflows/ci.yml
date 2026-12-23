@@ -32,6 +32,8 @@ env:
 
 jobs:
   checks:
+    # The unit tests run in their own job (`unit`). The name is a required check on main: renaming it
+    # blocks every merge until the ruleset is updated too.
     name: Lint, unit tests, i18n, types, build
     runs-on: ubuntu-latest
     steps:
@@ -52,11 +54,9 @@ jobs:
         if: github.event_name == 'pull_request'
         run: node scripts/check-migration-order.mjs HEAD^1 HEAD
 
-      # Fast checks first, so a type or translation error fails before the test suite runs.
       - run: pnpm lint
       - run: pnpm i18n:check
       - run: pnpm typecheck
-      - run: pnpm test
 
       - name: Cache Next.js build
         uses: actions/cache@v4
@@ -71,6 +71,52 @@ jobs:
           NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
           NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ci-placeholder
           SKIP_TYPECHECK: 1 # pnpm typecheck above already ran
+
+  unit:
+    name: Unit tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm test
+
+  sql:
+    name: SQL tests & database types
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+
+      - uses: supabase/setup-cli@v3
+        with:
+          version: 3.2.0
+      - name: Start the local Supabase stack
+        run: supabase start -x studio,imgproxy,storage-api,realtime,edge-runtime,logflare,vector,supavisor,postgres-meta
+      - name: Write .env.test.local
+        run: |
+          eval "$(supabase status -o env)"
+          {
+            echo "TEST_DATABASE_URL=$DB_URL"
+            echo "TEST_SUPABASE_URL=$API_URL"
+            echo "TEST_SUPABASE_PUBLISHABLE_KEY=$PUBLISHABLE_KEY"
+            echo "TEST_SUPABASE_SECRET_KEY=$SECRET_KEY"
+          } > .env.test.local
+      - name: Run database tests
+        run: pnpm test:db
+      - name: Check generated database types
+        run: |
+          pnpm db:types
+          git diff --exit-code lib/database.types.ts
 
   database:
     name: Database & integration (${{ matrix.shard }}/2)
@@ -102,14 +148,6 @@ jobs:
             echo "TEST_SUPABASE_PUBLISHABLE_KEY=$PUBLISHABLE_KEY"
             echo "TEST_SUPABASE_SECRET_KEY=$SECRET_KEY"
           } > .env.test.local
-      - name: Run database tests
-        if: matrix.shard == 1
-        run: pnpm test:db
-      - name: Check generated database types
-        if: matrix.shard == 1
-        run: |
-          pnpm db:types
-          git diff --exit-code lib/database.types.ts
       - name: Run integration tests (shard ${{ matrix.shard }}/2)
         run: pnpm test:int --shard=${{ matrix.shard }}/2
 
@@ -154,7 +192,7 @@ jobs:
   # `production` environment to approve. One job, so a release needs one approval.
   deploy:
     name: Deploy to production
-    needs: [checks, database, e2e]
+    needs: [checks, unit, sql, database, e2e]
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     environment: production
     runs-on: ubuntu-latest
