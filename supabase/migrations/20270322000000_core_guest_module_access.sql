@@ -104,8 +104,13 @@ grant execute on function public.has_module_access(text) to authenticated;
 
 -- ── 4. Facility admin commands ──────────────────────────────
 -- Makes a User a Guest with these Modules, or replaces the Modules of an existing Guest. Only an
--- existing Guest can be left with none.
-create function public.set_guest_modules(p_user_id uuid, p_modules text[])
+-- existing Guest can be left with none; p_restore says that this is an Undo, which has to bring back
+-- a Guest who had none.
+create function public.set_guest_modules(
+  p_user_id uuid,
+  p_modules text[],
+  p_restore boolean default false
+)
 returns void
 language plpgsql
 security definer
@@ -128,7 +133,8 @@ begin
     raise exception 'No User with this id.' using errcode = 'no_data_found';
   end if;
 
-  if p_modules is null or (v_role <> 'guest' and cardinality(p_modules) = 0) then
+  if p_modules is null
+     or (v_role <> 'guest' and cardinality(p_modules) = 0 and p_restore is not true) then
     raise exception 'A new Guest needs at least one Module.'
       using errcode = 'invalid_parameter_value';
   end if;
@@ -143,11 +149,20 @@ begin
   insert into public.module_access (user_id, facility_id, module_id)
   select distinct p_user_id, v_facility_id, m from unnest(p_modules) m
   on conflict (user_id, module_id) do nothing;
+
+  -- Like anyone else who loses access. Otherwise a device would stay subscribed after signing out in
+  -- the waiting room, where nobody can unsubscribe it. Undo doesn't bring the subscriptions back.
+  if cardinality(p_modules) = 0 then
+    delete from public.push_subscriptions where user_id = p_user_id;
+  end if;
 end;
 $$;
 
-revoke execute on function public.set_guest_modules(uuid, text[]) from public, anon;
-grant execute on function public.set_guest_modules(uuid, text[]) to authenticated;
+comment on function public.set_guest_modules(uuid, text[], boolean) is
+  'Makes a User a Guest with these Modules, or replaces an existing Guest''s. p_restore, for Undo only, lets a new Guest have none.';
+
+revoke execute on function public.set_guest_modules(uuid, text[], boolean) from public, anon;
+grant execute on function public.set_guest_modules(uuid, text[], boolean) to authenticated;
 
 create function public.set_guest_name(p_user_id uuid, p_name text)
 returns void

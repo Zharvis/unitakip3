@@ -4,14 +4,13 @@
 -- Notification to that one User, linking to a Guest page (/guest/...). The shared audiences and the
 -- Core's Notifications never reach them. Access is asked about whenever a Notification is sent,
 -- delivered, read or counted, so ending it takes effect at once; giving it back shows the earlier
--- ones again.
+-- ones again. (set_guest_modules() ends a Guest's push with their last Module.)
 --
 -- 1. The checks: guest_reads_notification() for the Core's own functions, about any User, and
 --    has_any_module_access() for policies, about the signed-in one.
 -- 2. Sending: resolve_notification_audience() learns the Module and the link.
 -- 3. unread_notification_count(): the number a push puts on the app's icon.
 -- 4. Policies: a Guest's Notifications, notification preferences and push subscriptions.
--- 5. A Guest left without a Module gets no push on any device, like anyone else who loses access.
 --
 -- Every function the previous release calls keeps its parameters, so it keeps working.
 
@@ -526,58 +525,5 @@ begin
   returning * into v_row;
 
   return v_row;
-end;
-$$;
-
--- ── 5. No Module, no push ───────────────────────────────────
--- Unchanged from 20270323000000_core_restore_guest.sql except for the last statement. Without it a
--- device would stay subscribed after signing out in the waiting room, where nobody can unsubscribe it.
-create or replace function public.set_guest_modules(
-  p_user_id uuid,
-  p_modules text[],
-  p_restore boolean default false
-)
-returns void
-language plpgsql
-security definer
-set search_path = ''
-as $$
-declare
-  v_facility_id bigint := public.current_facility_id();
-  v_role        public.app_role;
-begin
-  if not public.is_facility_admin() then
-    raise exception 'Only facility admins can change Module access.'
-      using errcode = 'insufficient_privilege';
-  end if;
-
-  select p.role into v_role
-    from public.profiles p
-   where p.id = p_user_id and p.facility_id = v_facility_id
-     for update;
-  if not found then
-    raise exception 'No User with this id.' using errcode = 'no_data_found';
-  end if;
-
-  if p_modules is null
-     or (v_role <> 'guest' and cardinality(p_modules) = 0 and p_restore is not true) then
-    raise exception 'A new Guest needs at least one Module.'
-      using errcode = 'invalid_parameter_value';
-  end if;
-
-  if v_role <> 'guest' then
-    update public.profiles
-    set role = 'guest', student_id = null, roll_call_taker = false
-    where id = p_user_id;
-  end if;
-
-  delete from public.module_access where user_id = p_user_id and module_id <> all (p_modules);
-  insert into public.module_access (user_id, facility_id, module_id)
-  select distinct p_user_id, v_facility_id, m from unnest(p_modules) m
-  on conflict (user_id, module_id) do nothing;
-
-  if cardinality(p_modules) = 0 then
-    delete from public.push_subscriptions where user_id = p_user_id;
-  end if;
 end;
 $$;
