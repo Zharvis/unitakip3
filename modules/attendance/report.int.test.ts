@@ -4,7 +4,7 @@
 // filter, inactive Students, Blocks and RLS isolation. Which Cells count is `rateCells`'
 // (rate-cells.int.test.ts). How a load becomes rows, sections, columns,
 // sorting and rates is the pure Report model's (report-model.test.ts).
-// The stack is shared, so each test looks at Roll calls under its own titles or its own students.
+// The tests share one Facility, so each test looks at Roll calls under its own titles or its own students.
 import { afterEach, beforeAll, describe, expect, test } from "vitest";
 import { backdateRollCalls } from "@/integration/backdate";
 import { setupFixtures, signIn, type UserClient } from "@/integration/fixtures";

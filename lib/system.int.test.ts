@@ -1,6 +1,5 @@
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
-import { randomUUID } from "node:crypto";
-import { setupFixtures, signIn, uniqueName, waitingAs, type TestUser, type UserClient } from "@/integration/fixtures";
+import { createAuthUser, setupFixtures, signIn, uniqueName, waitingAs, type TestUser, type UserClient } from "@/integration/fixtures";
 import { UserError } from "@/lib/action";
 import { FACILITY_CODE_RE } from "@/lib/facility-code";
 import { GENERATED_PUBLIC_ID } from "@/lib/supabase";
@@ -390,9 +389,13 @@ describe("System console Facility lifecycle & atomic default seeding", () => {
       .eq("facility_id", targetFac.id)
       .order("id")
       .throwOnError();
+    // Copied in the source's order. Seeding adds both system locations in one statement, in either order.
+    const systemLocations = [
+      { id: srcFacLoc, name: "North Wing", color: "#112233", role: "facility" },
+      { id: srcUniLoc, name: "Technical Uni", color: "#445566", role: "uni" },
+    ].sort((a, b) => a.id - b.id);
     expect(dstLocations.map(({ name, color, role }) => ({ name, color, role }))).toEqual([
-      { name: "North Wing", color: "#112233", role: "facility" },
-      { name: "Technical Uni", color: "#445566", role: "uni" },
+      ...systemLocations.map(({ name, color, role }) => ({ name, color, role })),
       { name: customLocA.name, color: "#778899", role: null },
       { name: customLocB.name, color: "#223344", role: null },
     ]);
@@ -601,14 +604,7 @@ describe("System console Facility user recovery & System admin management", () =
       fx.pendingUser(facA.id),
     ]);
     // Create the doomed user directly so fx afterAll doesn't try to delete it after the RPC erases it.
-    const doomedRes = await fx.db.auth.admin.createUser({
-      email: `doomed-${randomUUID()}@example.test`,
-      password: randomUUID(),
-      email_confirm: true,
-      user_metadata: { full_name: "Doomed Pending" },
-    });
-    expect(doomedRes.error).toBeNull();
-    const doomedId = doomedRes.data.user!.id;
+    const { id: doomedId } = await createAuthUser(fx.db, "Doomed Pending");
 
     const initial = await listAdminsAndUnassigned(sysAdmin1);
     expect(initial.admins.some((a) => a.id === sysAdmin1User.id)).toBe(true);

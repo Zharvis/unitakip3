@@ -17,7 +17,6 @@ let holidayMode: boolean;
 let expectedFrom: string | null;
 
 beforeAll(async () => {
-  // Settings and Holiday periods are shared with other runs: adapt to Holiday mode, never change it.
   // "Uni plans expected from" is changed only to test Out of date, and put back after.
   [staff, admin] = await Promise.all([signIn(await fx.staff()), signIn(await fx.facilityAdmin())]);
   holidayMode = (await holiday.at(staff)) !== null;

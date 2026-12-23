@@ -2,7 +2,7 @@
 // only saved Roll calls started on the period's facility-local days count (Europe/Berlin bounds),
 // the title and student filters, long student lists, reads past the API's row cap, and the staff
 // check.
-// The stack is shared, so each test looks at Roll calls of its own students.
+// The tests share one Facility, so each test looks at Roll calls of its own students.
 import { beforeAll, describe, expect, test } from "vitest";
 import { backdateRollCalls, seedSavedRollCalls } from "@/integration/backdate";
 import { setupFixtures, signIn, type UserClient } from "@/integration/fixtures";

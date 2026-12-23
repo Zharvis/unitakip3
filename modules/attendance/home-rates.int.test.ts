@@ -1,9 +1,9 @@
 // Staff Home's attendance rates (`homeRates`) against the local stack: only saved Roll calls
 // count, today and the week are facility-local, the trend pairs each of the last 7 days with
 // the same weekday a week earlier, and the counts the database hands Home (`saved_mark_counts`)
-// give exactly the rates the Cells themselves give. The database
-// is shared, so every number is compared with a baseline read before the test's own Roll calls
-// (and the baseline is only exact when nothing else changes concurrently).
+// give exactly the rates the Cells themselves give. The tests
+// share one Facility, so every number is compared with a baseline read before the test's own Roll
+// calls.
 import { beforeAll, describe, expect, test } from "vitest";
 import { backdateRollCalls } from "@/integration/backdate";
 import { setupFixtures, signIn, type UserClient } from "@/integration/fixtures";

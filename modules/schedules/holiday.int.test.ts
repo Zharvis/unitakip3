@@ -3,7 +3,7 @@
 // midnight, the board's answers) is covered by supabase/tests/schedules/holiday_periods*.test.sql; these
 // cover what the module adds: the read's shape, the commands and who may run them.
 //
-// Holiday periods are shared with every other run, so these use days in 2099, far from today.
+// The tests share one Facility, so the periods are in 2099: none pauses the plans of today.
 import { beforeAll, describe, expect, test } from "vitest";
 import { setupFixtures, signIn, type UserClient } from "@/integration/fixtures";
 import * as holiday from "@/modules/schedules/holiday";

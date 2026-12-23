@@ -1,4 +1,3 @@
-import { randomUUID } from "node:crypto";
 import { afterAll, describe, expect, it, vi } from "vitest";
 import { UserError } from "@/lib/action";
 import {
@@ -10,7 +9,7 @@ import {
 import { localDayKey, nextDayKey } from "@/lib/time";
 import { announcementSettleKey } from "@/lib/announcements";
 import { listInbox, markReadBySettleKeys, unreadCount } from "@/lib/notifications-server";
-import { setupFixtures, signIn } from "@/integration/fixtures";
+import { createAuthUser, setupFixtures, signIn } from "@/integration/fixtures";
 
 const fx = setupFixtures();
 const createdAnnouncementIds: number[] = [];
@@ -189,21 +188,10 @@ describe("Core Announcements server DAL", () => {
   it("reflects live Group/Club membership changes immediately and falls back when author is deleted", async () => {
     // Create a disposable staff user outside `fx.staff()` so deleting them inside the test does
     // not trip `fx`'s afterAll cleanup.
-    const email = `int-del-${randomUUID()}@example.test`;
-    const password = randomUUID();
-    const { data: createdUser, error: createErr } = await fx.db.auth.admin.createUser({
-      email,
-      password,
-      email_confirm: true,
-      user_metadata: { full_name: "Temporary Staff" },
-    });
-    if (createErr || !createdUser.user) throw new Error(`Disposable staff failed: ${createErr?.message}`);
-    const tempStaff = { id: createdUser.user.id, email, password };
-    const { data: fac, error: facErr } = await fx.db.from("facilities").select("id").order("id").limit(1).single();
-    if (facErr || !fac) throw new Error(`Default facility lookup failed: ${facErr?.message}`);
+    const tempStaff = await createAuthUser(fx.db, "Temporary Staff");
     const { error: profErr } = await fx.db
       .from("profiles")
-      .update({ role: "staff", full_name: "Temporary Staff", facility_id: fac.id })
+      .update({ role: "staff", full_name: "Temporary Staff", facility_id: await fx.ownFacilityId() })
       .eq("id", tempStaff.id);
     if (profErr) throw new Error(`Disposable staff profile update failed: ${profErr.message}`);
     let tempStaffDeleted = false;

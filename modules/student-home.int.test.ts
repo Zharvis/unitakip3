@@ -2,7 +2,7 @@
 // which parts appear for one signed-in Student account, in which column and order, and what they
 // hold. Later parts (open Roll calls, pinned Announcements, Duties, My attendance) add their cases
 // here. Rendering isn't tested; each part's data is. The Duties cases publish Duty plans, so like the
-// Duties suites they clear the singleton draft and active Duty plans before and after.
+// Duties suites they clear the Facility's draft and active Duty plans before and after.
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from "vitest";
 import { setupFixtures, signIn, uniqueDutyTypeCode, type TestUser, type UserClient } from "@/integration/fixtures";
 import { dismissAnnouncement, listAnnouncements } from "@/lib/announcements-server";
@@ -19,13 +19,13 @@ import en from "@/locales/en/messages.json";
 const fx = setupFixtures();
 const i18n = createI18n(localeSettings("en"), en);
 
-const viewer = (user: TestUser, studentId: number, rollCallTaker = false): User => ({
+const viewer = (user: TestUser, studentId: number, facilityId: number, rollCallTaker = false): User => ({
   id: user.id,
   email: user.email,
   fullName: "Test",
   role: "student",
-  facilityId: 1,
-  facilityName: "Default Facility",
+  facilityId,
+  facilityName: "Test file",
   facilityActive: true,
   moduleAccess: [],
   studentId,
@@ -43,7 +43,7 @@ async function homeOf(options: Parameters<typeof fx.student>[0] & { taker?: bool
   const ctx: StudentHomeContext = {
     supabase: await signIn(user),
     i18n,
-    viewer: viewer(user, student.id, taker),
+    viewer: viewer(user, student.id, student.facility_id, taker),
     studentId: student.id,
     now,
   };
@@ -162,14 +162,14 @@ describe("a Student account's Home", () => {
   });
 
   describe("My week's paused note over today", () => {
-    // Holiday mode is shared with every other run: each case sets it, and it's put back afterwards
+    // Holiday mode holds for the whole Facility: each case sets it, and it's put back afterwards
     // (as modules/schedules/settings.int.test.ts does). Holiday periods in tests lie far from today.
     let holidayModeBefore: boolean;
-    let defaultFacilityId: number;
+    let facilityId: number;
     beforeAll(async () => {
       const settings = await fx.settings();
       holidayModeBefore = settings.holiday_mode;
-      defaultFacilityId = settings.facility_id;
+      facilityId = settings.facility_id;
     });
     afterAll(() => setHolidayMode(holidayModeBefore));
 
@@ -177,7 +177,7 @@ describe("a Student account's Home", () => {
       const { error } = await fx.db
         .from("schedules_settings")
         .update({ holiday_mode: on })
-        .eq("facility_id", defaultFacilityId);
+        .eq("facility_id", facilityId);
       expect(error).toBeNull();
     }
 
@@ -220,14 +220,14 @@ describe("a Student account's Duties on Home", () => {
   const madePlans: number[] = [];
   const madeDutyTypes: number[] = [];
 
-  let defaultFacilityId: number;
+  let facilityId: number;
   beforeAll(async () => {
-    defaultFacilityId = (await fx.settings()).facility_id;
+    facilityId = (await fx.settings()).facility_id;
   });
 
   async function clearDutyPlans() {
     if (madePlans.length > 0) await fx.db.from("duty_plans").delete().in("id", madePlans.splice(0));
-    await fx.db.from("duty_plans").delete().eq("facility_id", defaultFacilityId).in("status", ["draft", "active"]);
+    await fx.db.from("duty_plans").delete().eq("facility_id", facilityId).in("status", ["draft", "active"]);
   }
 
   beforeEach(clearDutyPlans);
@@ -241,11 +241,11 @@ describe("a Student account's Duties on Home", () => {
     const area = await fx.db
       .from("duty_areas")
       .select("id")
-      .eq("facility_id", defaultFacilityId)
+      .eq("facility_id", facilityId)
       .eq("is_default", true)
       .single();
     const code = uniqueDutyTypeCode();
-    const row = { name: `${name} ${code}`, code, area_id: area.data!.id, facility_id: defaultFacilityId, position };
+    const row = { name: `${name} ${code}`, code, area_id: area.data!.id, facility_id: facilityId, position };
     const { data, error } = await fx.db.from("duty_types").insert(row).select("id, name").single();
     if (error) throw error;
     madeDutyTypes.push(data.id);
@@ -259,7 +259,7 @@ describe("a Student account's Duties on Home", () => {
       .insert({
         status: "draft",
         title: status,
-        facility_id: defaultFacilityId,
+        facility_id: facilityId,
         public_id: GENERATED_PUBLIC_ID,
       })
       .select("id")
@@ -267,7 +267,7 @@ describe("a Student account's Duties on Home", () => {
     if (error) throw error;
     madePlans.push(data.id);
     const rows = duties.flatMap(([studentId, ids]) =>
-      ids.map((id) => ({ duty_plan_id: data.id, student_id: studentId, duty_type_id: id, facility_id: defaultFacilityId })),
+      ids.map((id) => ({ duty_plan_id: data.id, student_id: studentId, duty_type_id: id, facility_id: facilityId })),
     );
     const assigned = await fx.db.from("duty_assignments").insert(rows);
     if (assigned.error) throw assigned.error;

@@ -104,9 +104,10 @@ lower case (`schedules`, `attendance`, …).
 
 ## Integration tests
 
-- `pnpm test:int` runs `**/*.int.test.ts` sequentially against the local Supabase stack
-  (`fileParallelism: false` in `vitest.config.mts`); in a linked git worktree, against its own
-  (`pnpm db:worktree`).
+- `pnpm test:int` runs `**/*.int.test.ts` against the local Supabase stack; in a linked git worktree,
+  against its own (`pnpm db:worktree`). Files run side by side, each in its own Facility, so a
+  service-role write must stay inside it (`fx.ownFacilityId()`). A file that touches what all
+  Facilities share goes in `serialFiles` (`vitest.config.mts`).
 - For single-ticket work and intermediate merges, run scoped tests for the touched area
   (`pnpm test:int modules/<id>/`, `pnpm test:int lib/<file>.int.test.ts`, plus `pnpm test:db <id>/`
   when SQL changes) rather than the full 40+-file suite. Run `pnpm db:reset` only when migrations

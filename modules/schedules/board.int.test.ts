@@ -313,7 +313,7 @@ describe("for everyone", () => {
 });
 
 describe("headcount", () => {
-  // Other runs on the shared stack add students too: compare around this test's own fixtures.
+  // The other tests' students count too: compare around this test's own fixtures.
   test("counts the students the board places in the Facility and elsewhere at the instant", async () => {
     const before = await board.headcount(staff, t, at("10:30"));
 
