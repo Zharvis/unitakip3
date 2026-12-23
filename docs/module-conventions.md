@@ -11,7 +11,7 @@ lower case (`schedules`, `attendance`, …).
   it, one route group per area: `(core)` for the Core's pages (home, Administration, and the Roster: students, groups,
   clubs) and `(<id>)` for each Module (`(schedules)`: board, exceptions, locations, submissions;
   `(attendance)`: attendance; `(duties)`: duties).
-- Settings (`/settings`, every User's own page) is the one page shared by both shells: it lives in
+- Settings (`/settings`, every User's own page) is the one page shared by every shell: it lives in
   `app/[lang]/(settings)/`, whose layout picks the viewer's shell. Its sections
   (Account, Language, Appearance, Notifications, About) are Core and nothing in them is facility-wide.
   The inbox's settings link is `/settings#notifications`; `/inbox/settings` and `/me/inbox/settings`
@@ -25,14 +25,19 @@ lower case (`schedules`, `attendance`, …).
 - Student account pages sit under `app/[lang]/(student)/`, the student shell, all under `/me`:
   `(core)/me` is their Home and each Module's pages are at `/me/<module>` in its own group
   (Schedules: `(schedules)/me/week`, My week; Duties: `(duties)/me/duties`, Duties).
-- Roll call pages (`/attendance`, `/attendance/new`, `/attendance/<id>`) have one URL in both shells
+- Guest pages (ADR 0021) sit under `app/[lang]/(guest)/`, the Guest shell, all under `/guest`: each
+  Module that supports Guests has its pages at `/guest/<module>`, in its own group
+  (`(guest)/(<id>)/guest/<id>`), and lists that prefix in its manifest. There is no Guest Home, and
+  `/guest` itself is no page: a Guest lands on the first page of their first Module, in registry
+  order (`landingPath`).
+- Roll call pages (`/attendance`, `/attendance/new`, `/attendance/<id>`) have one URL in the staff and Student shells
   (ADR 0008) but are served from each shell's own group, so moving to them never remounts the shell:
   staff get `(staff)/(attendance)/attendance`, everyone else the Roll call taker's copies in
   `(student)/(attendance)/me/attendance/roll-calls`, which re-export the staff pages. The proxy picks
   the copy from the User's role (`lib/roll-call-paths.ts`, `utils/supabase/middleware.ts`); that only
   picks a shell, the pages still check access. `useAppPath()` reports a copy at its public URL.
 - Not found and failed pages stay in the viewer's shell: each shell's group ((staff), (student),
-  (settings)) has a `not-found.tsx` and an `error.tsx` (`components/not-found-page.tsx`,
+  (guest), (settings)) has a `not-found.tsx` and an `error.tsx` (`components/not-found-page.tsx`,
   `components/page-error.tsx`), so a Module page just calls `notFound()` or lets an error throw. A URL
   no page matches lands in `(unmatched)/[...path]`, not found in the viewer's shell (none when signed
   out). `app/[lang]/error.tsx` catches a public page or a failing shell; `app/global-error.tsx` the root
@@ -45,6 +50,8 @@ lower case (`schedules`, `attendance`, …).
 - Access is checked in the server-only data layer on every page and Server Action
   (`requireStaff()`, …), never in a layout or the proxy. A Core page that renders Module parts
   (Home, Administration) checks it in its own body first, not only inside each Module's part.
+  A Module's Guest pages and the Server Actions they call use `requireGuestModule("<id>")`;
+  `requireGuest()` (a Guest with any Module) is for the Guest shell and its Core pages.
 - A Module's pages are its route group: lint gives `app/**/(<id>)/**` its internals, whatever the
   URL segments. Code outside every Module's group (Core pages, the shells, the proxy) reads
   Modules only through the registry.
@@ -131,6 +138,26 @@ lower case (`schedules`, `attendance`, …).
 - Each new Module gets one top-level namespace named after its id (`"attendance": { … }`).
 - Schedules' existing keys (`board`, `students`, `myWeek`, …) stay where they are.
 
+## Supporting Guests
+
+A Module supports Guests (ADR 0021) exactly when its manifest declares sections for the Guest shell
+(`sections.guest`); there is no separate flag. Leave `guest` out and nothing changes for the Module.
+To open one to Guests:
+
+1. Declare `sections.guest` in the manifest and add `/guest/<id>` to its `prefixes`. That puts it in
+   `guestModules` (`modules/registry.ts`), the Modules a Facility admin can give access to.
+2. Add its id to the `module_access_supports_guests` check on `module_access`, in a migration.
+   `modules/registry.int.test.ts` fails while the two lists differ (`laundry` is allowed there ahead
+   of its Module).
+3. Check `requireGuestModule("<id>")` in every Guest page and Server Action, and
+   `has_module_access('<id>')` in the Module's policies and commands. `current_facility_id()` alone
+   is never enough: a Guest has one too.
+4. Never show a Guest another person's name or other personal data, enforced in the database.
+
+In the Guest shell a Module with one section is a plain link; with more it is an area with its pages
+under it, named after its first section. On a phone every Module has one tab, to its first section,
+so the others are reached through summary cards, as for staff.
+
 ## Manifest and registry
 
 - `modules/<id>/manifest.ts` is client-safe: id, name message key, icon, the URL prefixes the
@@ -146,7 +173,7 @@ lower case (`schedules`, `attendance`, …).
   key, shell), which the web app manifest (`lib/web-manifest.ts`, served by `app/manifest/[lang]`)
   reads through the registry; no Core code names a Module's URL or message. The browser fetches
   the manifest without the session cookie and it is static, so every installer gets the same one:
-  only a shortcut whose `shell` is both shells is served. Today no Module declares one, so the
+  only a shortcut whose `shell` is every shell is served. Today no Module declares one, so the
   installed app offers no shortcuts; a staff-only page (the Live board) would put a link a Student
   account can't open on their icon.
   A Student account's drawer is one flat list (ADR 0012): Home, every Module's student sections in
@@ -165,8 +192,8 @@ lower case (`schedules`, `attendance`, …).
   (the sidebar tree and its bottom items), `tabBar` (the phone's five fixed tabs, which the Core
   fixes by area: staff get Home, the Schedules, Attendance and Roster areas; a Student account
   gets Home, My week, My duties, My attendance, so a Module's section there is a tab only if it
-  is one of those pages) and `areaTabs` (a Student account's My week, which holds its `nested`
-  Uni plan; staff have none: their pages without a tab are reached through summary cards). A tab is dotted when its
+  is one of those pages; a Guest gets one per Module, then the account menu) and `areaTabs` (a Student account's My week, which holds its `nested`
+  Uni plan; staff and Guests have none: their pages without a tab are reached through summary cards). A tab is dotted when its
   area has a non-zero guide count, Home when anything is unread.
 - **Reaching a page without a tab (ADR 0016).** A page of a Module's area that has no tab is linked
   from the pages that do, through **summary cards** (`components/summary-card.tsx`: `SummaryCard`, and
@@ -246,7 +273,7 @@ lower case (`schedules`, `attendance`, …).
 ## Search palette
 
 - Staff search is one palette (`components/search-palette.tsx`, mounted by `AppShell` when it gets
-  `searchHref`; a Student account's shell has none). It finds active Students, Groups, Clubs and the
+  `searchHref`; the Student and Guest shells have none). It finds active Students, Groups, Clubs and the
   pages of the Navigation, grouped by kind (`searchAll` in `lib/search.ts`, best match first).
   What was typed is completed (the faint hint, Tab filling it in) only into a Student's, Group's
   or Club's name, never a page title (`completesInto`): a typed "Can" is a name, not "Canlı pano".
