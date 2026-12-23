@@ -44,6 +44,16 @@ beforeEach(() => {
 });
 
 describe("FacilityUsers", () => {
+  test("shows a Guest with their role and nothing to do about it: access is the Facility admin's", () => {
+    const guest: SystemFacilityUser = { id: "u-guest", fullName: "Ece Guest", email: "ece@example.test", role: "guest" };
+    render(<FacilityUsers facilityId={4} facilityName="Oak House" users={[guest]} />);
+
+    const row = within(screen.getByRole("listitem"));
+    expect(row.getByText("Ece Guest")).toBeTruthy();
+    expect(row.getByText("Guest")).toBeTruthy();
+    expect(row.queryByRole("button")).toBeNull();
+  });
+
   test("lists only name, email, and role; allows sole-admin recovery demotion, admin promotion, and pending removal", async () => {
     const ui = userEvent.setup();
     render(

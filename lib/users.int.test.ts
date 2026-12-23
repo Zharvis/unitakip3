@@ -271,6 +271,24 @@ describe("Guests and Module access", () => {
     expect(await accessOf(guest.id)).toEqual({ role: "guest", moduleAccess: ["laundry"] });
   });
 
+  it("brings back a Guest who had no Modules only as an explicit restore, by a Facility admin of the same Facility", async () => {
+    const guest = await fx.guest([]);
+    await set({ id: guest.id, role: "pending", studentId: null });
+    expect(await set(asGuest(guest.id, []))).toEqual({ done: [], error: failsWith("errors.pickGuestModule") });
+
+    const restore = { ...asGuest(guest.id, []), restore: true };
+    const otherFacility = await fx.facility({ name: "Other" });
+    for (const caller of [await fx.staff(), await fx.facilityAdmin(otherFacility.id)]) {
+      const { done, error } = await users.setRoles(await signIn(caller), randomUUID(), [restore], guestModules);
+      expect(done).toEqual([]);
+      expect(error).toBeInstanceOf(UserError);
+    }
+    expect(await accessOf(guest.id)).toEqual({ role: "pending", moduleAccess: [] });
+
+    expect(await set(restore)).toEqual({ done: [guest.id] });
+    expect(await accessOf(guest.id)).toEqual({ role: "guest", moduleAccess: [] });
+  });
+
   it("ends Module access when a Guest becomes Staff or a Student account, and unlinks a Student turned Guest", async () => {
     const guest = await fx.guest();
     await set({ id: guest.id, role: "staff", studentId: null });

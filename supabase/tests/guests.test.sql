@@ -70,6 +70,26 @@ begin
   perform public.set_guest_modules(v_pending, '{laundry}');
   perform pg_temp.assert_rows(format(v_access, v_pending), 'select ''laundry''::text', 'and given back');
 
+  -- Undo brings back a Guest who had no Modules; only when asked for by name.
+  update public.profiles set role = 'pending' where id = v_pending;
+  perform pg_temp.assert_raises(
+    format('select public.set_guest_modules(%L, ''{}'', p_restore => false)', v_pending),
+    'approval still needs a Module', '22023');
+  perform pg_temp.assert_raises(
+    format('select public.set_guest_modules(%L, ''{}'', p_restore => null)', v_pending),
+    'an unclear restore is no restore', '22023');
+  perform pg_temp.assert_raises(
+    format('select public.set_guest_modules(%L, null, p_restore => true)', v_pending),
+    'a restore can''t leave the Modules out', '22023');
+  perform public.set_guest_modules(v_pending, '{}', p_restore => true);
+  perform pg_temp.assert_eq((select role from public.profiles where id = v_pending), 'guest'::public.app_role,
+    'a restore makes them a Guest again');
+  perform pg_temp.assert_rows(format(v_access, v_pending), v_none, 'without Modules, as before');
+  perform pg_temp.assert_raises(
+    format('select public.set_guest_modules(%L, ''{}'', p_restore => true)', v_guest_b),
+    'a restore doesn''t reach another Facility', 'P0002');
+  perform public.set_guest_modules(v_pending, '{laundry}');
+
   perform pg_temp.assert_raises(
     format('select public.set_guest_modules(%L, ''{laundry}'')', v_admin),
     'an admin can''t give up their own role this way', '42501');
@@ -102,6 +122,8 @@ begin
     perform pg_temp.act_as(v_who);
     perform pg_temp.assert_raises(format('select public.set_guest_modules(%L, ''{laundry}'')', v_idle),
       'only a Facility admin changes Modules', '42501');
+    perform pg_temp.assert_raises(format('select public.set_guest_modules(%L, ''{}'', p_restore => true)', v_idle),
+      'nor restores a Guest', '42501');
     perform pg_temp.assert_raises(format('select public.set_guest_name(%L, ''X'')', v_other),
       'only a Facility admin changes a Guest''s name', '42501');
   end loop;

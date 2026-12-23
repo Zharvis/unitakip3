@@ -4,6 +4,7 @@ import { refresh } from "next/cache";
 import { requireFacilityAdmin } from "@/lib/auth";
 import { errorToMessage, runAction } from "@/lib/action";
 import * as users from "@/lib/users";
+import { guestModules } from "@/modules/registry";
 import type { Message } from "@/lib/i18n/core";
 
 export type RolesResult = { done: string[]; error?: Message };
@@ -17,7 +18,12 @@ export async function setRoles(changes: unknown): Promise<RolesResult> {
   const done: string[] = [];
   try {
     const { supabase, staff } = await requireFacilityAdmin();
-    const res = await users.setRoles(supabase, staff.id, changes);
+    const res = await users.setRoles(
+      supabase,
+      staff.id,
+      changes,
+      guestModules.map((m) => m.id),
+    );
     done.push(...res.done);
     return res.error ? { done, error: errorToMessage(res.error) } : { done };
   } catch (e) {
@@ -36,6 +42,21 @@ export async function setRollCallTaker(id: unknown, on: unknown): Promise<RollCa
     const { supabase } = await requireFacilityAdmin();
     try {
       await users.setRollCallTaker(supabase, id, on);
+    } finally {
+      refresh();
+    }
+  });
+  return res?.error ? { error: res.error } : {};
+}
+
+export type GuestNameResult = { error?: Message };
+
+/** Corrects a Guest's name. */
+export async function setGuestName(id: unknown, name: unknown): Promise<GuestNameResult> {
+  const res = await runAction(async () => {
+    const { supabase } = await requireFacilityAdmin();
+    try {
+      await users.setGuestName(supabase, id, name);
     } finally {
       refresh();
     }
