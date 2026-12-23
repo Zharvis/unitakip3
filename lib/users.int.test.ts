@@ -239,7 +239,7 @@ describe("Guests and Module access", () => {
     expect(await set(asGuest(target.id))).toEqual({ done: [target.id] });
     expect(await accessOf(target.id)).toEqual({ role: "guest", moduleAccess: ["laundry"] });
     expect((await client.rpc("has_module_access", { p_module: "laundry" })).data).toBe(true);
-    expect(homePath((await readLandingInput(client, target.id))!)).toBe("/waiting");
+    expect(homePath((await readLandingInput(client, target.id))!)).toBe("/guest");
   });
 
   it("refuses a new Guest without a Module, and a Module that doesn't support Guests", async () => {
@@ -431,7 +431,7 @@ describe("setRollCallTaker", () => {
 
     await fx.db.from("students").update({ is_active: false }).eq("id", student.id);
     expect(await isRollCallTaker(taker, "student")).toBe(false);
-    expect(homePath({ role: "student", studentId: await linkedStudentId(taker, "student"), facilityActive: true })).toBe("/waiting");
+    expect(homePath({ role: "student", studentId: await linkedStudentId(taker, "student"), facilityActive: true, moduleAccess: [] })).toBe("/waiting");
 
     await fx.db.from("students").update({ is_active: true }).eq("id", student.id);
     expect(await isRollCallTaker(taker, "student")).toBe(true);

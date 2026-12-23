@@ -1,6 +1,5 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
-import { homePath } from "@/lib/access";
 import { landingPath } from "@/modules/registry";
 import { requireUser } from "@/lib/auth";
 import { pageTitle } from "@/lib/i18n/server";
@@ -12,7 +11,7 @@ export const generateMetadata = pageTitle("waiting.title");
 /**
  * Waiting room for signed-in users without access: unassigned `pending` users entering a Facility
  * code, attached `pending` users awaiting Facility admin approval, and approved Facility users
- * without access (unlinked/inactive Student accounts or deactivated Facilities).
+ * without access (unlinked/inactive Student accounts, Guests without a Module, or deactivated Facilities).
  */
 export default function WaitingPage() {
   return (
@@ -31,8 +30,8 @@ export default function WaitingPage() {
 
 async function WaitingRoom() {
   const { user } = await requireUser();
-  const home = homePath(user);
-  if (home !== "/waiting") redirect(landingPath(user));
+  const landing = landingPath(user);
+  if (landing !== "/waiting") redirect(landing);
 
   return (
     <WaitingView

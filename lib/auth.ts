@@ -9,12 +9,14 @@ import {
   ROLES,
   type Role,
   canTakeRollCalls,
+  guestModuleAccess,
   hasAppAccess,
   homePath,
   isFacilityAdminRole,
   isRole,
   isRollCallTaker,
   linkedStudentId,
+  shellOf,
 } from "@/lib/access";
 import type { Supabase } from "@/lib/supabase";
 
@@ -35,6 +37,8 @@ export type User = {
   studentId: number | null;
   /** Holds Roll call taker and it is in effect (`is_roll_call_taker()`, ADR 0008); false for staff. */
   rollCallTaker: boolean;
+  /** The ids of the Modules a Guest has Module access to (ADR 0021), sorted by id; empty for every other role. */
+  moduleAccess: readonly string[];
 };
 
 /**
@@ -60,7 +64,7 @@ type LoadedViewer =
 
 /**
  * Who `supabase` is signed in as: claims, profile and, for student-role users, the linked Student
- * and Roll call taker. Memoised per client like getSupabase: within a render the layout, the shells
+ * and Roll call taker, for a Guest their Module access. Memoised per client like getSupabase: within a render the layout, the shells
  * and the page all get the request's one client, so its viewer loads once however many require*
  * calls there are (polling pages pay it once per `router.refresh()`, not once per call).
  *
@@ -84,9 +88,10 @@ const loadViewer = cache(async (supabase: Supabase): Promise<LoadedViewer> => {
     .maybeSingle();
   if (!profile) return { status: "no-profile" };
 
-  const [studentId, rollCallTaker] = await Promise.all([
+  const [studentId, rollCallTaker, moduleAccess] = await Promise.all([
     linkedStudentId(supabase, profile.role),
     isRollCallTaker(supabase, profile.role),
+    guestModuleAccess(supabase, profile.role, claims.sub),
   ]);
   return {
     status: "ok",
@@ -100,6 +105,7 @@ const loadViewer = cache(async (supabase: Supabase): Promise<LoadedViewer> => {
       facilityActive: profile.facilities?.is_active ?? false,
       studentId,
       rollCallTaker,
+      moduleAccess,
     },
   };
 });
@@ -125,7 +131,7 @@ function leaveShell(user: User): never {
 
 /**
  * Returns the signed-in staff member (role `staff` or `facility_admin`). Signed-out users go to /login,
- * Student accounts to their landing page, and everyone else without app access to the waiting room.
+ * Student accounts and Guests to their landing page, and everyone else without app access to the waiting room.
  * Call this at the top of every page and Server Action (inside a Suspense boundary for pages).
  */
 export async function requireStaff() {
@@ -135,13 +141,35 @@ export async function requireStaff() {
 }
 
 /**
- * Returns the signed-in Student account and its Student id. Staff go to their landing page; unlinked
+ * Returns the signed-in Student account and its Student id. Staff and Guests go to their landing page; unlinked
  * student-role users, those whose Student or Facility is inactive, and pending users go to the waiting room.
  */
 export async function requireStudent() {
   const { supabase, user } = await requireUser();
   if (!user.facilityActive || user.studentId === null) leaveShell(user);
   return { supabase, user, studentId: user.studentId };
+}
+
+/**
+ * Returns the signed-in Guest with access to any Module, in an active Facility: for the Guest shell
+ * and its pages that belong to no Module. Staff and Student accounts go to their landing page, a
+ * Guest without a Module to the waiting room. A Module's pages and Server Actions use
+ * requireGuestModule.
+ */
+export async function requireGuest() {
+  const { supabase, user } = await requireUser();
+  if (shellOf(user) !== "guest") leaveShell(user);
+  return { supabase, user };
+}
+
+/**
+ * Like requireGuest, but also requires access to the Module `id`: for that Module's Guest pages and
+ * Server Actions. A Guest with other Modules goes to their landing page.
+ */
+export async function requireGuestModule(id: string) {
+  const ctx = await requireGuest();
+  if (!ctx.user.moduleAccess.includes(id)) leaveShell(ctx.user);
+  return ctx;
 }
 
 /**
@@ -182,7 +210,7 @@ export type StaffAccessResult =
 /**
  * requireStaff without redirecting, for JSON Route Handlers: the same rule (hasAppAccess in an active Facility),
  * answering `unauthenticated` for a signed-out caller and `forbidden` for everyone else who isn't
- * staff (Student accounts, pending users, system_admin, inactive Facility, no profile).
+ * staff (Student accounts, Guests, pending users, system_admin, inactive Facility, no profile).
  */
 export async function resolveStaffAccess(supabase: Supabase): Promise<StaffAccessResult> {
   const loaded = await loadViewer(supabase);
@@ -210,12 +238,13 @@ export async function requireSystemAdmin() {
 }
 
 /**
- * Returns any signed-in User with active app access (staff/admin or student with an active linked
- * Student in an active Facility). Throws `errors.forbidden` for pending, unlinked, system_admin, or inactive accounts.
+ * Returns any signed-in User with active app access (shellOf: staff/admin, a student with an active
+ * linked Student, or a Guest with access to any Module, in an active Facility). Throws
+ * `errors.forbidden` for pending, unlinked, system_admin, or inactive accounts.
  */
 export async function requireActiveUser() {
   const ctx = await requireUser();
-  if (!ctx.user.facilityActive || (!hasAppAccess(ctx.user.role) && ctx.user.studentId === null)) {
+  if (shellOf(ctx.user) === null) {
     throw new UserError("errors.forbidden");
   }
   return ctx;
@@ -227,16 +256,12 @@ export type ViewerAccessResult =
   | { status: "forbidden" };
 
 /**
- * Checks whether `supabase` belongs to an active Staff member or an active Student account in an
- * active Facility, without redirecting. Used by JSON Route Handlers to return 401/403 cleanly.
+ * requireActiveUser's rule (shellOf) without redirecting or throwing. Used by JSON Route Handlers to return 401/403 cleanly.
  */
 export async function resolveActiveViewer(supabase: Supabase): Promise<ViewerAccessResult> {
   const loaded = await loadViewer(supabase);
   if (loaded.status === "unauthenticated") return { status: "unauthenticated" };
   if (loaded.status === "no-profile") return { status: "forbidden" };
-
-  if (!loaded.user.facilityActive || (!hasAppAccess(loaded.user.role) && loaded.user.studentId === null)) {
-    return { status: "forbidden" };
-  }
+  if (shellOf(loaded.user) === null) return { status: "forbidden" };
   return { status: "ok", supabase, user: loaded.user };
 }

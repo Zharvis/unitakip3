@@ -78,7 +78,7 @@ export async function updateSession(
     return supabaseResponse;
 }
 
-const STAFF_LANDING = landingPath({ role: "staff", studentId: null, facilityActive: true });
+const STAFF_LANDING = landingPath({ role: "staff", studentId: null, facilityActive: true, moduleAccess: [] });
 
 /**
  * Where a signed-in user opens the app (see landingPath), resolved here so "/" redirects once, on

@@ -1,13 +1,12 @@
 "use server";
 
 import { refresh } from "next/cache";
-import { hasAppAccess } from "@/lib/access";
-import { idArg, runAction, type ActionState } from "@/lib/action";
+import { shellOf } from "@/lib/access";
+import { UserError, idArg, runAction, type ActionState } from "@/lib/action";
 import { announcementSettleKey } from "@/lib/announcements";
 import { requireActiveUser } from "@/lib/auth";
 import type { Message } from "@/lib/i18n/core";
 import { isSupportedLocale } from "@/lib/i18n/load";
-import type { Shell } from "@/lib/module-manifest";
 import {
   deletePushSubscription,
   hasPushSubscription,
@@ -87,7 +86,8 @@ export async function togglePreferenceAction(
 ): Promise<ActionState> {
   return runAction(async () => {
     const { supabase, user } = await requireActiveUser();
-    const shell: Shell = hasAppAccess(user.role) ? "staff" : "student";
+    const shell = shellOf(user);
+    if (shell === null) throw new UserError("errors.forbidden");
     await setNotificationPreference(supabase, user.id, input, { catalog: notifications, shell });
   });
 }
