@@ -10,7 +10,6 @@ import { announcementSettleKey } from "@/lib/announcements";
 import { listAnnouncements } from "@/lib/announcements-server";
 import { requireStaff, requireStudent } from "@/lib/auth";
 import { getI18n } from "@/lib/i18n/server";
-import type { Shell } from "@/lib/module-manifest";
 import { ANNOUNCEMENT_POSTED_KIND, type InboxItemView } from "@/lib/notifications";
 import {
   listInbox,
@@ -45,7 +44,7 @@ const SHELL_CONFIG = {
 
 type SharedInboxPageProps = {
   searchParams: SearchParams;
-  shell: Shell;
+  shell: keyof typeof SHELL_CONFIG;
   headerAction?: ReactNode;
   announcementActions?: AnnouncementActions;
 };

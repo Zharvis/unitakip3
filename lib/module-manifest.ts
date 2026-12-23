@@ -6,8 +6,8 @@ import type { ReactElement } from "react";
 import type { LucideProps } from "lucide-react";
 import type { MessageKey } from "@/lib/i18n/core";
 
-/** The two shells: the staff app and the Student account's. */
-export type Shell = "staff" | "student";
+/** The three shells: the staff app, the Student account's and the Guest's (ADR 0021). */
+export type Shell = "staff" | "student" | "guest";
 
 /**
  * A grant a User may hold on top of their role (ADR 0008): a section that names one appears only
@@ -47,7 +47,7 @@ export type SearchPage = { href: string; label: MessageKey };
 /**
  * A shortcut the installed app offers on its icon (the web app manifest's `shortcuts`). The
  * manifest is the same for every installer, so the Core serves only those whose `shell` takes in
- * both shells (lib/web-manifest.ts).
+ * every shell (lib/web-manifest.ts).
  */
 export type InstallShortcut = { href: string; label: MessageKey; shell: Shell | readonly Shell[] };
 
@@ -89,9 +89,10 @@ export type ModuleManifest = {
   prefixes: readonly string[];
   /**
    * Its sections per shell, in order; none for a shell the Module doesn't appear in. A section
-   * with a `grant` is there only for Users holding it.
+   * with a `grant` is there only for Users holding it. Declaring sections for the Guest shell is
+   * what makes a Module support Guests (`supportsGuests`); leave `guest` out otherwise.
    */
-  sections: Record<Shell, readonly GuideSection[]>;
+  sections: Record<Exclude<Shell, "guest">, readonly GuideSection[]> & { guest?: readonly GuideSection[] };
   /** Pages the search palette finds besides its sections (no Core code names a Module's URLs, ADR 0003). */
   searchPages?: readonly SearchPage[];
   /** Shortcuts on the installed app's icon, in order; only shared ones are served (`InstallShortcut`). */
@@ -208,7 +209,12 @@ export function sectionsFor(
   shell: Shell,
   grants: readonly Grant[] = [],
 ): readonly GuideSection[] {
-  return module.sections[shell].filter((s) => !s.grant || grants.includes(s.grant));
+  return (module.sections[shell] ?? []).filter((s) => !s.grant || grants.includes(s.grant));
+}
+
+/** Whether a Module supports Guests (ADR 0021): exactly when it declares sections for their shell. */
+export function supportsGuests(module: Pick<ModuleManifest, "sections">): boolean {
+  return sectionsFor(module, "guest").length > 0;
 }
 
 /** Whether `path` is the page at `href` or below it. */
