@@ -34,6 +34,13 @@ const ROLE_TONE: Record<Role, "slate" | "amber" | "blue"> = {
   system_admin: "blue",
 };
 
+/** The roles a waiting account is approved as in the editor, because they need more than a tap. */
+const APPROVE_AS = {
+  student: { Icon: GraduationCap, text: "admin.approveStudent", label: "admin.approveStudentFor" },
+  guest: { Icon: Ticket, text: "admin.approveGuest", label: "admin.approveGuestFor" },
+} as const;
+type ApproveAs = keyof typeof APPROVE_AS;
+
 /** Show the users search once the list is longer than one glance. */
 const SEARCH_FROM = 8;
 
@@ -84,14 +91,17 @@ type Edit = { role: Role; studentId: number | null; modules?: string[]; name?: s
 /** A Guest's corrected name. */
 type Rename = { id: string; name: string };
 
+/** What is sent together: role changes, a corrected name, or both. */
+type Batch = { changes: RoleChange[]; rename?: Rename };
+
+const idsOf = ({ changes, rename }: Batch) => [...new Set([...changes, ...(rename ? [rename] : [])].map((c) => c.id))];
+
 type Apply = {
-  changes: RoleChange[];
-  rename?: Rename;
-  /** What the toast says once the changes went through. */
+  batch: Batch;
+  /** What the toast says once the batch went through. */
   message: string;
-  /** The changes that put things back, for the toast's Undo. */
-  undo: RoleChange[];
-  undoRename?: Rename;
+  /** The batch that puts things back, for the toast's Undo. */
+  undo: Batch;
   /** Waiting rows to take off the list straight away (approvals). */
   hide?: string[];
   /** Id of the element to focus once the changes went through and the list has caught up. */
@@ -99,10 +109,7 @@ type Apply = {
 };
 
 /** Sends a corrected name, then the role changes, and reports what went through before any error. */
-async function send(
-  changes: RoleChange[],
-  rename?: Rename,
-): Promise<{ done: string[]; renamed: boolean; error?: Message }> {
+async function send({ changes, rename }: Batch): Promise<{ done: string[]; renamed: boolean; error?: Message }> {
   if (rename) {
     const { error } = await callAction(() => setGuestName(rename.id, rename.name));
     if (error) return { done: [], renamed: false, error };
@@ -138,7 +145,7 @@ export function UsersConsole({
   const { t } = useI18n();
   const [open, setOpen] = useState<string | null>(null);
   // The role a waiting account's editor opens on.
-  const [approveAs, setApproveAs] = useState<"student" | "guest">("student");
+  const [approveAs, setApproveAs] = useState<ApproveAs>("student");
   const [picked, setPicked] = useState<Set<string>>(new Set());
   // Waiting rows already approved here; they leave the list before the server confirms.
   const [hidden, setHidden] = useState<Set<string>>(new Set());
@@ -190,7 +197,7 @@ export function UsersConsole({
     setToast({ id: ++toastId.current, tone, text, onUndo });
 
   const toggleId = (id: string) => `role-toggle-${id}`;
-  const approveAsId = (id: string, role: "student" | "guest") => `${role}-toggle-${id}`;
+  const approveAsId = (id: string, role: ApproveAs) => `${role}-toggle-${id}`;
   const approveId = (id: string) => `approve-${id}`;
 
   /** Focus the next waiting row's approve button (or the heading), before `ids` leave the list. */
@@ -201,21 +208,21 @@ export function UsersConsole({
     (next ? document.getElementById(approveId(next.id)) : pendingHeading.current)?.focus();
   };
 
-  const undo = (changes: RoleChange[], rename?: Rename) => {
-    const [first] = [...changes, ...(rename ? [rename] : [])];
+  const undo = (batch: Batch) => {
+    const [first] = idsOf(batch);
     startTransition(async () => {
-      const res = await send(changes, rename);
+      const res = await send(batch);
       setHidden((h) => without(h, res.done));
       if (res.error) say("error", t.message(res.error));
       else say("ok", t("admin.toast.undone"));
       // Undo was pressed in the toast, which is gone now: land on the row that came back.
       pendingHeading.current?.focus();
-      focusWhenReady("role" in first && first.role === "pending" ? approveId(first.id) : toggleId(first.id));
+      focusWhenReady(batch.changes[0]?.role === "pending" ? approveId(first) : toggleId(first));
     });
   };
 
-  const apply = ({ changes, rename, message, undo: back, undoRename, hide = [], focusAfter }: Apply) => {
-    const ids = [...new Set([...changes, ...(rename ? [rename] : [])].map((c) => c.id))];
+  const apply = ({ batch, message, undo: before, hide = [], focusAfter }: Apply) => {
+    const ids = idsOf(batch);
     setBusy((b) => new Set([...b, ...ids]));
     // Close the editor now, not when the row reports back: a row whose role changes may move to
     // the other list in the same render that delivers the result, and its editor must not follow it.
@@ -227,14 +234,17 @@ export function UsersConsole({
       setPicked((p) => (hide.length > 1 ? new Set() : without(p, hide)));
     }
     startTransition(async () => {
-      const res = await send(changes, rename);
+      const res = await send(batch);
       const { done } = res;
       setBusy((b) => without(b, ids));
       const failed = ids.filter((id) => !done.includes(id));
       if (failed.length > 0) setHidden((h) => without(h, failed));
-      const backDone = back.filter((c) => done.includes(c.id));
-      const renameBack = res.renamed ? undoRename : undefined;
-      const undoDone = backDone.length > 0 || renameBack ? () => undo(backDone, renameBack) : undefined;
+      // Only what went through can be undone.
+      const back: Batch = {
+        changes: before.changes.filter((c) => done.includes(c.id)),
+        rename: res.renamed ? before.rename : undefined,
+      };
+      const undoDone = idsOf(back).length > 0 ? () => undo(back) : undefined;
       if (res.error) {
         say("error", t.message(res.error), undoDone);
         return;
@@ -246,21 +256,21 @@ export function UsersConsole({
 
   const approveStaff = (list: AdminUser[]) =>
     apply({
-      changes: list.map((u) => ({ id: u.id, role: "staff", studentId: null })),
+      batch: { changes: list.map((u) => ({ id: u.id, role: "staff", studentId: null })) },
       message:
         list.length === 1 ? t("admin.toast.approvedStaff", { name: list[0].name }) : t("admin.toast.approvedStaffMany", { count: list.length }),
-      undo: toPending(list.map((u) => u.id)),
+      undo: { changes: toPending(list.map((u) => u.id)) },
       hide: list.map((u) => u.id),
     });
 
   const approveMatched = (list: AdminUser[]) =>
     apply({
-      changes: list.map((u) => ({ id: u.id, role: "student", studentId: u.match!.id })),
+      batch: { changes: list.map((u) => ({ id: u.id, role: "student", studentId: u.match!.id })) },
       message:
         list.length === 1
           ? t("admin.toast.approvedStudent", { name: list[0].name, student: list[0].match!.name })
           : t("admin.toast.approvedStudentMany", { count: list.length }),
-      undo: toPending(list.map((u) => u.id)),
+      undo: { changes: toPending(list.map((u) => u.id)) },
       hide: list.map((u) => u.id),
     });
 
@@ -283,38 +293,44 @@ export function UsersConsole({
     });
   };
 
+  /** What the toast says once `u` has `role`. */
+  const roleMessage = (u: AdminUser, role: Role, studentId: number | null) => {
+    const { name } = u;
+    if (role === "pending") return t("admin.toast.revoked", { name });
+    if (u.role === "pending") {
+      if (role === "staff") return t("admin.toast.approvedStaff", { name });
+      if (role === "guest") return t("admin.toast.approvedGuest", { name });
+      if (role === "student") {
+        const student = options(u).find((s) => s.id === studentId);
+        return t("admin.toast.approvedStudent", { name, student: student?.name ?? "" });
+      }
+    }
+    return t("admin.toast.roleChanged", { name, role: t(`roles.${role}`) });
+  };
+
   /** Saves the role editor of `u`. */
   const save = (u: AdminUser, { role, studentId, modules, name }: Edit) => {
     if (role === "guest" && u.role === "guest") {
       const before = ownName(u);
       apply({
-        changes: modules ? [{ id: u.id, role, studentId, modules }] : [],
-        rename: name !== undefined ? { id: u.id, name } : undefined,
+        batch: {
+          changes: modules ? [{ id: u.id, role, studentId, modules }] : [],
+          rename: name !== undefined ? { id: u.id, name } : undefined,
+        },
         message: t("admin.toast.guestSaved", { name: name ?? u.name }),
-        undo: modules ? [asBefore(u)] : [],
-        // A name can't be emptied again, so a first one has no Undo.
-        undoRename: name !== undefined && before !== null ? { id: u.id, name: before } : undefined,
+        undo: {
+          changes: modules ? [asBefore(u)] : [],
+          // A name can't be emptied again, so a first one has no Undo.
+          rename: name !== undefined && before !== null ? { id: u.id, name: before } : undefined,
+        },
       });
       requestAnimationFrame(() => document.getElementById(toggleId(u.id))?.focus());
       return;
     }
-    const student = studentId === null ? undefined : [...unlinked, ...(u.student ? [{ id: u.studentId!, name: u.student.name }] : [])].find((s) => s.id === studentId);
-    const message =
-      u.role === "pending"
-        ? role === "student"
-          ? t("admin.toast.approvedStudent", { name: u.name, student: student?.name ?? "" })
-          : role === "staff"
-            ? t("admin.toast.approvedStaff", { name: u.name })
-            : role === "guest"
-              ? t("admin.toast.approvedGuest", { name: u.name })
-              : t("admin.toast.roleChanged", { name: u.name, role: t(`roles.${role}`) })
-        : role === "pending"
-          ? t("admin.toast.revoked", { name: u.name })
-          : t("admin.toast.roleChanged", { name: u.name, role: t(`roles.${role}`) });
     apply({
-      changes: [{ id: u.id, role, studentId, ...(modules && { modules }) }],
-      message,
-      undo: [asBefore(u)],
+      batch: { changes: [{ id: u.id, role, studentId, ...(modules && { modules }) }] },
+      message: roleMessage(u, role, studentId),
+      undo: { changes: [asBefore(u)] },
       hide: u.role === "pending" ? [u.id] : [],
       // Someone whose access was removed is back on the waiting list; follow them there.
       focusAfter: role === "pending" ? approveId(u.id) : undefined,
@@ -370,15 +386,15 @@ export function UsersConsole({
       ? { row: "lg:grid-cols-[auto_minmax(0,1fr)_auto]", actions: "lg:col-start-3 lg:justify-end" }
       : { row: "sm:grid-cols-[auto_minmax(0,1fr)_auto]", actions: "sm:col-start-3 sm:justify-end" };
 
-  /** The button that opens a waiting account's editor on a role that needs more than a tap. */
-  const approveAsButton = (u: AdminUser, role: "student" | "guest") => {
+  /** The button that opens a waiting account's editor on `role`. */
+  const approveAsButton = (u: AdminUser, role: ApproveAs) => {
     const expanded = open === u.id && approveAs === role;
-    const Icon = role === "student" ? GraduationCap : Ticket;
+    const { Icon, text, label } = APPROVE_AS[role];
     return (
       <Button
         variant="ghost"
         id={approveAsId(u.id, role)}
-        aria-label={t(role === "student" ? "admin.approveStudentFor" : "admin.approveGuestFor", { name: u.name })}
+        aria-label={t(label, { name: u.name })}
         aria-expanded={expanded}
         aria-controls={expanded ? `role-editor-${u.id}` : undefined}
         onClick={() => {
@@ -389,7 +405,7 @@ export function UsersConsole({
       >
         <Icon aria-hidden />
         <span className="sm:hidden">{t(`roles.${role}`)}…</span>
-        <span className="max-sm:hidden">{t(role === "student" ? "admin.approveStudent" : "admin.approveGuest")}</span>
+        <span className="max-sm:hidden">{t(text)}</span>
       </Button>
     );
   };
