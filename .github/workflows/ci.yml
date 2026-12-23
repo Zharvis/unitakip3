@@ -1,10 +1,10 @@
 name: CI
 
 on:
+  # Every pull request, docs-only ones too: main requires these checks, and a skipped workflow never
+  # reports them, which would block the merge for good.
   pull_request:
-    paths-ignore:
-      - '**.md'
-      - 'docs/**'
+  # A docs-only merge doesn't release.
   push:
     branches: [main]
     paths-ignore:
