@@ -35,13 +35,26 @@ Needs Docker and the PostgreSQL client (`psql`).
 
 `pnpm db:stop` stops the stack (data is kept until the next reset).
 
+### Git worktrees
+
+A linked git worktree never uses the main checkout's stack: until it has its own, the `db:*`
+commands, `pnpm dev:setup` and the database, integration and e2e tests refuse there.
+
+- `pnpm db:worktree` creates one, with its own ports and the worktree's migrations and seed, and
+  writes the worktree's `.env.test.local`. The commands above then use it. Run it again after pulling
+  new migrations; an edited one needs `pnpm db:reset`.
+- `pnpm db:worktree --remove` deletes it with its data. The stack of a worktree that is already gone is
+  deleted by the next `pnpm db:worktree` anywhere, or by `pnpm db:worktree --prune`.
+
+The stacks are kept in `.git/worktree-stacks/`; see `scripts/worktree-stack.mjs`.
+
 ### Env files
 
 | File | Used by | Points at |
 |---|---|---|
 | `.env.development.local` | `pnpm dev` | local stack |
 | `.env.production.local` | `pnpm build` / `pnpm start` on your machine | production |
-| `.env.test.local` | `pnpm test:db`, `pnpm test:int` | local stack |
+| `.env.test.local` | `pnpm test:db`, `pnpm test:int`, `pnpm test:e2e` | local stack (in a linked worktree, its own) |
 
 The Docker image gets the production values as build secrets (see `Dockerfile`).
 
@@ -210,7 +223,8 @@ runs, the setup checks the connection details and that the stack answers; when s
 missing it stops with a message and exits non-zero, like `pnpm test:db`. It refuses any host but
 the local stack.
 
-Setup: add the local API URL and keys to `.env.test.local`, next to `TEST_DATABASE_URL`
+Setup: `pnpm dev:setup` (in a linked worktree `pnpm db:worktree`) writes the connection details. By
+hand, add the local API URL and keys to `.env.test.local`, next to `TEST_DATABASE_URL`
 (`pnpm dlx supabase status -o env` prints them as `API_URL`, `PUBLISHABLE_KEY` and `SECRET_KEY`):
 
 ```bash
@@ -244,7 +258,7 @@ that `import "server-only"` work: the import is stubbed in this project. `module
 desktop): staff taking a Roll call, and a Uni plan submission confirmed by staff. It builds the app,
 starts the standalone server on port 3100 against the local stack, and needs the same
 `.env.test.local` as the integration tests. A server already on port 3100 is reused (not on CI), so
-you can rerun without a new build. Browsers: `pnpm exec playwright install chromium` once.
+you can rerun without a new build. A linked worktree uses a port of its own and always builds. Browsers: `pnpm exec playwright install chromium` once.
 
 Keep the suite small: see "E2E tests" in `CODING_STANDARDS.md` for what belongs here. Each test
 builds its own Facility with `e2e/fixtures.ts` (`seed.facility()`, `seed.student()`,
@@ -266,8 +280,8 @@ transaction. While a test runs, it holds a lock on the `schedules_settings` row,
 app waits for a second or two.
 
 Setup: install the PostgreSQL client (`psql`), e.g. `sudo apt install postgresql-client` or
-`brew install libpq`, and create `.env.test.local` (git-ignored by the `.env*` rule) with the local
-database:
+`brew install libpq`. `pnpm dev:setup` (in a linked worktree `pnpm db:worktree`) writes
+`.env.test.local` (git-ignored by the `.env*` rule) with the local database:
 
 ```bash
 TEST_DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:54322/postgres

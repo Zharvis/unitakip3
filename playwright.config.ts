@@ -7,6 +7,7 @@
 // test never talks to the hosted project.
 import { defineConfig, devices } from "@playwright/test";
 import { loadTestEnv } from "./scripts/test-env.mjs";
+import { e2ePort, linkedWorktree, ownStack } from "./scripts/worktree-stack.mjs";
 
 const vars = ["TEST_SUPABASE_URL", "TEST_SUPABASE_PUBLISHABLE_KEY", "TEST_SUPABASE_SECRET_KEY"] as const;
 loadTestEnv(__dirname, vars);
@@ -20,8 +21,11 @@ if (host !== "127.0.0.1" && host !== "localhost") {
   throw new Error(`TEST_SUPABASE_URL points at ${host}, not the local stack.`);
 }
 
-// Not 3000, so a running `pnpm dev` is left alone.
-const PORT = 3100;
+// Not 3000, so a running `pnpm dev` is left alone. A linked git worktree with its own stack has its own
+// port too, so it can run next to the others.
+const worktree = linkedWorktree(__dirname);
+const stack = worktree && ownStack(worktree);
+const PORT = stack ? e2ePort(stack) : 3100;
 const ci = !!process.env.CI;
 
 export default defineConfig({
@@ -48,8 +52,9 @@ export default defineConfig({
     ].join(" && "),
     // A path the proxy leaves alone: without a locale cookie, a page redirects to itself to set one.
     url: `http://localhost:${PORT}/manifest/tr`,
-    // A local run reuses a server already on the port, so tests can be rerun without a new build.
-    reuseExistingServer: !ci,
+    // A local run reuses a server already on the port, so tests can be rerun without a new build. Not in
+    // a linked worktree: the server could be another checkout's, writing to that checkout's database.
+    reuseExistingServer: !ci && !worktree,
     timeout: 300_000,
     env: {
       PORT: String(PORT),
