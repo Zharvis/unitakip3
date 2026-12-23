@@ -13,7 +13,10 @@ export type TourStop = { stop: "nav" | "search" | "bell" | "account"; target: st
 /** Search lives in the sidebar's top row, the rail's search icon, or (on a phone) Home's header icon. */
 const SEARCH_TARGET = { sidebar: "search-row", rail: "search-rail", phone: "search-icon" } as const;
 
-export function tourStops(shell: Shell, layout: TourLayout): TourStop[] {
+/** The shells with a tour: Guests get none (ADR 0021). */
+export type TourShell = Exclude<Shell, "guest">;
+
+export function tourStops(shell: TourShell, layout: TourLayout): TourStop[] {
   // A Student account has no search, and its pages all sit in its own nav (ADR 0012).
   const staffOnly: TourStop[] = shell === "staff" ? [{ stop: "search", target: SEARCH_TARGET[layout] }] : [];
   return [

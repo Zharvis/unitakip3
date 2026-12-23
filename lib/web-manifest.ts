@@ -11,7 +11,7 @@ export const THEME_COLOR = { light: "#366951", dark: "#171717" } as const;
 const BACKGROUND_COLOR = "#f8f8f8";
 const ICON = "/web-app-manifest-192x192.png";
 
-const SHELLS: readonly Shell[] = ["staff", "student"];
+const SHELLS: readonly Shell[] = ["staff", "student", "guest"];
 
 /** Where a locale's manifest is served (app/manifest/[lang]/route.ts). */
 export const manifestHref = (locale: string) => `/manifest/${locale}`;
@@ -19,8 +19,8 @@ export const manifestHref = (locale: string) => `/manifest/${locale}`;
 /**
  * The installed app's manifest in one language. Every language shares one `id`, so switching
  * language never installs a second app. The browser fetches it without the session cookie and it
- * is served statically, so every installer, staff or Student account, gets the same one: of the
- * Modules' `installShortcuts` it offers only those both shells can open, and none if no link is shared.
+ * is served statically, so every installer, whichever kind of User, gets the same one: of the
+ * Modules' `installShortcuts` it offers only those every shell can open, and none if no link is shared.
  */
 export function webManifest(
   { locale, settings, t }: Pick<I18n, "locale" | "settings" | "t">,

@@ -17,6 +17,7 @@ import { pinnedAnnouncementsPart, staffPinnedAnnouncementsPart } from "@/compone
 import { needsAttentionPart } from "@/components/needs-attention-part";
 import {
   findModule,
+  supportsGuests,
   type GuideCounts,
   type InstallShortcut,
   type ModuleManifest,
@@ -114,6 +115,14 @@ export const registry: readonly ModuleEntry[] = [
 
 /** Every Module's manifest, in display order: client-safe, for the shell. */
 export const manifests: readonly ModuleManifest[] = registry.map((e) => e.manifest);
+
+/**
+ * The Modules that support Guests (ADR 0021), in display order, each with its id and its name's
+ * message key: the only ones a Guest can be given access to. None today.
+ */
+export const guestModules: readonly Pick<ModuleManifest, "id" | "name">[] = manifests
+  .filter(supportsGuests)
+  .map(({ id, name }) => ({ id, name }));
 
 /** Every Module's install shortcuts, in Module order; the web app manifest serves the shared ones. */
 export const installShortcuts: readonly InstallShortcut[] = registry.flatMap((e) => e.manifest.installShortcuts ?? []);

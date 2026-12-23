@@ -1,7 +1,7 @@
 import { Square } from "lucide-react";
 import { createElement } from "react";
 import { describe, expect, it } from "vitest";
-import { shellNav, type ModuleManifest } from "./module-manifest";
+import { shellNav, supportsGuests, type ModuleManifest } from "./module-manifest";
 
 const icon = createElement(Square);
 
@@ -37,5 +37,18 @@ describe("a Student account's nested pages", () => {
     const { areas } = shellNav([demo], { shell: "student", path: "/me" }).navigation;
 
     expect(areas.map((a) => a.href)).toEqual(["/me", "/me/planner", "/me/plan"]);
+  });
+});
+
+describe("supportsGuests", () => {
+  const section = { href: "/guest/demo", label: "nav.board", icon } as const;
+
+  it("is true exactly for a Module that declares sections for the Guest shell", () => {
+    const declared = { none: undefined, empty: [], one: [section] };
+    expect(
+      Object.fromEntries(
+        Object.entries(declared).map(([name, guest]) => [name, supportsGuests({ sections: { ...demo.sections, guest } })]),
+      ),
+    ).toEqual({ none: false, empty: false, one: true });
   });
 });
