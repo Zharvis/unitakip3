@@ -6,7 +6,7 @@ import { ListSkeleton } from "@/components/skeleton";
 import { ThemePicker } from "@/components/theme-picker";
 import { PageHeader } from "@/components/ui";
 import { hasAppAccess, isFacilityAdminRole } from "@/lib/access";
-import { requireStudent, requireUser } from "@/lib/auth";
+import { requireGuest, requireStudent, requireUser } from "@/lib/auth";
 import { getI18n, pageTitle } from "@/lib/i18n/server";
 import { buildNotificationSettingsGroups } from "@/lib/notifications";
 import { getVapidPublicKey, listNotificationPreferences } from "@/lib/notifications-server";
@@ -15,9 +15,9 @@ import { notifications } from "@/modules/registry";
 export const generateMetadata = pageTitle("settings.title");
 
 /**
- * Settings: every User's own page, for staff and Student accounts alike. Account (read-only),
+ * Settings: every User's own page, for staff, Student accounts and Guests alike. Account (read-only),
  * Language, Appearance (this device), Notifications (this device's push card and the per-kind
- * toggles, filtered by shell), and the app's version. Nothing in it is facility-wide
+ * toggles, filtered by shell; not for System admins and Guests), and the app's version. Nothing in it is facility-wide
  * (that is Administration).
  */
 export default async function SettingsPage() {
@@ -38,9 +38,11 @@ async function Sections() {
   const { t } = i18n;
   const isSystemAdmin = user.role === "system_admin";
   const staff = hasAppAccess(user.role);
-  // An account that is neither system_admin, staff, nor a linked Student leaves like from any Student page.
-  if (!isSystemAdmin && !staff) await requireStudent();
-  const groups = isSystemAdmin
+  const isGuest = user.role === "guest";
+  // An account without access leaves: a Guest like from any Guest page, everyone else like from any Student page.
+  if (isGuest) await requireGuest();
+  else if (!isSystemAdmin && !staff) await requireStudent();
+  const groups = isSystemAdmin || isGuest
     ? null
     : buildNotificationSettingsGroups(
         notifications,
