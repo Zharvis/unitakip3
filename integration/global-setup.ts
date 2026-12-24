@@ -1,6 +1,6 @@
 // Runs once before the integration tests (see vitest.config.mts). Reads the connection details
-// from the environment or from .env.test.local (git-ignored, falling back to the main checkout in
-// linked git worktrees, as for `pnpm test:db`), refuses anything but the local stack, checks that
+// from the environment or from .env.test.local (git-ignored; a linked git worktree uses its own
+// stack, as for `pnpm test:db`), refuses anything but the local stack, checks that
 // the stack is up, and hands the details to the tests (`inject("supabase")` in
 // integration/fixtures.ts).
 import path from "node:path";
@@ -29,7 +29,11 @@ const fail = (message: string): never => {
 };
 
 export default async function setup(project: TestProject) {
-  loadTestEnv(path.resolve(import.meta.dirname, ".."), Object.values(vars));
+  try {
+    loadTestEnv(path.resolve(import.meta.dirname, ".."), Object.values(vars));
+  } catch (error) {
+    fail((error as Error).message);
+  }
   const missing = Object.values(vars).filter((name) => !process.env[name]);
   if (missing.length > 0) {
     fail(`${missing.join(", ")} not set. Put ${missing.length === 1 ? "it" : "them"} in .env.test.local.`);

@@ -102,14 +102,14 @@ lower case (`schedules`, `attendance`, …).
 - Tests run against the seeded database (`supabase/seed.sql`; CI loads it too), which has two
   Facilities: owner-level reads scope to `pg_temp.default_facility_id()`.
 - `supabase/tests/helpers.sql` is loaded before every file, Core or Module.
-- `pnpm test:db` loads `.env.test.local` from the checkout root and falls back to the main
-  checkout's `.env.test.local` in a linked git worktree.
+- `pnpm test:db` loads `.env.test.local` from the checkout root. A linked git worktree needs its own
+  stack: `pnpm db:worktree`.
 
 ## Integration tests
 
 - `pnpm test:int` runs `**/*.int.test.ts` sequentially against the local Supabase stack
-  (`fileParallelism: false` in `vitest.config.mts`) and falls back to the main checkout's
-  `.env.test.local` automatically in linked git worktrees.
+  (`fileParallelism: false` in `vitest.config.mts`); in a linked git worktree, against its own
+  (`pnpm db:worktree`).
 - For single-ticket work and intermediate merges, run scoped tests for the touched area
   (`pnpm test:int modules/<id>/`, `pnpm test:int lib/<file>.int.test.ts`, plus `pnpm test:db <id>/`
   when SQL changes) rather than the full 40+-file suite. Run `pnpm db:reset` only when migrations

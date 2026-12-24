@@ -1,45 +1,40 @@
-// Resolves and loads .env.test.local for database and integration tests.
-// In linked git worktrees (which lack the gitignored .env.test.local), falls back to the main
-// checkout's file via `git rev-parse --git-common-dir`.
+// Loads .env.test.local for the database, integration and e2e tests.
+// A linked git worktree uses only the file `pnpm db:worktree` wrote for its own stack, never the main
+// checkout's database (scripts/worktree-stack.mjs).
 
-import { spawnSync } from "node:child_process";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
+import { parseEnv } from "node:util";
+import { apiPort, dbPort, requireStack } from "./worktree-stack.mjs";
 
 /**
- * Finds `filename` in `root`, or in the main checkout of a linked git worktree.
- * @param {string} root
- * @param {string} [filename]
- * @returns {string | null}
- */
-export function resolveTestEnvFile(root, filename = ".env.test.local") {
-  const local = path.join(root, filename);
-  if (existsSync(local)) return local;
-
-  const env = { ...process.env };
-  delete env.GIT_DIR;
-  delete env.GIT_WORK_TREE;
-  delete env.GIT_COMMON_DIR;
-
-  const git = spawnSync("git", ["rev-parse", "--git-common-dir"], { cwd: root, encoding: "utf8", env });
-  const rawCommonDir = git.stdout?.trim();
-  if (git.status !== 0 || !rawCommonDir) return null;
-
-  const commonDir = path.resolve(root, rawCommonDir);
-  const shared = path.join(path.dirname(commonDir), filename);
-  return shared !== local && existsSync(shared) ? shared : null;
-}
-
-/**
- * Loads the resolved `.env.test.local` into `process.env` when any variable in `requiredVars` is unset.
+ * Loads `.env.test.local` into `process.env` when any variable in `requiredVars` is unset. Variables
+ * already set win over the file. Throws in a linked worktree without a stack of its own.
  * @param {string} root
  * @param {readonly string[]} requiredVars
- * @returns {string | null}
+ * @returns {string | null} the loaded file
  */
 export function loadTestEnv(root, requiredVars) {
   if (requiredVars.every((name) => process.env[name])) return null;
-  const envFile = resolveTestEnvFile(root);
-  if (!envFile) return null;
+  const own = requireStack(root);
+  const envFile = path.join(root, ".env.test.local");
+  if (own && !isEnvFileOf(own.stack, envFile)) {
+    throw new Error("This worktree's .env.test.local is missing or isn't for its own Supabase stack. Write it with: pnpm db:worktree");
+  }
+  if (!existsSync(envFile)) return null;
   process.loadEnvFile(envFile);
   return envFile;
+}
+
+/**
+ * Whether `envFile` points at `stack` (it may have been copied from the main checkout).
+ * @param {import("./worktree-stack.mjs").Stack} stack
+ * @param {string} envFile
+ */
+export function isEnvFileOf(stack, envFile) {
+  if (!existsSync(envFile)) return false;
+  const { TEST_DATABASE_URL, TEST_SUPABASE_URL } = parseEnv(readFileSync(envFile, "utf8"));
+  const isLocal = (/** @type {string | undefined} */ value, /** @type {number} */ port) =>
+    !!value && URL.canParse(value) && new URL(value).host === `127.0.0.1:${port}`;
+  return isLocal(TEST_DATABASE_URL, dbPort(stack)) && isLocal(TEST_SUPABASE_URL, apiPort(stack));
 }

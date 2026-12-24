@@ -13,8 +13,8 @@
 // and lists the failed ones at the end.
 //
 // Usage: pnpm test:db [--keep-going] [path-filter]   (e.g. `pnpm test:db schedules/`)
-// The connection string comes from the environment or from .env.test.local (git-ignored; linked
-// git worktrees fall back to the main checkout's .env.test.local).
+// The connection string comes from the environment or from .env.test.local (git-ignored; a linked
+// git worktree uses its own stack, see scripts/worktree-stack.mjs).
 
 import { spawnSync } from "node:child_process";
 import path from "node:path";
@@ -24,7 +24,12 @@ import { loadTestEnv } from "./test-env.mjs";
 const root = path.resolve(import.meta.dirname, "..");
 const testsDir = path.join(root, "supabase", "tests");
 
-loadTestEnv(root, ["TEST_DATABASE_URL"]);
+try {
+  loadTestEnv(root, ["TEST_DATABASE_URL"]);
+} catch (error) {
+  console.error(error.message);
+  process.exit(2);
+}
 if (!process.env.TEST_DATABASE_URL) {
   console.error('TEST_DATABASE_URL is not set. Put it in .env.test.local (see README, "Database tests").');
   process.exit(2);

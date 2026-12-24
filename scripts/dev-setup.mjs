@@ -7,14 +7,17 @@
 //    (existing files are preserved unless `--force` is passed).
 // 4. Reports optional tool checks (`psql`, `gh`, remote Supabase link).
 //
+// In a linked git worktree it uses that worktree's own stack (`pnpm db:worktree`) and refuses
+// without one.
+//
 // Usage: pnpm dev:setup [--force]
 
 import { spawnSync } from "node:child_process";
 import { existsSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
+import { linkedWorktree, localSupabase } from "./worktree-stack.mjs";
 
-const SUPABASE = "supabase@3.2.0";
 const ALLOWED_FLAGS = new Set(["--force"]);
 const LOCAL_HOSTS = new Set(["127.0.0.1", "localhost"]);
 
@@ -141,6 +144,14 @@ function main() {
   const run = (cmd, cmdArgs, opts = {}) =>
     spawnSync(cmd, cmdArgs, { cwd: root, encoding: "utf8", ...opts });
 
+  let supabase;
+  try {
+    supabase = localSupabase(root);
+  } catch (error) {
+    console.error(error instanceof Error ? error.message : error);
+    process.exit(2);
+  }
+
   // 1. Docker must be installed and running for local Supabase.
   const docker = run("docker", ["info", "--format", "{{.ServerVersion}}"]);
   if (docker.status !== 0) {
@@ -149,8 +160,6 @@ function main() {
   }
 
   // 2. Start local Supabase if it isn't already running.
-  const supabase = (subArgs, opts = {}) => run("pnpm", ["dlx", "--silent", SUPABASE, ...subArgs], opts);
-
   let statusRes = supabase(["status", "-o", "json"]);
   let status;
   try {
@@ -161,7 +170,7 @@ function main() {
 
   if (!status) {
     console.log("Starting local Supabase stack...");
-    const started = supabase(["start"], { stdio: "inherit" });
+    const started = run("node", [path.join("scripts", "db-stack.mjs"), "start"], { stdio: "inherit" });
     if (started.status !== 0) {
       console.error("Failed to start the local Supabase stack.");
       process.exit(started.status ?? 1);
@@ -198,7 +207,8 @@ function main() {
   if (gh.error || gh.status !== 0) {
     notes.push("GitHub CLI isn't logged in (run `gh auth login` to manage issues/PRs).");
   }
-  if (!status.linkedProjectRef) {
+  // Migrations are pushed from the main checkout; a worktree's stack is never linked.
+  if (!status.linkedProjectRef && !linkedWorktree(root)) {
     notes.push("Supabase CLI isn't linked to a remote project (run `pnpm dlx supabase login` and `pnpm dlx supabase link --project-ref <ref>` only if you push migrations).");
   }
 
