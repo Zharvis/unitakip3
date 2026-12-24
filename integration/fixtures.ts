@@ -1,8 +1,10 @@
 // Fixtures and sign-in for the integration tests (`pnpm test:int`, see vitest.config.mts).
 //
-// Fixtures are written with a service-role client, so RLS doesn't get in the way. Names get a
-// random suffix: the local stack is shared with the seed, `pnpm dev` and other test runs, so tests
-// compare through the ids they get back, never through names or row counts.
+// Fixtures are written with a service-role client, so RLS doesn't get in the way. Every test file
+// gets a Facility of its own, where its fixtures go unless a test names another: files run beside
+// each other on one database, next to the seed and `pnpm dev`, and never see each other's rows.
+// A file's tests share its Facility, so names get a random suffix and tests compare through the ids
+// they get back. What belongs to no Facility is shared by all files: see vitest.config.mts.
 //
 //   const fx = setupFixtures();          // at the top of a test file
 //   const ada = await fx.student({ firstName: "Ada" });
@@ -24,8 +26,8 @@ type Role = Database["public"]["Enums"]["app_role"];
 /** A signed-in client: requests run as that user, so RLS applies. */
 export type UserClient = SupabaseClient<Database>;
 
-/** A seeded login. */
-export type TestUser = { id: string; email: string; password: string };
+/** A seeded login, for `signIn`. */
+export type TestUser = { id: string; email: string };
 
 const clientOptions = { auth: { persistSession: false, autoRefreshToken: false } };
 
@@ -34,13 +36,35 @@ function serviceClient() {
   return createClient<Database>(url, secretKey, clientOptions);
 }
 
-/** Signs in with email and password as `user`, like the app's Dev only login. */
+/**
+ * Signs in as `user` with a one-time token from Auth's admin API: the same kind of session as any
+ * other sign-in, without the password check that Auth makes slow on purpose. Sign in one user once at
+ * a time: a new token replaces that user's earlier one.
+ */
 export async function signIn(user: TestUser): Promise<UserClient> {
   const { url, publishableKey } = inject("supabase");
+  const link = await serviceClient().auth.admin.generateLink({ type: "magiclink", email: user.email });
+  if (link.error) throw new Error(`Sign-in as ${user.email} failed: ${link.error.message}`);
   const client = createClient<Database>(url, publishableKey, clientOptions);
-  const { error } = await client.auth.signInWithPassword({ email: user.email, password: user.password });
+  const { error } = await client.auth.verifyOtp({ type: "magiclink", token_hash: link.data.properties.hashed_token });
   if (error) throw new Error(`Sign-in as ${user.email} failed: ${error.message}`);
   return client;
+}
+
+/**
+ * Creates a confirmed Auth user. Nobody signs in with a password (see `signIn`), so it gets a fixed
+ * bcrypt hash of lowest cost: without one, Auth makes up a password and spends over 0.1 s hashing it.
+ */
+export async function createAuthUser(db: UserClient, fullName: string): Promise<TestUser> {
+  const email = `int-${randomUUID()}@example.test`;
+  const { data, error } = await db.auth.admin.createUser({
+    email,
+    password_hash: "$2a$04$NMy.1Z/lbRIv/Et//RIVYuvO11XYVWelJh62puLu1c6dHjgis.AVi",
+    email_confirm: true,
+    user_metadata: { full_name: fullName },
+  });
+  if (error || !data.user) throw new Error(`Fixture user failed: ${error?.message ?? "no user"}`);
+  return { id: data.user.id, email };
 }
 
 /** Who a fixture User is to `joinFacilityByCode` (fixture Users are named `Test <role>`). */
@@ -138,7 +162,7 @@ export function setupFixtures() {
   });
 
   async function group(kind: "group" | "club", name: string, members: number[], facilityId?: number) {
-    const resolvedFacilityId = facilityId ?? (await defaultFacilityId());
+    const resolvedFacilityId = facilityId ?? (await ownFacilityId());
     const row = must(
       await db
         .from("groups")
@@ -167,14 +191,37 @@ export function setupFixtures() {
     return row;
   }
 
-  let defaultFacilityIdPromise: Promise<number> | null = null;
-  function defaultFacilityId(): Promise<number> {
-    defaultFacilityIdPromise ??= (async () => {
-      const row = must(await db.from("facilities").select("id").order("id").limit(1).single(), "default facility");
-      return row.id;
-    })();
-    return defaultFacilityIdPromise;
+  /** A Facility with each Module's seeded lists (system locations, Roll call marks, a Duty area). */
+  async function facility({
+    name = "Facility",
+    isActive = true,
+  }: {
+    name?: string;
+    isActive?: boolean;
+  } = {}): Promise<Row<"facilities">> {
+    const row = must(
+      await db
+        .from("facilities")
+        .insert({
+          name: uniqueName(name),
+          is_active: isActive,
+          public_id: GENERATED_PUBLIC_ID,
+          join_code: GENERATED_JOIN_CODE,
+        })
+        .select()
+        .single(),
+      `facility ${name}`,
+    );
+    created.facilities.push(row.id);
+    for (const seed of ["schedules_seed_facility", "attendance_seed_facility", "duties_seed_facility"] as const) {
+      const { error } = await db.rpc(seed, { p_facility_id: row.id });
+      if (error) throw new Error(`Fixture facility ${name}: ${seed} failed: ${error.message}`);
+    }
+    return row;
   }
+
+  let ownFacility: Promise<Row<"facilities">> | null = null;
+  const ownFacilityId = async () => (await (ownFacility ??= facility({ name: "Test file" }))).id;
 
   async function studentFacilityId(studentId: number): Promise<number> {
     const row = must(await db.from("students").select("facility_id").eq("id", studentId).single(), "student facility");
@@ -190,28 +237,20 @@ export function setupFixtures() {
       role === "system_admin"
         ? null
         : facilityId === undefined
-          ? await defaultFacilityId()
+          ? await ownFacilityId()
           : facilityId;
-    const email = `int-${randomUUID()}@example.test`;
-    const password = randomUUID();
-    const { data, error } = await db.auth.admin.createUser({
-      email,
-      password,
-      email_confirm: true,
-      user_metadata: { full_name: `Test ${role}` },
-    });
-    if (error || !data.user) throw new Error(`Fixture user failed: ${error?.message ?? "no user"}`);
-    created.users.push(data.user.id);
+    const account = await createAuthUser(db, `Test ${role}`);
+    created.users.push(account.id);
     must(
       await db
         .from("profiles")
         .update({ role, student_id: studentId, facility_id: resolvedFacilityId })
-        .eq("id", data.user.id)
+        .eq("id", account.id)
         .select()
         .single(),
       `${role} profile`,
     );
-    return { id: data.user.id, email, password };
+    return account;
   }
 
   return {
@@ -234,7 +273,7 @@ export function setupFixtures() {
       travelMinutes?: number | null;
       facilityId?: number;
     } = {}): Promise<Row<"students">> {
-      const resolvedFacilityId = facilityId ?? (await defaultFacilityId());
+      const resolvedFacilityId = facilityId ?? (await ownFacilityId());
       const row = must(
         await db
           .from("students")
@@ -264,7 +303,7 @@ export function setupFixtures() {
       group("club", name, members, facilityId),
 
     async location(name = "Location", facilityId?: number): Promise<Row<"locations">> {
-      const resolvedFacilityId = facilityId ?? (await defaultFacilityId());
+      const resolvedFacilityId = facilityId ?? (await ownFacilityId());
       const row = must(
         await db
           .from("locations")
@@ -277,9 +316,9 @@ export function setupFixtures() {
       return row;
     },
 
-    /** A system location (`facility` or `uni`) in `facilityId` (default active Facility if omitted). */
+    /** A system location (`facility` or `uni`) in `facilityId` (this file's own if omitted). */
     async systemLocation(role: "facility" | "uni", facilityId?: number): Promise<Row<"locations">> {
-      const resolvedFacilityId = facilityId ?? (await defaultFacilityId());
+      const resolvedFacilityId = facilityId ?? (await ownFacilityId());
       return must(
         await db.from("locations").select().eq("role", role).eq("facility_id", resolvedFacilityId).single(),
         `${role} location`,
@@ -288,11 +327,10 @@ export function setupFixtures() {
 
     /**
      * The current Schedules settings (holiday mode, Uni plans expected from) for `facilityId`
-     * (default active Facility if omitted). Read-only on purpose: default-Facility settings are
-     * shared with every other run, so tests adapt to them instead of changing them.
+     * (this file's own if omitted).
      */
     async settings(facilityId?: number): Promise<Row<"schedules_settings">> {
-      const resolvedFacilityId = facilityId ?? (await defaultFacilityId());
+      const resolvedFacilityId = facilityId ?? (await ownFacilityId());
       return must(
         await db.from("schedules_settings").select().eq("facility_id", resolvedFacilityId).single(),
         "settings",
@@ -300,8 +338,8 @@ export function setupFixtures() {
     },
 
     /**
-     * A Holiday period, days as "YYYY-MM-DD". Periods in the default Facility are shared with every
-     * other run and put Holiday mode in effect, so tests use days far from today.
+     * A Holiday period, days as "YYYY-MM-DD". One that covers today puts Holiday mode in effect for
+     * the file's other tests, so tests use days far from today.
      */
     async holidayPeriod(
       firstDay: string,
@@ -309,7 +347,7 @@ export function setupFixtures() {
       name: string | null = null,
       facilityId?: number,
     ): Promise<Row<"holiday_periods">> {
-      const resolvedFacilityId = facilityId ?? (await defaultFacilityId());
+      const resolvedFacilityId = facilityId ?? (await ownFacilityId());
       const row = must(
         await db
           .from("holiday_periods")
@@ -323,11 +361,11 @@ export function setupFixtures() {
     },
 
     /**
-     * A Cycle, days as "YYYY-MM-DD". Cycles are shared with every other run and may not overlap
-     * (and alter Attendance defaults when covering today), so tests use isolated far-future dates.
+     * A Cycle, days as "YYYY-MM-DD". A Facility's Cycles may not overlap (and alter Attendance
+     * defaults when covering today), so a file's tests use separate far-future dates.
      */
     async cycle(firstDay: string, lastDay: string, facilityId?: number): Promise<Row<"cycles">> {
-      const resolvedFacilityId = facilityId ?? (await defaultFacilityId());
+      const resolvedFacilityId = facilityId ?? (await ownFacilityId());
       const row = must(
         await db.from("cycles").insert({ first_day: firstDay, last_day: lastDay, facility_id: resolvedFacilityId }).select().single(),
         "cycle",
@@ -443,7 +481,7 @@ export function setupFixtures() {
       name = "Roll call",
       { retired = false, facilityId }: { retired?: boolean; facilityId?: number } = {},
     ): Promise<Row<"roll_call_titles">> {
-      const resolvedFacilityId = facilityId ?? (await defaultFacilityId());
+      const resolvedFacilityId = facilityId ?? (await ownFacilityId());
       const row = must(
         await db
           .from("roll_call_titles")
@@ -466,7 +504,7 @@ export function setupFixtures() {
       name = "Late",
       { color = "#7c3aed", retired = false, facilityId }: { color?: string; retired?: boolean; facilityId?: number } = {},
     ): Promise<Row<"roll_call_marks">> {
-      const resolvedFacilityId = facilityId ?? (await defaultFacilityId());
+      const resolvedFacilityId = facilityId ?? (await ownFacilityId());
       const row = must(
         await db
           .from("roll_call_marks")
@@ -521,9 +559,9 @@ export function setupFixtures() {
       return id;
     },
 
-    /** The seeded Roll call marks (present, absent, excused), by key, for `facilityId` (default active Facility if omitted). */
+    /** The seeded Roll call marks (present, absent, excused), by key, for `facilityId` (this file's own if omitted). */
     async seededMarks(facilityId?: number): Promise<Record<"present" | "absent" | "excused", Row<"roll_call_marks">>> {
-      const resolvedFacilityId = facilityId ?? (await defaultFacilityId());
+      const resolvedFacilityId = facilityId ?? (await ownFacilityId());
       const rows = must(
         await db.from("roll_call_marks").select().eq("facility_id", resolvedFacilityId).not("key", "is", null),
         "seeded marks",
@@ -531,41 +569,16 @@ export function setupFixtures() {
       return Object.fromEntries(rows.map((m) => [m.key, m])) as Record<"present" | "absent" | "excused", Row<"roll_call_marks">>;
     },
 
-    /** A Facility (boarding house). The name gets a random suffix, and its default Duty area is seeded. */
-    async facility({
-      name = "Facility",
-      isActive = true,
-    }: {
-      name?: string;
-      isActive?: boolean;
-    } = {}): Promise<Row<"facilities">> {
-      const row = must(
-        await db
-          .from("facilities")
-          .insert({
-            name: uniqueName(name),
-            is_active: isActive,
-            public_id: GENERATED_PUBLIC_ID,
-            join_code: GENERATED_JOIN_CODE,
-          })
-          .select()
-          .single(),
-        `facility ${name}`,
-      );
-      created.facilities.push(row.id);
-      const { error: schedulesSeedErr } = await db.rpc("schedules_seed_facility", { p_facility_id: row.id });
-      if (schedulesSeedErr) throw new Error(`Fixture facility ${name} schedules seed failed: ${schedulesSeedErr.message}`);
-      const { error: attendanceSeedErr } = await db.rpc("attendance_seed_facility", { p_facility_id: row.id });
-      if (attendanceSeedErr) throw new Error(`Fixture facility ${name} attendance seed failed: ${attendanceSeedErr.message}`);
-      const { error: dutiesSeedErr } = await db.rpc("duties_seed_facility", { p_facility_id: row.id });
-      if (dutiesSeedErr) throw new Error(`Fixture facility ${name} duties seed failed: ${dutiesSeedErr.message}`);
-      return row;
-    },
+    /** Another Facility (boarding house). The name gets a random suffix. */
+    facility,
 
-    /** A staff User in `facilityId` (default active Facility if omitted). Sign in with `signIn`. */
+    /** The id of this file's own Facility, created on first use: where fixtures go unless told otherwise. */
+    ownFacilityId,
+
+    /** A staff User in `facilityId` (this file's own if omitted). Sign in with `signIn`. */
     staff: (facilityId?: number): Promise<TestUser> => user("staff", null, facilityId),
 
-    /** A Facility admin User in `facilityId` (default active Facility if omitted). Sign in with `signIn`. */
+    /** A Facility admin User in `facilityId` (this file's own if omitted). Sign in with `signIn`. */
     facilityAdmin: (facilityId?: number): Promise<TestUser> => user("facility_admin", null, facilityId),
 
     /** A platform-only System admin User (`facility_id` always null). Sign in with `signIn`. */
@@ -589,11 +602,11 @@ export function setupFixtures() {
     },
 
     /**
-     * A Guest (ADR 0021) in `facilityId` (default active Facility if omitted) with Module access to
+     * A Guest (ADR 0021) in `facilityId` (this file's own if omitted) with Module access to
      * `modules`; pass `[]` for a Guest without any.
      */
     async guest(modules: string[] = ["laundry"], facilityId?: number): Promise<TestUser> {
-      const resolvedFacilityId = facilityId ?? (await defaultFacilityId());
+      const resolvedFacilityId = facilityId ?? (await ownFacilityId());
       const account = await user("guest", null, resolvedFacilityId);
       if (modules.length) {
         must(
@@ -607,7 +620,7 @@ export function setupFixtures() {
       return account;
     },
 
-    /** A User still waiting for access: the `pending` role attached to `facilityId` (default active Facility if omitted). */
+    /** A User still waiting for access: the `pending` role attached to `facilityId` (this file's own if omitted). */
     pendingUser: (facilityId?: number | null): Promise<TestUser> => user("pending", null, facilityId),
 
     /** A newly signed-in `pending` User with no Facility attached (`facility_id` is null). */

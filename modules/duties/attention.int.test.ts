@@ -35,7 +35,7 @@ async function cleanupTestData() {
     await fx.db.from("duty_plans").delete().in("id", madePlans);
     madePlans.length = 0;
   }
-  await fx.db.from("duty_plans").delete().in("status", ["draft", "active"]);
+  await fx.db.from("duty_plans").delete().eq("facility_id", await fx.ownFacilityId()).in("status", ["draft", "active"]);
   if (madeDutyTypes.length > 0) {
     await fx.db.from("duty_types").delete().in("id", madeDutyTypes);
     madeDutyTypes.length = 0;
@@ -50,7 +50,7 @@ async function newDutyType(label: string) {
   return { id, name };
 }
 
-/** Ensures any pre-existing non-retired Duty types in the shared DB are covered in a draft. */
+/** Ensures any pre-existing non-retired Duty types in the Facility are covered in a draft. */
 async function coverBaselineTypes(
   draftId: number,
   studentId: number,

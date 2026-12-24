@@ -4,9 +4,9 @@
 // - `dutyPlanOverview`: the whole active Duty plan for `/me/duties`, with locale-formatted and
 //   locale-sorted assignees, `ownDuties` and per-Duty `isMine` flags, grouped by Duty area
 //
-// Cleans up test Duty plans and Duty types via service_role (`fx.db`) so singleton draft/active
-// slots never collide with other suites. The Duty type catalog is shared with other suites and the
-// seed, so overview assertions look only at the Duty types made here.
+// Cleans up its Facility's Duty plans via service_role (`fx.db`) so the single draft/active slots are
+// free for each test. The tests share one Duty type catalog, so overview assertions look only at the
+// Duty types their test made.
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest";
 import { setupFixtures, signIn, uniqueDutyTypeCode, uniqueName, type UserClient } from "@/integration/fixtures";
 import { localeSettings } from "@/lib/i18n/config";
@@ -50,7 +50,7 @@ async function cleanupDutyPlans() {
     await fx.db.from("duty_plans").delete().in("id", madePlans);
     madePlans.length = 0;
   }
-  await fx.db.from("duty_plans").delete().in("status", ["draft", "active"]);
+  await fx.db.from("duty_plans").delete().eq("facility_id", await fx.ownFacilityId()).in("status", ["draft", "active"]);
 }
 
 beforeAll(async () => {

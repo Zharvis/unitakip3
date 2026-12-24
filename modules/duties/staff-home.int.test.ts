@@ -19,7 +19,7 @@ let benId: number;
 const ctx = () => ({ supabase: staff, i18n, viewer: null as never, now: new Date() });
 
 async function cleanup() {
-  await fx.db.from("duty_plans").delete().in("status", ["draft", "active"]);
+  await fx.db.from("duty_plans").delete().eq("facility_id", await fx.ownFacilityId()).in("status", ["draft", "active"]);
   if (madeTypes.length > 0) await fx.db.from("duty_types").delete().in("id", madeTypes);
   madeTypes.length = 0;
 }

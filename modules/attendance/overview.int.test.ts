@@ -1,5 +1,5 @@
 // The Roll call overview's filters and paging, against the local stack, signed in as staff. The
-// stack is shared, so every test filters by a title of its own.
+// tests share one Facility, so each filters by a title of its own.
 import { beforeAll, describe, expect, test } from "vitest";
 import { backdateRollCalls } from "@/integration/backdate";
 import { setupFixtures, signIn, type UserClient } from "@/integration/fixtures";

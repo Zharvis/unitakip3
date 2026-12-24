@@ -1,6 +1,6 @@
 // The board's Block in a Roll call, against the local stack with Schedules' real board read: the
 // snapshot each student row stores when the student is added (at the start or later), and the
-// "Expected at a Location now" scope. The stack is shared, so each test puts its students at a
+// "Expected at a Location now" scope. The tests share one Facility, so each puts its students at a
 // Location of its own, through an Exception spanning now.
 import { beforeAll, describe, expect, test } from "vitest";
 import { setupFixtures, signIn, type UserClient } from "@/integration/fixtures";

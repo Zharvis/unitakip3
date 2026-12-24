@@ -1,6 +1,6 @@
 // Standing Duty plans & assignments through the server-only DAL against the local Supabase stack.
-// Because duty_plans enforces singleton `draft` and `active` slots globally, this file cleans up
-// any test plans via service_role (`fx.db`) before and after tests so runs stay isolated.
+// Because duty_plans enforces one `draft` and one `active` slot per Facility, this file cleans up its
+// Facility's plans via service_role (`fx.db`) before and after tests so they stay isolated.
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest";
 import { setupFixtures, signIn, uniqueDutyTypeCode, uniqueName, type UserClient } from "@/integration/fixtures";
 import { UserError } from "@/lib/action";
@@ -29,8 +29,8 @@ async function cleanupDutyPlans() {
     await fx.db.from("duty_plans").delete().in("id", madePlans);
     madePlans.length = 0;
   }
-  // Ensure singleton draft/active slots are clear if an earlier run left one behind.
-  await fx.db.from("duty_plans").delete().in("status", ["draft", "planned", "active"]);
+  // Ensure singleton draft/active slots are clear if an earlier test left one behind.
+  await fx.db.from("duty_plans").delete().eq("facility_id", await fx.ownFacilityId()).in("status", ["draft", "planned", "active"]);
 }
 
 beforeAll(async () => {

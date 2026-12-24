@@ -13,7 +13,7 @@ import en from "@/locales/en/messages.json";
 const fx = setupFixtures();
 const i18n = createI18n(localeSettings("en"), en);
 
-// A Monday far from any Holiday period the other suites make.
+// A Monday far from any Holiday period made here.
 const at = (hhmm: string) => localToDate(`2026-11-16T${hhmm}`);
 
 let staff: UserClient;

@@ -17,7 +17,9 @@ export function backdateRollCalls(startedAt: Record<number, string>) {
 
 /**
  * Inserts `count` saved Roll calls under `titleId`, one minute apart ending at `lastStartedAt`, each
- * with `studentId` given `markId`: in bulk and around the triggers, for reads past the row cap.
+ * with `studentId` given `markId`: in bulk and around the triggers, for reads past the row cap. The
+ * tables are analyzed after it, as autovacuum would: until then the planner expects a Facility it has
+ * no statistics on to have next to no rows, and a read of them all runs into the statement timeout.
  */
 export function seedSavedRollCalls({
   count,
@@ -41,7 +43,8 @@ export function seedSavedRollCalls({
       returning id, facility_id
     )
     insert into public.roll_call_students (facility_id, roll_call_id, student_id, mark_id)
-    select facility_id, id, ${Number(studentId)}, ${Number(markId)} from rc;`);
+    select facility_id, id, ${Number(studentId)}, ${Number(markId)} from rc;
+    analyze public.roll_calls, public.roll_call_students;`);
 }
 
 /** Runs `sql` with triggers off (`session_replication_role = replica`). */

@@ -23,7 +23,7 @@ async function cleanupDutyPlans() {
     await fx.db.from("duty_plans").delete().in("id", madePlans);
     madePlans.length = 0;
   }
-  await fx.db.from("duty_plans").delete().in("status", ["draft", "active"]);
+  await fx.db.from("duty_plans").delete().eq("facility_id", await fx.ownFacilityId()).in("status", ["draft", "active"]);
 }
 
 beforeAll(async () => {

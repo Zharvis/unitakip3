@@ -288,6 +288,7 @@ describe("Web Push delivery engine (integration)", () => {
       const rows = await senderWith(transport).send({
         kind: WAITING.id,
         audience: { type: "all_staff" },
+        facilityId: await fx.ownFacilityId(),
         link: "/submissions/s5t6v7",
       });
 
@@ -355,6 +356,7 @@ describe("Web Push delivery engine (integration)", () => {
     await senderWith(transport).send({
       kind: WAITING.id,
       audience: { type: "all_staff" },
+      facilityId: await fx.ownFacilityId(),
       link: "/submissions/w8x9y3",
     });
 

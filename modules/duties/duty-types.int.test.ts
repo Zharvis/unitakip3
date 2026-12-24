@@ -1,5 +1,5 @@
 // Duties' managed catalog of Duty types through its server-only data layer, against the local
-// stack, signed in as admin, staff, and a linked Student account. The stack is shared, so tests
+// stack, signed in as admin, staff, and a linked Student account. The tests share one Facility, so they
 // compare the entries they created and clean up in afterAll.
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { setupFixtures, signIn, uniqueDutyTypeCode, uniqueName, type UserClient } from "@/integration/fixtures";

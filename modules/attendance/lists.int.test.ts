@@ -1,5 +1,5 @@
 // Attendance's managed lists (Roll call titles and marks) through its data layer, against the
-// local stack, signed in as an admin and as staff. The stack is shared, so tests compare the
+// local stack, signed in as an admin and as staff. The tests share one Facility, so they compare the
 // entries they created, never whole lists.
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { setupFixtures, signIn, uniqueMarkCode, uniqueName, type UserClient } from "@/integration/fixtures";
@@ -423,20 +423,18 @@ describe("Editing a mark", () => {
 });
 
 describe("Rate band levels", () => {
-  // The levels are one row shared with every other run: put back whatever was there.
+  // The levels are one row for the whole Facility: put back whatever was there.
   let before: Levels;
   beforeAll(async () => {
     before = (await lists.rateLevels(staff))!;
   });
   afterAll(async () => {
-    const { data: fac } = await fx.db.from("facilities").select("id").order("id").limit(1).single();
-    if (fac) {
-      await fx.db.from("attendance_settings").update({ yellow_from: before.lower, green_from: before.upper }).eq("facility_id", fac.id);
-    }
+    const facilityId = await fx.ownFacilityId();
+    await fx.db.from("attendance_settings").update({ yellow_from: before.lower, green_from: before.upper }).eq("facility_id", facilityId);
   });
 
   test("start at 75% (yellow from) and 90% (green from)", async () => {
-    // Every run puts the levels back, so they are still what the database started with.
+    // Read before any test here changed them, so they are what a new Facility starts with.
     expect(before).toEqual({ lower: 75, upper: 90 });
   });
 

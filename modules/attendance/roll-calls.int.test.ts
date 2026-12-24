@@ -1,10 +1,9 @@
 // Taking a Roll call through Attendance's data layer, against the local stack, signed in as staff:
 // starting it for each scope, marking, notes, adding and removing students, saving, and the
-// overview. The stack is shared, so tests look at their own Roll calls and students only.
+// overview. The tests share one Facility, so they look at their own Roll calls and students only.
 import { beforeAll, describe, expect, test } from "vitest";
-import { randomUUID } from "node:crypto";
 import { backdateRollCalls } from "@/integration/backdate";
-import { setupFixtures, signIn, type UserClient } from "@/integration/fixtures";
+import { createAuthUser, setupFixtures, signIn, type UserClient } from "@/integration/fixtures";
 import { UserError } from "@/lib/action";
 import { localeSettings } from "@/lib/i18n/config";
 import { createI18n } from "@/lib/i18n/core";
@@ -499,7 +498,7 @@ describe("the overview", () => {
     const expected = { [busy]: [{ userId: colleagueId, name: colleagueName }], [quiet]: [] };
     expect(await listed((await rollCalls.overview(staff, { titleId: own.id })).rollCalls)).toEqual(expected);
     expect(await listed(await rollCalls.open(staff))).toEqual(expected);
-    // Saved, so other files' counts of open Roll calls on the shared stack don't name anyone.
+    // Saved, so no later test here meets them open.
     await Promise.all([rollCalls.save(staff, busy), rollCalls.save(staff, quiet)]);
   });
 
@@ -507,13 +506,9 @@ describe("the overview", () => {
     const [ada] = await students(1);
     const own = await fx.rollCallTitle("Taken by");
     // Made by hand rather than with fx.staff(), which would try to delete it again on cleanup.
-    const email = `int-${randomUUID()}@example.test`;
-    const password = randomUUID();
-    const { data } = await fx.db.auth.admin.createUser({ email, password, email_confirm: true, user_metadata: { full_name: "Gone Starter" } });
-    const gone = data.user!;
-    const { data: fac } = await fx.db.from("facilities").select("id").order("id").limit(1).single();
-    await fx.db.from("profiles").update({ role: "staff", facility_id: fac!.id }).eq("id", gone.id).throwOnError();
-    const leaver = await signIn({ id: gone.id, email, password });
+    const gone = await createAuthUser(fx.db, "Gone Starter");
+    await fx.db.from("profiles").update({ role: "staff", facility_id: await fx.ownFacilityId() }).eq("id", gone.id).throwOnError();
+    const leaver = await signIn(gone);
     const { id: kept } = await rollCalls.start(staff, t, { titleId: own.id, scope: { kind: "selection" }, studentIds: [ada.id] });
     const { id: orphan } = await rollCalls.start(leaver, t, { titleId: own.id, scope: { kind: "selection" }, studentIds: [ada.id] });
     await rollCalls.setMark(leaver, orphan, ada.id, marks.present.id);

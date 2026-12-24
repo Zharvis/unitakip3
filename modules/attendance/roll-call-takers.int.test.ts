@@ -2,8 +2,8 @@
 // through its data layer against the local stack, next to staff and a plain Student account:
 // every Roll call dated today (facility-local) to read and work in, open or saved, Roll calls of
 // their own to start, never a delete, an earlier day, a Block, the Location scope, the Report or a
-// student's history. The stack is shared, so each test looks only at the Roll calls and students
-// it made.
+// student's history. The tests share one Facility, so each looks only at the Roll calls and
+// students it made.
 import { beforeAll, describe, expect, test } from "vitest";
 import { backdateRollCalls } from "@/integration/backdate";
 import { setupFixtures, signIn, type UserClient } from "@/integration/fixtures";

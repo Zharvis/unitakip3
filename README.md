@@ -200,10 +200,11 @@ release note.
 ## Integration tests
 
 `pnpm test:int` tests TypeScript modules against the local stack (`pnpm db:start`) as real
-signed-in users, so RLS is part of what's tested. Files run one after another. Before any test
-runs, the setup checks the connection details and that the stack answers; when something is
-missing it stops with a message and exits non-zero, like `pnpm test:db`. It refuses any host but
-the local stack.
+signed-in users, so RLS is part of what's tested. Two files run at a time, each in a
+Facility of its own; the few that touch what all Facilities share (`serialFiles` in
+`vitest.config.mts`) run after them, one by one. Before any test runs, the setup checks the
+connection details and that the stack answers; when something is missing it stops with a message and
+exits non-zero, like `pnpm test:db`. It refuses any host but the local stack.
 
 Setup: `pnpm dev:setup` (in a linked worktree `pnpm db:worktree`) writes the connection details. By
 hand, add the local API URL and keys to `.env.test.local`, next to `TEST_DATABASE_URL`
@@ -222,15 +223,18 @@ Writing a test: name it `*.int.test.ts` and use the helpers in `integration/fixt
 - `const fx = setupFixtures()` at the top level of the file. Its helpers seed fixtures with a
   service-role client: `student`, `group(name, members)`, `club(name, members)`, `location`,
   `holidayPeriod`, `uniEntry`, `groupEntry`, `groupPlanArchive`, `exception`, `staff()` and `studentAccount(studentId)` (a
-  linked Student account), plus the read-only `systemLocation(role)` and `settings()`. Names get a
+  linked Student account), plus the read-only `systemLocation(role)` and `settings()`. They work in
+  the file's own Facility (`ownFacilityId()`) unless given another from `facility()`. Names get a
   random suffix. Everything created is deleted after the file's last test, also when a test fails.
-  Tests never reset the database or change the settings, since other runs share them.
-- `await signIn(user)` signs in with email and password as a seeded user and returns a client
-  that RLS applies to, typed like the app's own.
+- `await signIn(user)` signs in as a seeded user, with a one-time token instead of a password (Auth
+  hashes those slowly), and returns a client that RLS applies to, typed like the app's own.
 
-The local database also holds the seed data and other runs' fixtures, so compare through the
-fixtures' ids, never through names or row counts: a read for every Student (such as
-`board.now(staff, at)`) also returns seeded Students, so assert on your fixtures' entries. Modules
+A file's tests share its Facility, so compare through the fixtures' ids, never through names or row
+counts: a read for every Student (such as `board.now(staff, at)`) also returns the other tests'
+Students, so assert on your fixtures' entries. The service-role client `fx.db` sees every Facility:
+scope its writes to ids you made or to `ownFacilityId()`, or they hit the files running beside yours.
+A test that reads or changes something outside any Facility (due Notifications, the System admins, a
+table's constraint) goes in a file listed in `serialFiles`; tests never reset the database. Modules
 that `import "server-only"` work: the import is stubbed in this project. `modules/schedules/board.int.test.ts`
 (the board-read module) is an example.
 

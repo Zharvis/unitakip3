@@ -1,7 +1,7 @@
 // A Student account's own attendance through `modules/attendance/my-attendance.ts` against the
 // local stack (docs/CONTEXT.md, "My attendance"; ADR 0010, ADR 0012): own marks from saved Roll
 // calls only, the 4-week Attendance rate with current Mark weights, and nothing for anyone else.
-// The stack is shared, so each test uses its own students (and its own marks for weight changes).
+// The tests share one Facility, so each uses its own students (and its own marks for weight changes).
 import { beforeAll, describe, expect, test } from "vitest";
 import { backdateRollCalls, seedSavedRollCalls } from "@/integration/backdate";
 import { setupFixtures, signIn, type TestUser, type UserClient } from "@/integration/fixtures";
@@ -40,14 +40,14 @@ async function account(studentId: number) {
   return signIn(await fx.studentAccount(studentId));
 }
 
-function studentViewer(user: TestUser, studentId: number) {
+function studentViewer(user: TestUser, studentId: number, facilityId: number) {
   return {
     id: user.id,
     email: user.email,
     fullName: "Test Student",
     role: "student" as const,
-    facilityId: 1,
-    facilityName: "Default Facility",
+    facilityId,
+    facilityName: "Test file",
     facilityActive: true,
     studentId,
     rollCallTaker: false,
@@ -271,7 +271,7 @@ describe("myAttendance", () => {
     const loaded = await homeCalendarPart.load({
       supabase: client,
       i18n,
-      viewer: studentViewer(user, ada.id),
+      viewer: studentViewer(user, ada.id, ada.facility_id),
       studentId: ada.id,
       now,
     });

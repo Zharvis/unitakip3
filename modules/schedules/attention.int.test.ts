@@ -1,6 +1,6 @@
 // What Schedules offers staff Home and the navigation (its registry entry's attention, and the
-// review queue), against the local stack. The count is facility-wide, which other test runs on the
-// shared stack also change, so the tests compare against what is there instead of absolute numbers.
+// review queue), against the local stack. The count is facility-wide and the tests share one Facility,
+// so they compare against what is there instead of absolute numbers.
 import { beforeAll, describe, expect, test } from "vitest";
 import { setupFixtures, signIn, type UserClient } from "@/integration/fixtures";
 import { localeSettings } from "@/lib/i18n/config";
