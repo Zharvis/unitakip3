@@ -3,6 +3,7 @@ node_modules
 .git
 .claude
 .impeccable
+.look
 .env*
 !.env.example
 *.tsbuildinfo
