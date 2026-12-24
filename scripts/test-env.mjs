@@ -1,4 +1,4 @@
-// Loads .env.test.local for the database, integration and e2e tests.
+// Loads .env.test.local for the database, integration and e2e tests, and for `pnpm look`.
 // A linked git worktree uses only the file `pnpm db:worktree` wrote for its own stack, never the main
 // checkout's database (scripts/worktree-stack.mjs).
 
@@ -37,4 +37,37 @@ export function isEnvFileOf(stack, envFile) {
   const isLocal = (/** @type {string | undefined} */ value, /** @type {number} */ port) =>
     !!value && URL.canParse(value) && new URL(value).host === `127.0.0.1:${port}`;
   return isLocal(TEST_DATABASE_URL, dbPort(stack)) && isLocal(TEST_SUPABASE_URL, apiPort(stack));
+}
+
+/** What an app server and its Users need to know of the stack. */
+export const STACK_VARS = /** @type {const} */ (["TEST_SUPABASE_URL", "TEST_SUPABASE_PUBLISHABLE_KEY", "TEST_SUPABASE_SECRET_KEY"]);
+
+/**
+ * The environment for an app server on the local stack (`pnpm test:e2e`, `pnpm look`). Next takes the
+ * environment over every .env file, so a server given all of these never talks to the hosted project.
+ * Loads the connection details like `loadTestEnv`; throws without them, or when they aren't local.
+ * @param {string} root
+ */
+export function localAppEnv(root) {
+  loadTestEnv(root, STACK_VARS);
+  const missing = STACK_VARS.filter((name) => !process.env[name]);
+  if (missing.length > 0) {
+    throw new Error(`${missing.join(", ")} not set. Put them in .env.test.local (see README, "Integration tests").`);
+  }
+  const [url, publishableKey, secretKey] = STACK_VARS.map((name) => /** @type {string} */ (process.env[name]));
+  const host = new URL(url).hostname;
+  if (host !== "127.0.0.1" && host !== "localhost") {
+    throw new Error(`TEST_SUPABASE_URL points at ${host}, not the local stack.`);
+  }
+  return {
+    NEXT_PUBLIC_SUPABASE_URL: url,
+    NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: publishableKey,
+    SUPABASE_SECRET_KEY: secretKey,
+    // Web Push stays a no-op, and cron calls are rejected.
+    VAPID_PUBLIC_KEY: "",
+    VAPID_PRIVATE_KEY: "",
+    VAPID_SUBJECT: "",
+    CRON_SECRET: "",
+    NEXT_TELEMETRY_DISABLED: "1",
+  };
 }

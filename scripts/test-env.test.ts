@@ -1,8 +1,8 @@
 import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { loadTestEnv } from "./test-env.mjs";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { loadTestEnv, localAppEnv } from "./test-env.mjs";
 import { claimStack, linkedWorktree } from "./worktree-stack.mjs";
 
 const VARS = ["TEST_DATABASE_URL", "TEST_SUPABASE_URL"] as const;
@@ -78,5 +78,35 @@ describe("loadTestEnv", () => {
     for (const key of VARS) process.env[key] = "explicit";
     expect(loadTestEnv(worktree, VARS)).toBeNull();
     expect(process.env.TEST_DATABASE_URL).toBe("explicit");
+  });
+});
+
+describe("localAppEnv", () => {
+  const set = (url: string, secretKey = "secret") => {
+    vi.stubEnv("TEST_SUPABASE_URL", url);
+    vi.stubEnv("TEST_SUPABASE_PUBLISHABLE_KEY", "publishable");
+    vi.stubEnv("TEST_SUPABASE_SECRET_KEY", secretKey);
+  };
+  // No .git and no .env.test.local: a main checkout with only the variables set here.
+  const root = path.join(tmpdir(), "no-such-checkout");
+
+  afterEach(() => vi.unstubAllEnvs());
+
+  it("points an app server at the local stack, with Web Push and cron off", () => {
+    set("http://127.0.0.1:54321");
+    expect(localAppEnv(root)).toMatchObject({
+      NEXT_PUBLIC_SUPABASE_URL: "http://127.0.0.1:54321",
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "publishable",
+      SUPABASE_SECRET_KEY: "secret",
+      VAPID_PRIVATE_KEY: "",
+      CRON_SECRET: "",
+    });
+  });
+
+  it("refuses the hosted project, and a missing variable", () => {
+    set("https://project.supabase.co");
+    expect(() => localAppEnv(root)).toThrow("not the local stack");
+    set("http://127.0.0.1:54321", "");
+    expect(() => localAppEnv(root)).toThrow("TEST_SUPABASE_SECRET_KEY not set");
   });
 });

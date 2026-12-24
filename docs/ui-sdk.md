@@ -104,4 +104,6 @@ A component without a file here gets one, named after it, the first time it is n
 Component tests are `*.test.tsx` next to the component, run in jsdom by the `ui` Vitest project
 (`pnpm test:ui`, also part of `pnpm test`). `test/ui-setup.ts` holds the stubs jsdom needs. Test
 what we wired: names, submitted values, callbacks, where focus goes. ui-sdk's own behaviour is
-already tested upstream. Layout, colour contrast and popup placement need a real browser.
+already tested upstream. Layout, colour contrast and popup placement need a real browser:
+`pnpm look --as staff /home` takes screenshots of any page as any kind of User (README, "Looking at
+pages").

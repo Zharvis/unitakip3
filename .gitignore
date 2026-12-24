@@ -16,6 +16,8 @@
 /test-results/
 /playwright-report/
 /blob-report/
+# Screenshots (pnpm look)
+/.look/
 
 # next.js
 /.next/

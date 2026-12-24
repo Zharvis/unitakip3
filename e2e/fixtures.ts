@@ -16,8 +16,6 @@
 // file keeps its own copy of the few helpers these tests need.
 import { randomUUID } from "node:crypto";
 import { test as base, type Page } from "@playwright/test";
-import { createServerClient } from "@supabase/ssr";
-import { createClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/database.types";
 import { GENERATED_JOIN_CODE, GENERATED_PUBLIC_ID } from "@/lib/supabase";
 import { createI18n, type MessageKey, type MessageValues } from "@/lib/i18n/core";
@@ -25,18 +23,11 @@ import type { LocaleSettings } from "@/lib/i18n/config";
 import { LOCALE_COOKIE } from "@/lib/i18n/config";
 import trLocale from "@/locales/tr/locale.json";
 import trMessages from "@/locales/tr/messages.json";
+import { createUser, serviceClient, sessionCookies, type TestUser } from "./users";
 
 type Tables = Database["public"]["Tables"];
 type Row<T extends keyof Tables> = Tables[T]["Row"];
 type Role = Database["public"]["Enums"]["app_role"];
-
-export type TestUser = { id: string; email: string; password: string };
-
-const env = () => ({
-  url: process.env.TEST_SUPABASE_URL!,
-  publishableKey: process.env.TEST_SUPABASE_PUBLISHABLE_KEY!,
-  secretKey: process.env.TEST_SUPABASE_SECRET_KEY!,
-});
 
 /** The app's default language: tests read accessible names from its messages, never spell them out. */
 const LOCALE = "tr";
@@ -54,8 +45,7 @@ function must<T>(result: { data: T; error: { message: string } | null }, what: s
 }
 
 function seeding() {
-  const { url, secretKey } = env();
-  const db = createClient<Database>(url, secretKey, { auth: { persistSession: false, autoRefreshToken: false } });
+  const db = serviceClient();
   const created = { facilities: [] as number[], users: [] as string[], students: [] as number[] };
 
   async function cleanup() {
@@ -129,31 +119,11 @@ function seeding() {
     },
 
     /**
-     * A User with `role` in `facilityId`, linked to `studentId` for a Student account. Onboarding
-     * counts as done, so its dialog never covers the page.
+     * A User with `role` in `facilityId`, linked to `studentId` for a Student account.
+     * Onboarding counts as done (see createUser).
      */
-    async user(role: Role, facilityId: number, studentId: number | null = null): Promise<TestUser> {
-      const email = `e2e-${randomUUID()}@example.test`;
-      const password = randomUUID();
-      const { data, error } = await db.auth.admin.createUser({
-        email,
-        password,
-        email_confirm: true,
-        user_metadata: { full_name: `E2E ${role}` },
-      });
-      if (error || !data.user) throw new Error(`Fixture user failed: ${error?.message ?? "no user"}`);
-      created.users.push(data.user.id);
-      must(
-        await db
-          .from("profiles")
-          .update({ role, facility_id: facilityId, student_id: studentId, onboarded_at: new Date().toISOString() })
-          .eq("id", data.user.id)
-          .select()
-          .single(),
-        `${role} profile`,
-      );
-      return { id: data.user.id, email, password };
-    },
+    user: (role: Role, facilityId: number, studentId: number | null = null): Promise<TestUser> =>
+      createUser(db, created.users, `E2E ${role}`, { role, facility_id: facilityId, student_id: studentId }),
 
     /** The marks every Facility starts with (present, absent, excused), by key. */
     async seededMarks(facilityId: number): Promise<Record<"present" | "absent" | "excused", Row<"roll_call_marks">>> {
@@ -178,24 +148,6 @@ function seeding() {
   };
 
   return { seed, cleanup };
-}
-
-/**
- * The cookies the app's Supabase client reads for `user`'s session: signs in on a server client
- * like the app's (utils/supabase/server.ts) and keeps what it would have set.
- */
-async function sessionCookies(user: TestUser) {
-  const { url, publishableKey } = env();
-  const jar = new Map<string, string>();
-  const supabase = createServerClient<Database>(url, publishableKey, {
-    cookies: {
-      getAll: () => [...jar].map(([name, value]) => ({ name, value })),
-      setAll: (cookies) => cookies.forEach(({ name, value }) => (value ? jar.set(name, value) : jar.delete(name))),
-    },
-  });
-  const { error } = await supabase.auth.signInWithPassword({ email: user.email, password: user.password });
-  if (error) throw new Error(`Sign-in as ${user.email} failed: ${error.message}`);
-  return [...jar].map(([name, value]) => ({ name, value }));
 }
 
 type Fixtures = {

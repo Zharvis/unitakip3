@@ -252,6 +252,28 @@ builds its own Facility with `e2e/fixtures.ts` (`seed.facility()`, `seed.student
 finds controls by role, with names from the Turkish messages (`t(key)`). Everything it created is
 deleted after the test. `pnpm exec playwright show-trace <trace.zip>` opens a failed test's trace.
 
+## Looking at pages
+
+`pnpm look --as staff /home /students` opens pages as a given kind of User and saves a screenshot of
+each at phone and computer width in `.look/` (git-ignored). It prints the files' paths with what went
+wrong: console and page errors, failed requests, a page not found, and where a redirect ended. It is
+for looking, not a test, and doesn't run in CI. `pnpm look --help` lists the kinds of User and the options.
+
+It creates the Users in the seeded Facility of the checkout's own local stack and deletes them
+afterwards, also when interrupted; what a script does to other data stays. It needs what the E2E tests
+need: `.env.test.local` and Playwright's Chromium. It uses the checkout's running `pnpm dev`, if that is
+on the local stack, or else starts a dev server and stops it again. Run one at a time in a checkout.
+
+For what takes clicks or typing, `--script <file>` runs a short Playwright script on each opened page
+before the screenshot:
+
+```js
+export default async ({ page, shot, width, kind }) => {
+  await page.getByRole("button", { name: "Filtre" }).click();
+  await shot("filter"); // one more screenshot, on the way
+};
+```
+
 ## Database tests
 
 `pnpm test:db` runs the SQL tests in `supabase/tests/*.test.sql` (the Core) and
