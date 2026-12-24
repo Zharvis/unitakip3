@@ -463,6 +463,8 @@ describe("System console Facility lifecycle & atomic default seeding", () => {
       .from("duty_types")
       .select("id, area_id, name, code, description, position, retired_at")
       .eq("facility_id", targetFac.id)
+      // Positions count per area, so both types are at 1.
+      .order("area_id")
       .order("position")
       .throwOnError();
     expect(dstDutyTypes.map(({ area_id, name, code, description, position, retired_at }) => ({ area_id, name, code, description, position, retired_at }))).toEqual([
