@@ -27,7 +27,12 @@ test("staff confirm a student's Uni plan submission", async ({ seed, signedIn })
 
   // Staff find it among the submissions waiting for review and confirm it.
   await staffPage.goto("/submissions");
-  await staffPage.getByRole("link", { name: t("submissions.review") }).click();
+  // By both words: once loaded, the sidebar's count reads much like "review", and the list below
+  // links the Student's name too.
+  await staffPage
+    .getByRole("link", { name: t("submissions.review") })
+    .filter({ hasText: `${ada.first_name} ${ada.last_name}` })
+    .click();
   await staffPage.getByRole("button", { name: t("submissions.confirm") }).click();
   await staffPage
     .getByRole("alertdialog", { name: t("submissions.confirmPrompt", { name: `${ada.first_name} ${ada.last_name}` }) })
