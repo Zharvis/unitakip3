@@ -86,7 +86,7 @@ export function TitlePicker({
               className="group flex min-h-11 items-center gap-3 rounded-lg px-3 py-2 text-sm font-semibold text-ink hover:bg-sunken data-checked:bg-pine/10 data-checked:text-pine"
             >
               <RadioMark />
-              <span className="min-w-0 flex-1 truncate">{title.name}</span>
+              <span className="min-w-0 flex-1 truncate text-start">{title.name}</span>
               {usedUnder(known, title.id).length > 0 && <Badge>{t("attendance.take.usedToday")}</Badge>}
             </RadioRow>
           ))}
