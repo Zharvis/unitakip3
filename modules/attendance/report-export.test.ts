@@ -26,10 +26,10 @@ import {
 import { renderReportPdf } from "./report-export-pdf";
 
 const MARKS: WeightedMark[] = [
-  { id: 1, key: "present", name: "Present", code: "p", color: "#2e8b57", weight: 100, position: 1, retiredAt: null },
-  { id: 2, key: "absent", name: "Absent", code: "a", color: "#c93b3b", weight: 0, position: 2, retiredAt: null },
-  { id: 3, key: "excused", name: "Excused", code: "e", color: "#4b83c3", weight: null, position: 3, retiredAt: null },
-  { id: 4, key: null, name: "Late", code: "l", color: "#e5a910", weight: 75, position: 4, retiredAt: null },
+  { id: 1, key: "present", name: "Present", code: "p", color: "#2e8b57", weight: 100, position: 1, onTap: true, retiredAt: null },
+  { id: 2, key: "absent", name: "Absent", code: "a", color: "#c93b3b", weight: 0, position: 2, onTap: true, retiredAt: null },
+  { id: 3, key: "excused", name: "Excused", code: "e", color: "#4b83c3", weight: null, position: 3, onTap: false, retiredAt: null },
+  { id: 4, key: null, name: "Late", code: "l", color: "#e5a910", weight: 75, position: 4, onTap: false, retiredAt: null },
 ];
 
 const fakeMeasurers = {

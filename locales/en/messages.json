@@ -1113,6 +1113,10 @@
       "weightNote": "How much the mark counts as present. Changing a weight changes attendance rates for past periods too.",
       "weightSummary": "Counts {weight, number, percent}",
       "notCounted": "Not counted",
+      "tap": "Give by tapping the name",
+      "tapNote": "Tapping a student's name in a roll call goes through these marks in list order, then unmarked. Every mark can still be given with the mark button.",
+      "tapFixed": "Tapping always gives present and absent, so this can't be turned off.",
+      "tapSummary": "Given by tapping",
       "rate": "Attendance rate",
       "rateNote": "Every attendance rate is coloured by its band: green from the upper level, yellow from the lower one, red below it.",
       "bands": "Rate bands",
@@ -1137,6 +1141,7 @@
       "locationLinked": "One of these locations is already linked to another mark.",
       "weightInvalid": "A weight is a percentage from 0 to 100 in steps of 5.",
       "weightFixed": "Present always counts 100% and absent 0%.",
+      "tapFixed": "Tapping always gives present and absent, so this can't be turned off.",
       "levelsInvalid": "Each level is a percentage from 0 to 100 in steps of 5, and yellow starts below green.",
       "futureDate": "The roll call date can't be in the future.",
       "usualTimeInvalid": "Enter a valid time, or leave it empty."

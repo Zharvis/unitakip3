@@ -1113,6 +1113,10 @@
       "weightNote": "İşaretin ne kadar mevcut sayıldığı. Bir ağırlığı değiştirmek geçmiş dönemlerin katılım oranlarını da değiştirir.",
       "weightSummary": "{weight, number, percent} sayılır",
       "notCounted": "Sayılmaz",
+      "tap": "İsme dokunarak verilsin",
+      "tapNote": "Yoklamada bir talebenin ismine dokunmak bu işaretleri liste sırasıyla verir, sonra işareti kaldırır. Her işaret, işaret düğmesinden yine verilebilir.",
+      "tapFixed": "Var ve yok her zaman isme dokunarak verilir; bu yüzden kapatılamaz.",
+      "tapSummary": "İsme dokunarak verilir",
       "rate": "Katılım oranı",
       "rateNote": "Her katılım oranı aralığına göre renklenir: üst eşikten itibaren yeşil, alt eşikten itibaren sarı, altında kırmızı.",
       "bands": "Oran aralıkları",
@@ -1137,6 +1141,7 @@
       "locationLinked": "Bu konumlardan biri zaten başka bir işarete bağlı.",
       "weightInvalid": "Ağırlık, 5'er adımlarla 0 ile 100 arasında bir yüzdedir.",
       "weightFixed": "Mevcut her zaman %100, yok her zaman %0 sayılır.",
+      "tapFixed": "Var ve yok her zaman isme dokunarak verilir; bu yüzden kapatılamaz.",
       "levelsInvalid": "Her eşik, 5'er adımlarla 0 ile 100 arasında bir yüzdedir ve sarı yeşilden önce başlar.",
       "futureDate": "Yoklama tarihi gelecekte olamaz.",
       "usualTimeInvalid": "Geçerli bir saat girin veya boş bırakın."

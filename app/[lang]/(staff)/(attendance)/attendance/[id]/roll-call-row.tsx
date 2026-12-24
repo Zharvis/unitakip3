@@ -5,7 +5,7 @@ import { MarkIcon } from "@/modules/attendance/components/mark-icon";
 import type { MarkKey } from "@/modules/attendance/lists";
 import type { RollCallStudent } from "@/modules/attendance/roll-calls";
 
-export type Mark = { id: number; key: MarkKey | null; name: string; code: string; color: string; retiredAt: string | null };
+export type Mark = { id: number; key: MarkKey | null; name: string; code: string; color: string; onTap: boolean; retiredAt: string | null };
 export type Row = RollCallStudent & { name: string; removed?: true };
 
 /**

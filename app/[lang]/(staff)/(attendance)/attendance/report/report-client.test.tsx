@@ -23,6 +23,7 @@ const mark = (id: number, key: WeightedMark["key"], name: string, code: string, 
   code,
   color: "#336699",
   position: id,
+  onTap: false,
   retiredAt: null,
   weight,
 });

@@ -50,14 +50,15 @@ export async function addMark(_p: ActionState, form: FormData): Promise<ActionSt
 const weight = (form: FormData) => (str(form, "weight") === "" ? null : Number(str(form, "weight")));
 
 /**
- * Saves a mark's name, colour and code, its Mark weight (unless the editor sends none, as for
- * present and absent) and its Mark links (the editor's checked Locations), all or nothing.
+ * Saves a mark's name, colour and code, its Mark weight and whether it is on the tap order (unless
+ * the editor sends none, as for present and absent) and its Mark links (the editor's checked Locations), all or nothing.
  */
 export async function updateMark(_p: ActionState, form: FormData): Promise<ActionState> {
   return admin((s) =>
     lists.updateMark(s, idField(form, "id"), {
       ...mark(form),
       weight: form.has("weight") ? weight(form) : undefined,
+      onTap: form.has("on_tap") ? str(form, "on_tap") === "true" : undefined,
       locationIds: form.has("links") ? form.getAll("location").map(Number) : undefined,
     }),
   );

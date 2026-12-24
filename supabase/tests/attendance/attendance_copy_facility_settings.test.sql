@@ -1,7 +1,7 @@
 -- Attendance Module one-time Facility settings copy (#308, parent spec #299):
 -- 1. Privilege hygiene & parameter validation for attendance_copy_facility_settings().
 -- 2. Copies attendance_settings rate bands, all roll_call_titles in position order, active
---    roll_call_marks in position order (preserving key, name, code, color, weight, position), and
+--    roll_call_marks in position order (preserving key, name, code, color, weight, position, on_tap), and
 --    roll_call_mark_locations re-wired to newly created marks & locations.
 -- 3. Never copies retired roll_call_marks, links to retired marks, roll_calls, or roll_call_students.
 -- 4. Post-copy edits/deletes in either Facility have zero effect on the other.
@@ -58,8 +58,8 @@ begin
   set name = 'Approved', code = 'ap', color = '#224466', weight = 50, position = 3
   where id = v_excused_src;
 
-  insert into public.roll_call_marks (facility_id, name, code, color, weight, position)
-  values (v_fac_src, 'Late', 'l', '#f59e0b', 80, 4)
+  insert into public.roll_call_marks (facility_id, name, code, color, weight, position, on_tap)
+  values (v_fac_src, 'Late', 'l', '#f59e0b', 80, 4, true)
   returning id into v_mark_active;
 
   insert into public.roll_call_marks (facility_id, name, code, color, weight, position, retired_at)
@@ -139,14 +139,14 @@ begin
     'active roll_call_titles are copied in position order with their usual time, and retired titles are excluded'
   );
 
-  -- Active marks only, preserving key, name, code, color, weight, position
+  -- Active marks only, preserving key, name, code, color, weight, position, on_tap
   perform pg_temp.assert_rows(
-    format('select key, name, code, color, weight, position from public.roll_call_marks where facility_id = %s order by position, id', v_fac_dst),
+    format('select key, name, code, color, weight, position, on_tap from public.roll_call_marks where facility_id = %s order by position, id', v_fac_dst),
     $$
-      select 'present'::text, 'Here'::text,     'h'::text,  '#123456'::text, 100::smallint, 1 union all
-      select 'absent'::text,  'Away'::text,     'aw'::text, '#654321'::text,   0::smallint, 2 union all
-      select 'excused'::text, 'Approved'::text, 'ap'::text, '#224466'::text,  50::smallint, 3 union all
-      select null::text,      'Late'::text,     'l'::text,  '#f59e0b'::text,  80::smallint, 4
+      select 'present'::text, 'Here'::text,     'h'::text,  '#123456'::text, 100::smallint, 1, true union all
+      select 'absent'::text,  'Away'::text,     'aw'::text, '#654321'::text,   0::smallint, 2, true union all
+      select 'excused'::text, 'Approved'::text, 'ap'::text, '#224466'::text,  50::smallint, 3, false union all
+      select null::text,      'Late'::text,     'l'::text,  '#f59e0b'::text,  80::smallint, 4, true
     $$,
     'active roll_call_marks are copied and retired marks are excluded'
   );

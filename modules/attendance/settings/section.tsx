@@ -37,7 +37,7 @@ import {
   updateTitle,
 } from "./actions";
 import { BandsField } from "./bands-field";
-import { MarkFields, WeightField } from "./mark-fields";
+import { MarkFields, TapField, WeightField } from "./mark-fields";
 
 type Action = Parameters<typeof ActionForm>[0]["action"];
 
@@ -47,8 +47,8 @@ type Action = Parameters<typeof ActionForm>[0]["action"];
  * marks), reorder, retire or bring
  * back, and delete entries behind each row's Edit button (the Server Actions check it again). The seeded
  * marks can't be retired or deleted, and an entry a Roll call uses can only be retired. A mark's
- * editor also sets its Mark weight (present's and absent's are fixed; ADR 0010) and its Mark
- * links: the Locations whose Exceptions prefill it (ADR 0009). A third group, "Attendance rate",
+ * editor also sets its Mark weight (present's and absent's are fixed; ADR 0010), whether
+ * tapping a student's name gives it (always, for present and absent) and its Mark links: the Locations whose Exceptions prefill it (ADR 0009). A third group, "Attendance rate",
  * holds the Rate band levels, which admins set with one two-handle slider.
  */
 export async function AttendanceSettings({ supabase, i18n, viewer }: SettingsSectionProps) {
@@ -134,6 +134,7 @@ export async function AttendanceSettings({ supabase, i18n, viewer }: SettingsSec
                       <MarkFields entry={mark} nameCaption={t("attendance.settings.markName")} />
                       <ColourField t={t} defaultValue={mark.color} />
                       <WeightField weight={mark.weight} fixed={isPinnedMark(mark)} />
+                      <TapField onTap={mark.onTap} fixed={isPinnedMark(mark)} />
                       <LinksField
                         t={t}
                         locations={locations.map((l) => {
@@ -173,6 +174,7 @@ export async function AttendanceSettings({ supabase, i18n, viewer }: SettingsSec
                     ? t("attendance.settings.notCounted")
                     : t("attendance.settings.weightSummary", { weight: mark.weight / 100 })}
                 </span>
+                {mark.onTap && <span className="text-sm text-mute">{t("attendance.settings.tapSummary")}</span>}
                 {mark.locationIds.length > 0 && (
                   <span className="text-sm text-mute">
                     {t("attendance.settings.prefilledAt", {

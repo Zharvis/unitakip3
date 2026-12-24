@@ -79,13 +79,24 @@ row is one line: the name, then the **mark button**. The mark button shows the r
 or code in its color, a retired one included; an empty circle while unmarked) and opens the row's
 sheet: every active mark as large tiles, in list order, and Clear mark, the note, and who marked the
 row when. Under the name is at most one short line, the note or else the Block. Tapping the name
-cycles present → absent → unmarked → present and never gives any other mark; a name holding another
-mark goes to present. Present and absent always come first in the list; excused can't be deleted or
+goes through the **Tap order** (below). Present and absent always come first in the list; excused can't be deleted or
 retired, so the sheet always offers a mark beyond present and absent.
 While a row's mark or note is on its way to the server the row shows a small saving indicator. The
 header's progress line counts the marked students and turns to a done state (Ok tone with a check,
 "All 12 marked") once every student is marked; while any are unmarked, **Next unmarked** beside it
 scrolls to and focuses the next unmarked student after the row last in focus (wrapping around).
+
+### Tap order
+
+The marks tapping a student's name in a Roll call goes through, in list order, then unmarked, then
+present again. Present and absent are always on it and come first (the database refuses taking them
+off); Facility admins put any other mark on it or take it off with the switch in the mark's editor
+(Administration → Attendance → Marks), and moving a mark in the list moves it here too. Every other
+mark, excused included, starts off it. A name holding a mark that isn't on it goes to present, and a
+retired mark is skipped (it keeps its setting for when it is restored). The mark button's sheet
+offers every active mark either way. Staff and Roll call takers get the same order, and copying a
+Facility's settings copies it. The Report's matrix is separate: there a Cell steps through every
+active mark. Not called a cycle: a **Cycle** is a period of dates.
 
 ### Prefilled mark
 

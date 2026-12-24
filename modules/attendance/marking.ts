@@ -14,9 +14,6 @@ export function nextMark(current: number | null, marks: readonly Mark[]): number
   return marks.slice(at + 1).find((m) => m.retiredAt === null)?.id ?? null;
 }
 
-/** A mark with its seeded key (`present`, `absent`, `excused`, or none for an added mark). */
-type KeyedMark = Mark & { key: MarkKey | null };
-
 /**
  * Present and absent, which always come first and second in the list; every other mark (excused
  * included) is an "other mark", identified by key, not position.
@@ -24,16 +21,16 @@ type KeyedMark = Mark & { key: MarkKey | null };
 export const isPinnedMark = (mark: { key: MarkKey | null }) => mark.key === "present" || mark.key === "absent";
 
 /**
- * The mark tapping a student's name in a Roll call gives (docs/modules/attendance.md, "Roll call
- * mark"): present, then absent, then unmarked, then present again. Any other mark (retired or no
- * longer in `marks` included) goes to present; the name never gives another mark.
+ * The mark tapping a student's name in a Roll call gives (docs/modules/attendance.md, "Tap order"):
+ * each active mark that is `onTap`, in list order (present and absent, always on it, come first),
+ * then unmarked, then present again. A mark not on the tap order (retired or no longer in `marks`
+ * included) goes to present.
  */
-export function nameTapMark(current: number | null, marks: readonly KeyedMark[]): number | null {
-  const id = (key: MarkKey) => marks.find((m) => m.key === key)?.id ?? null;
-  if (current === null) return id("present");
-  if (current === id("present")) return id("absent");
-  if (current === id("absent")) return null;
-  return id("present");
+export function nameTapMark(current: number | null, marks: readonly (Mark & { onTap: boolean })[]): number | null {
+  const order = marks.filter((m) => m.onTap && m.retiredAt === null);
+  // Not found is -1, so unmarked and a mark not on the tap order both start over.
+  const at = order.findIndex((m) => m.id === current);
+  return order[at + 1]?.id ?? null;
 }
 
 export type Progress = {

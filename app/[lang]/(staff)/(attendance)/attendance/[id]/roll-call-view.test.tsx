@@ -31,10 +31,10 @@ vi.mock("@/lib/i18n/client", async () => {
   return { useI18n: () => testI18n() };
 });
 
-const PRESENT = { id: 1, key: "present", name: "Present", code: "p", color: "#00aa00", retiredAt: null } as const;
-const ABSENT = { id: 2, key: "absent", name: "Absent", code: "a", color: "#aa0000", retiredAt: null } as const;
-const LATE = { id: 3, key: null, name: "Late", code: "l", color: "#aaaa00", retiredAt: null } as const;
-const SICK = { id: 4, key: null, name: "Sick", code: "s", color: "#0000aa", retiredAt: null } as const;
+const PRESENT = { id: 1, key: "present", name: "Present", code: "p", color: "#00aa00", retiredAt: null, onTap: true } as const;
+const ABSENT = { id: 2, key: "absent", name: "Absent", code: "a", color: "#aa0000", retiredAt: null, onTap: true } as const;
+const LATE = { id: 3, key: null, name: "Late", code: "l", color: "#aaaa00", retiredAt: null, onTap: false } as const;
+const SICK = { id: 4, key: null, name: "Sick", code: "s", color: "#0000aa", retiredAt: null, onTap: false } as const;
 const marks = [PRESENT, ABSENT, LATE, SICK];
 
 const titles = [
@@ -497,7 +497,7 @@ test("a Roll call taker corrects a saved Roll call with Edit too, without deleti
 });
 
 test("each row has one button besides the name, which shows the row's mark", () => {
-  const OLD = { id: 5, key: null, name: "Old mark", code: "o", color: "#555555", retiredAt: "2026-01-01T00:00:00Z" } as const;
+  const OLD = { id: 5, key: null, name: "Old mark", code: "o", color: "#555555", retiredAt: "2026-01-01T00:00:00Z", onTap: false } as const;
   setup({ marks: [...marks, OLD], rollCall: rollCall({ students: [student(1, "Ali"), student(2, "Bora", { markId: ABSENT.id }), student(3, "Cem", { markId: OLD.id })] }) });
 
   expect(within(row("Ali")).getAllByRole("button").map((b) => b.getAttribute("aria-label"))).toEqual([
@@ -523,12 +523,16 @@ test.each([
 });
 
 // Which mark comes next is nameTapMark's (modules/attendance/marking.test.ts).
-test("tapping a student's name saves the next mark", async () => {
-  const user = setup({ rollCall: rollCall({ students: [student(1, "Ali", { markId: PRESENT.id })] }) });
+test("tapping a student's name gives and saves the next mark on the tap order", async () => {
+  const user = setup({
+    marks: [PRESENT, ABSENT, { ...LATE, onTap: true }, SICK],
+    rollCall: rollCall({ students: [student(1, "Ali", { markId: ABSENT.id })] }),
+  });
 
-  await user.click(screen.getByRole("button", { name: /^Ali Kaya: / }));
+  await tapName(user, "Ali");
 
-  expect(actions.setMark).toHaveBeenCalledExactlyOnceWith(7, 1, ABSENT.id);
+  expect(actions.setMark).toHaveBeenCalledExactlyOnceWith(7, 1, LATE.id);
+  await waitFor(() => expect(markOn("Ali")).toBe("Late"));
 });
 
 test("a mark that can't reach the server says so and keeps the Roll call on screen", async () => {

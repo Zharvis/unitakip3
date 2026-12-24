@@ -28,22 +28,25 @@ describe("tap-to-cycle", () => {
 
 describe("tapping a student's name", () => {
   // In list order: present, absent, then the other marks (one retired).
-  const p = { id: 1, key: "present" as const, retiredAt: null };
-  const a = { id: 2, key: "absent" as const, retiredAt: null };
-  const e = { id: 3, key: "excused" as const, retiredAt: null };
-  const old = { id: 8, key: null, retiredAt: "2026-01-01T00:00:00Z" };
-  const u = { id: 5, key: null, retiredAt: null };
-  const list = [p, a, e, old, u];
+  const p = { id: 1, key: "present" as const, retiredAt: null, onTap: true };
+  const a = { id: 2, key: "absent" as const, retiredAt: null, onTap: true };
+  const e = { id: 3, key: "excused" as const, retiredAt: null, onTap: false };
+  const old = { id: 8, key: null, retiredAt: "2026-01-01T00:00:00Z", onTap: true };
+  const u = { id: 5, key: null, retiredAt: null, onTap: false };
+  const on = <T extends { onTap: boolean }>(mark: T): T => ({ ...mark, onTap: true });
 
-  test("cycles present, absent, unmarked, present, never giving another mark", () => {
+  test.each([
+    { name: "only present and absent are on", list: [p, a, e, old, u], taps: [1, 2, null, 1] },
+    { name: "other marks are on, a retired one skipped", list: [p, a, on(e), old, on(u)], taps: [1, 2, 3, 5, null, 1] },
+  ])("goes through the tap order, then unmarked, then present: $name", ({ list, taps }) => {
     const seen: (number | null)[] = [];
     let mark: number | null = null;
-    for (let i = 0; i < 4; i++) seen.push((mark = nameTapMark(mark, list)));
-    expect(seen).toEqual([1, 2, null, 1]);
+    for (let i = 0; i < taps.length; i++) seen.push((mark = nameTapMark(mark, list)));
+    expect(seen).toEqual(taps);
   });
 
-  test.each([e.id, old.id, u.id, 99])("from another mark (%s), gives present", (current) => {
-    expect(nameTapMark(current, list)).toBe(1);
+  test.each([e.id, old.id, 99])("from a mark not on the tap order (%s), gives present", (current) => {
+    expect(nameTapMark(current, [p, a, e, old, on(u)])).toBe(1);
   });
 });
 

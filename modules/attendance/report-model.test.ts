@@ -10,6 +10,7 @@ const mark = (id: number, name: string, weight: number | null, retiredAt: string
   code: name.slice(0, 1).toLowerCase(),
   color: "#000000",
   position: id,
+  onTap: false,
   retiredAt,
   weight,
 });
