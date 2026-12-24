@@ -5,8 +5,8 @@ import type { ExportReportInput } from "./report-export-model";
 import { buildReportCsv, csvDelimiterFor, type CsvLabels } from "./report-export-csv";
 
 const MARKS: WeightedMark[] = [
-  { id: 1, key: "present", name: "Var", code: "v", color: "#2e8b57", weight: 100, position: 1, retiredAt: null },
-  { id: 2, key: "absent", name: "Yok", code: "y", color: "#c93b3b", weight: 0, position: 2, retiredAt: null },
+  { id: 1, key: "present", name: "Var", code: "v", color: "#2e8b57", weight: 100, position: 1, onTap: true, retiredAt: null },
+  { id: 2, key: "absent", name: "Yok", code: "y", color: "#c93b3b", weight: 0, position: 2, onTap: true, retiredAt: null },
 ];
 
 const STUDENTS = [

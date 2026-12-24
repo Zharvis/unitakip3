@@ -42,5 +42,5 @@ from unnest(array[
 ]) f;
 
 insert into pg_temp.client_functions (signature, who, guest_test) values
-  ('update_roll_call_mark(bigint, text, text, text, boolean, smallint, boolean, bigint[])', 'facility_admin',
+  ('update_roll_call_mark(bigint, text, text, text, boolean, smallint, boolean, bigint[], boolean)', 'facility_admin',
    'attendance/attendance_tenant_isolation.test.sql');

@@ -1,7 +1,7 @@
 import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, test, vi } from "vitest";
-import { MarkFields, WeightField } from "./mark-fields";
+import { MarkFields, TapField, WeightField } from "./mark-fields";
 
 vi.mock("@/lib/i18n/client", async () => {
   const { testI18n } = await import("@/test/i18n");
@@ -116,5 +116,33 @@ test("present and absent show their weight with both controls off, and submit no
 
   expect((counts as HTMLButtonElement).disabled).toBe(true);
   expect(screen.getByRole<HTMLInputElement>("slider", { name: "Weight" }).disabled).toBe(true);
+  expect(submitted()).toEqual({});
+});
+
+function setupTap(onTap: boolean, fixed = false) {
+  render(
+    <form>
+      <TapField onTap={onTap} fixed={fixed} />
+    </form>,
+  );
+  return { user: userEvent.setup(), tap: screen.getByRole("switch", { name: "Give by tapping the name" }) };
+}
+
+test("the tap switch puts a mark on the tap order and takes it off", async () => {
+  const { user, tap } = setupTap(false);
+  expect(submitted()).toEqual({ on_tap: "false" });
+
+  await user.click(tap);
+  expect(submitted()).toEqual({ on_tap: "true" });
+
+  await user.click(tap);
+  expect(submitted()).toEqual({ on_tap: "false" });
+});
+
+test("present and absent show the tap switch on and locked, and submit nothing", () => {
+  const { tap } = setupTap(true, true);
+
+  expect(tap.getAttribute("aria-checked")).toBe("true");
+  expect((tap as HTMLButtonElement).disabled).toBe(true);
   expect(submitted()).toEqual({});
 });

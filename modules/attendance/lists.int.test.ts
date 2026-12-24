@@ -324,6 +324,52 @@ describe("Mark weights", () => {
   });
 });
 
+describe("Tap order", () => {
+  /** Sets only whether a mark is on the tap order, as `client`: the rest of it stays. */
+  const setOnTap = async (client: UserClient, id: number, onTap: boolean) => {
+    const { name, color, code } = (await lists.marks(admin)).find((m) => m.id === id)!;
+    return lists.updateMark(client, id, { name, color, code, onTap });
+  };
+  const onTap = async (id: number, client = staff) => (await lists.marks(client)).find((m) => m.id === id)!.onTap;
+  const keyed = async (key: lists.MarkKey) => (await lists.marks(staff)).find((m) => m.key === key)!;
+
+  test("present and absent start on it; excused and a new mark don't", async () => {
+    expect((await keyed("present")).onTap).toBe(true);
+    expect((await keyed("absent")).onTap).toBe(true);
+    expect((await keyed("excused")).onTap).toBe(false);
+    expect(await onTap(await newMark())).toBe(false);
+  });
+
+  test("an admin puts a mark on it and takes it off; an edit without it keeps it; a Roll call taker reads it", async () => {
+    const id = await newMark();
+    const taker = await signIn(await fx.rollCallTaker((await fx.student()).id));
+
+    await setOnTap(admin, id, true);
+    expect(await onTap(id, taker)).toBe(true);
+
+    await lists.updateMark(admin, id, { name: uniqueName("Renamed"), color: "#0891b2", code: await code(id) });
+    expect(await onTap(id)).toBe(true);
+
+    await setOnTap(admin, id, false);
+    expect(await onTap(id)).toBe(false);
+  });
+
+  test("present and absent can't be taken off it", async () => {
+    for (const key of ["present", "absent"] as const) {
+      const { id } = await keyed(key);
+      expect(await failure(setOnTap(admin, id, false))).toBe("attendance.errors.tapFixed");
+      expect(await onTap(id)).toBe(true);
+    }
+  });
+
+  test("staff can't change it", async () => {
+    const id = await newMark();
+
+    expect(await failure(setOnTap(staff, id, true))).toBe("errors.invalidSelection");
+    expect(await onTap(id)).toBe(false);
+  });
+});
+
 describe("Editing a mark", () => {
   /** A mark as staff read it in Settings: its fields, weight and linked Locations. */
   const read = async (id: number) => {

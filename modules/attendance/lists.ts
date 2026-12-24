@@ -28,8 +28,12 @@ export type RollCallTitle = ListEntry & { usualTime: string | null };
 /** The fixed keys of the three seeded marks, which always exist. */
 export type MarkKey = "present" | "absent" | "excused";
 
-/** `code`: 1–2 lowercase letters or digits, unique among all marks (retired ones included). */
-export type RollCallMark = ListEntry & { key: MarkKey | null; code: string; color: string };
+/**
+ * `code`: 1–2 lowercase letters or digits, unique among all marks (retired ones included).
+ * `onTap`: whether tapping a student's name goes through it (docs/modules/attendance.md, "Tap
+ * order"); present and absent always are.
+ */
+export type RollCallMark = ListEntry & { key: MarkKey | null; code: string; color: string; onTap: boolean };
 
 /**
  * A mark with its Mark weight: a percentage in steps of 5 (0–100), or null for Not counted;
@@ -63,7 +67,7 @@ export async function titles(supabase: Supabase): Promise<RollCallTitle[]> {
 
 /** Every Roll call mark, retired ones included, in list order, without weights (`weightedMarks`). */
 export async function marks(supabase: Supabase): Promise<RollCallMark[]> {
-  let query = supabase.from("roll_call_marks").select("id, key, name, code, color, position, retired_at");
+  let query = supabase.from("roll_call_marks").select("id, key, name, code, color, position, on_tap, retired_at");
   for (const [column, opts] of ORDER) query = query.order(column, opts);
   const { data } = check(await query);
   return data.map((m) => ({
@@ -73,6 +77,7 @@ export async function marks(supabase: Supabase): Promise<RollCallMark[]> {
     code: m.code,
     color: m.color,
     position: m.position,
+    onTap: m.on_tap,
     retiredAt: m.retired_at,
   }));
 }
@@ -107,6 +112,7 @@ const MARK_ERRORS: { code: string; constraint: string; key: UserError["key"] }[]
   { code: "23514", constraint: "roll_call_marks_code_check", key: "attendance.errors.codeInvalid" },
   { code: "23514", constraint: "roll_call_marks_weight_check", key: "attendance.errors.weightInvalid" },
   { code: "23514", constraint: "roll_call_marks_fixed_weight", key: "attendance.errors.weightFixed" },
+  { code: "23514", constraint: "roll_call_marks_fixed_tap", key: "attendance.errors.tapFixed" },
   // A mark's edit sets its Mark links too (`updateMark`).
   { code: "23505", constraint: "roll_call_mark_locations_facility_location_key", key: "attendance.errors.locationLinked" },
   { code: "23503", constraint: "roll_call_mark_locations_location_facility_fkey", key: "errors.invalidSelection" },
@@ -230,16 +236,18 @@ const markRow = (mark: MarkInput) => ({ name: name(mark.name), color: colour(mar
 export const addMark = async (supabase: Supabase, mark: MarkInput) => insert(supabase, { table: "roll_call_marks", row: markRow(mark) });
 
 /**
- * A mark's edit: its name, colour and code, and optionally its Mark weight (left out, as for
- * present and absent, it stays) and its Mark links (exactly these Locations; left out, they stay).
+ * A mark's edit: its name, colour and code, and optionally its Mark weight and whether it is on
+ * the tap order (left out, as for present and absent, each stays) and its Mark links (exactly
+ * these Locations; left out, they stay).
  */
-export type MarkEdit = MarkInput & { weight?: number | null; locationIds?: readonly unknown[] };
+export type MarkEdit = MarkInput & { weight?: number | null; onTap?: boolean; locationIds?: readonly unknown[] };
 
 /**
- * Renames, recolours and recodes a mark, a seeded one included, and sets its Mark weight and Mark
- * links when `edit` has them: all at once or, on any error (an invalid or fixed weight, a Location
- * linked to another mark), nothing at all, History included. The weight applies to the mark's
- * past uses too (ADR 0010); present and absent keep 100 and 0.
+ * Renames, recolours and recodes a mark, a seeded one included, and sets its Mark weight, its
+ * place on the tap order and its Mark links when `edit` has them: all at once or, on any error (an
+ * invalid or fixed weight, a Location linked to another mark), nothing at all, History included.
+ * The weight applies to the mark's past uses too (ADR 0010); present and absent keep 100 and 0,
+ * and stay on the tap order.
  */
 export async function updateMark(supabase: Supabase, id: number, edit: MarkEdit): Promise<void> {
   const row = markRow(edit);
@@ -256,6 +264,8 @@ export async function updateMark(supabase: Supabase, id: number, edit: MarkEdit)
     p_weight: (setWeight ? edit.weight : null) as number,
     p_set_locations: setLocations,
     p_location_ids: setLocations ? [...new Set(edit.locationIds!.map(idArg))] : [],
+    // Left out, it stays (the argument defaults to null).
+    p_on_tap: edit.onTap,
   });
   if (error?.code === "22023") throw new UserError("errors.invalidSelection");
   if (error?.code === "42501") throw new UserError("errors.forbidden");

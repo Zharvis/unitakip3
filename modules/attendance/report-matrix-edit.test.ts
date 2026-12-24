@@ -30,6 +30,7 @@ const present: WeightedMark = {
   code: "p",
   color: "#2f855a",
   position: 1,
+  onTap: true,
   retiredAt: null,
   weight: 100,
 };
@@ -40,6 +41,7 @@ const absent: WeightedMark = {
   code: "a",
   color: "#c53030",
   position: 2,
+  onTap: true,
   retiredAt: null,
   weight: 0,
 };
@@ -50,6 +52,7 @@ const excused: WeightedMark = {
   code: "e",
   color: "#3182ce",
   position: 3,
+  onTap: false,
   retiredAt: null,
   weight: null,
 };
@@ -60,6 +63,7 @@ const late: WeightedMark = {
   code: "la",
   color: "#d69e2e",
   position: 4,
+  onTap: false,
   retiredAt: null,
   weight: 75,
 };
@@ -70,6 +74,7 @@ const retiredUsed: WeightedMark = {
   code: "tr",
   color: "#805ad5",
   position: 5,
+  onTap: false,
   retiredAt: "2026-01-01T00:00:00Z",
   weight: 50,
 };
@@ -301,6 +306,7 @@ describe("report edit session", () => {
       code,
       color: "#000000",
       position: id,
+      onTap: false,
       retiredAt: null,
       weight: 50,
       ...extra,

@@ -1113,6 +1113,10 @@
       "weightNote": "Wie viel die Markierung als anwesend zählt. Eine Änderung des Gewichts ändert auch die Quoten vergangener Zeiträume.",
       "weightSummary": "Zählt {weight, number, percent}",
       "notCounted": "Nicht gezählt",
+      "tap": "Durch Tippen auf den Namen vergeben",
+      "tapNote": "Tippen auf den Namen in einer Anwesenheitskontrolle geht diese Markierungen in Listenreihenfolge durch, danach wieder ohne Markierung. Über die Markierungsschaltfläche lässt sich weiterhin jede Markierung vergeben.",
+      "tapFixed": "Anwesend und abwesend lassen sich immer durch Tippen vergeben, daher kann das nicht ausgeschaltet werden.",
+      "tapSummary": "Durch Tippen vergeben",
       "rate": "Anwesenheitsquote",
       "rateNote": "Jede Anwesenheitsquote wird nach ihrem Bereich gefärbt: grün ab der oberen Schwelle, gelb ab der unteren, rot darunter.",
       "bands": "Quotenbereiche",
@@ -1137,6 +1141,7 @@
       "locationLinked": "Einer dieser Orte ist bereits mit einer anderen Markierung verknüpft.",
       "weightInvalid": "Ein Gewicht ist ein Prozentwert von 0 bis 100 in 5er-Schritten.",
       "weightFixed": "Anwesend zählt immer 100 % und abwesend 0 %.",
+      "tapFixed": "Anwesend und abwesend lassen sich immer durch Tippen vergeben, daher kann das nicht ausgeschaltet werden.",
       "levelsInvalid": "Jede Schwelle ist ein Prozentwert von 0 bis 100 in 5er-Schritten, und Gelb beginnt unter Grün.",
       "futureDate": "Das Datum der Anwesenheitskontrolle darf nicht in der Zukunft liegen.",
       "usualTimeInvalid": "Gib eine gültige Uhrzeit ein oder lass das Feld leer."

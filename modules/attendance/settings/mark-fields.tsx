@@ -116,3 +116,24 @@ export function WeightField({ weight, fixed }: { weight: number | null; fixed: b
     </fieldset>
   );
 }
+
+/**
+ * Whether tapping a student's name in a Roll call gives this mark (docs/modules/attendance.md, "Tap
+ * order"), in its Settings editor. Submits `on_tap`; present and absent (`fixed`) are always on it,
+ * so they show the switch on and disabled, and submit nothing.
+ */
+export function TapField({ onTap, fixed }: { onTap: boolean; fixed: boolean }) {
+  const { t } = useI18n();
+  const [on, setOn] = useState(onTap);
+
+  return (
+    <div className="flex w-full flex-col gap-1.5">
+      {!fixed && <input type="hidden" name="on_tap" value={String(on)} />}
+      <label className="inline-flex items-center gap-2 text-sm font-semibold">
+        <Switch checked={on} onCheckedChange={setOn} disabled={fixed} />
+        {t("attendance.settings.tap")}
+      </label>
+      <p className="text-sm text-mute">{t(fixed ? "attendance.settings.tapFixed" : "attendance.settings.tapNote")}</p>
+    </div>
+  );
+}

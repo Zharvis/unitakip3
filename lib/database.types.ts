@@ -1250,6 +1250,7 @@ export type Database = {
           id: number
           key: string | null
           name: string
+          on_tap: boolean
           position: number
           retired_at: string | null
           updated_at: string
@@ -1266,6 +1267,7 @@ export type Database = {
           id?: never
           key?: string | null
           name: string
+          on_tap?: boolean
           position?: number
           retired_at?: string | null
           updated_at?: string
@@ -1281,6 +1283,7 @@ export type Database = {
           id?: never
           key?: string | null
           name?: string
+          on_tap?: boolean
           position?: number
           retired_at?: string | null
           updated_at?: string
@@ -2891,6 +2894,7 @@ export type Database = {
           p_id: number
           p_location_ids?: number[]
           p_name: string
+          p_on_tap?: boolean
           p_set_locations?: boolean
           p_set_weight?: boolean
           p_weight?: number
