@@ -25,10 +25,6 @@ Review standards for judgement calls not already enforced by ESLint, TypeScript,
 - Join names and words for a sentence with `f.list` ("Ada, Ben ve Cem"); join codes or other non-words with `", "` ("p, a, e"). Lint covers `Intl.ListFormat` and `Intl.Collator`; a hand-built `.join(", ")` of names is the reviewer's to catch.
 - Turkish copy follows `docs/copy.md`: the formal siz in sentences, sentence case, one word per concept. `pnpm i18n:check` catches the replaced terms; the siz forms and capitalisation are the reviewer's.
 
-## Database privileges
-
-- Revoke `EXECUTE` from `public, anon, authenticated` (not only `public, anon`) on internal SQL helper functions that are not called directly as client RPCs or from RLS policies.
-
 ## Related references
 
 - Module structure, migrations, SQL tests, reads and invalidation, and Notifications: `docs/module-conventions.md`

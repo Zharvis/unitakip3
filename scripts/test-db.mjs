@@ -18,7 +18,7 @@
 
 import { spawnSync } from "node:child_process";
 import path from "node:path";
-import { sqlTestFiles } from "./sql-test-files.mjs";
+import { clientFunctionFiles, sqlTestFiles } from "./sql-test-files.mjs";
 import { loadTestEnv } from "./test-env.mjs";
 
 const root = path.resolve(import.meta.dirname, "..");
@@ -83,6 +83,7 @@ for (const file of files) {
     "  deferrable initially deferred for each row execute function pg_temp.refuse_commit();",
     "insert into pg_temp.harness_guard values (1);",
     include("helpers.sql"),
+    ...clientFunctionFiles(testsDir).map(include),
     include(file),
     "reset role;",
     "do $$ begin if to_regclass('pg_temp.harness_guard') is null then",

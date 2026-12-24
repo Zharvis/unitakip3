@@ -189,31 +189,13 @@ The TypeScript tests run with Vitest in three projects (see `vitest.config.mts`)
 
 ## CI
 
-`.github/workflows/ci.yml` runs on every pull request and every push to `main`, in three parallel
-jobs. Both install with pnpm from the lockfile (`--frozen-lockfile`, store cached).
+`.github/workflows/ci.yml` runs on every pull request and on pushes to `main` that change more than
+docs. Its comments explain each job. The check jobs use no secrets and never reach the hosted project.
 
-- **checks**: `pnpm lint`, `pnpm test`, `pnpm i18n:check`, `pnpm typecheck` and `pnpm build`. The
-  build gets placeholder values for `NEXT_PUBLIC_SUPABASE_URL` and
-  `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`; it never calls Supabase.
-- **e2e**: starts the local Supabase stack like **database**, then runs `pnpm test:e2e` on Chromium.
-  A failed test's trace is uploaded as the `playwright-report` artifact.
-- **database**: two parallel shards, each starting the local Supabase stack with the Supabase CLI
-  (migrations and seed applied) and writing `.env.test.local` from `supabase status -o env`. Each
-  runs half of the integration test files (`pnpm test:int --shard=<n>/2`); shard 1 also runs
-  `pnpm test:db` and checks that `lib/database.types.ts` matches `pnpm db:types`.
-
-On pull requests, **checks** also verifies that added migrations sort after the base's
-(`scripts/check-migration-order.mjs`, see "Migrations" in `docs/module-conventions.md`).
-
-**checks**, **database** and **e2e** use no secrets and never link to, push to or read from the hosted
-project. Any failing step fails the run.
-
-On a push to `main` (or a manual run of the workflow on `main`, with an optional release note), a
-last job, **deploy**, runs after all three pass. It uses the `production` environment, so it waits until
-a required reviewer approves it in the run's page. It then pushes the pending Supabase migrations
-(listing them in the job summary first) and deploys to Dokploy with `scripts/dokploy-deploy.mjs`,
-waiting until the new release is up. One deploy runs at a time; while one waits, a newer commit's
-deploy replaces any older one still queued behind it.
+A merge to `main` is a production release, which waits for approval:
+[`docs/agents/deploy.md`](docs/agents/deploy.md) says what happens and what to look at before
+approving. To redeploy `main` without a new commit, run the workflow by hand, with an optional
+release note.
 
 ## Integration tests
 

@@ -4,7 +4,7 @@ Use conventional commits when committing.
 
 ## Coding standards
 
-See `CODING_STANDARDS.md` for review standards (testing, DAL reuse, SQL privileges).
+See `CODING_STANDARDS.md` for review standards (testing, DAL reuse).
 
 <!-- BEGIN:nextjs-agent-rules -->
 

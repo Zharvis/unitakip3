@@ -667,6 +667,11 @@ begin
   select count(*) into v_count from public.announcement_author_names(array[v_ann_students]);
   perform pg_temp.assert_eq(v_count, 0, 'inactive student resolves zero announcement authors');
 
+  perform pg_temp.act_as_owner();
+  perform pg_temp.act_as(pg_temp.create_guest());
+  select count(*) into v_count from public.announcement_author_names(array[v_ann_students, v_ann_staff]);
+  perform pg_temp.assert_eq(v_count, 0, 'a Guest resolves zero announcement authors');
+
   -- anon cannot execute announcement_author_names.
   perform pg_temp.act_as_anon();
   perform pg_temp.assert_raises(
