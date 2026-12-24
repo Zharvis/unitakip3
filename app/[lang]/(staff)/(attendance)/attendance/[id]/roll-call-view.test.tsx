@@ -524,6 +524,9 @@ test.each([
 
 // Which mark comes next is nameTapMark's (modules/attendance/marking.test.ts).
 test("tapping a student's name gives and saves the next mark on the tap order", async () => {
+  // The row shows the new mark only while the save runs: these props never change, so it stays pending until checked.
+  let saved: (res: null) => void = () => {};
+  actions.setMark.mockReturnValue(new Promise((resolve) => (saved = resolve)));
   const user = setup({
     marks: [PRESENT, ABSENT, { ...LATE, onTap: true }, SICK],
     rollCall: rollCall({ students: [student(1, "Ali", { markId: ABSENT.id })] }),
@@ -532,7 +535,8 @@ test("tapping a student's name gives and saves the next mark on the tap order", 
   await tapName(user, "Ali");
 
   expect(actions.setMark).toHaveBeenCalledExactlyOnceWith(7, 1, LATE.id);
-  await waitFor(() => expect(markOn("Ali")).toBe("Late"));
+  expect(markOn("Ali")).toBe("Late");
+  await act(async () => saved(null));
 });
 
 test("a mark that can't reach the server says so and keeps the Roll call on screen", async () => {
